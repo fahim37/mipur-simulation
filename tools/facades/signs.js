@@ -98,6 +98,63 @@ const SHOPS = [
   S('clickclick', 'misc', 'paint', 'ক্লিক ক্লিক স্টুডিও', 'পাসপোর্ট ছবি ৫ মিনিটে • ভিডিও', '#f0ede2', '#b01f57', '#1c3f94'),
   S('peshi', 'misc', 'split', 'পেশি জিম এন্ড ফিটনেস', '৩য় তলা • সকাল ৬টা - রাত ১০টা', '#1a1a1c', '#ff5a2a', '#e8b52c', { a: 'arm' }),
   S('pakhi', 'misc', 'flex', 'পাখি ও মাছ ঘর', 'খাঁচা • অ্যাকুরিয়াম • খাবার', '#157a6a', WHT, '#ffc72a', { a: 'bird' }),
+  // second set: small neighbourhood shops, so that the same name does not come back at every corner
+  S('dadirhat', 'grocery', 'paint', 'দাদির হাঁড়ি স্টোর', 'চাল • ডাল • ডিম • লবণ • চিনি', '#8d1a1e', '#ffe7a0', '#ffd23a'),
+  S('tinbhai', 'grocery', 'long', 'তিন ভাই মুদি ঘর', 'বাকি চাহিয়া লজ্জা দিবেন না', '#0c7a45', '#ffe04a', '#d3202c'),
+  S('notunbazar', 'grocery', 'flex', 'নতুন কুঁড়ি স্টোর', 'মুদি • মনোহারি • কনফেকশনারি', '#d2571a', WHT, '#0f4a9c', { a: 'sack' }),
+  S('eksathe', 'grocery', 'light', 'একসাথে জেনারেল স্টোর', 'সাবান • শ্যাম্পু • তেল • মসলা', '#0f4a9c', WHT, '#e0701a', { a: 'cart' }),
+  S('dimghor', 'grocery', 'paint', 'ডিমের বাড়ি', 'হাঁস • মুরগি • কোয়েলের ডিম', '#f0c52a', '#7a1412', '#7a1412'),
+  S('murgi', 'grocery', 'flex', 'কুক্কুরুকু পোলট্রি', 'ব্রয়লার • সোনালি • দেশি মুরগি', '#a3121a', YEL, '#e8a01c', { a: 'bird' }),
+  S('machbazar', 'grocery', 'long', 'টাটকা মাছ ঘর', 'রুই • কাতলা • ইলিশ • চিংড়ি', '#12617f', WHT, '#ffc72a'),
+  S('phol', 'grocery', 'flex', 'মিষ্টি ফল বিতান', 'আম • আপেল • কমলা • মাল্টা', '#b8860b', WHT, '#2c7d2f', { a: 'veg', a2: 'veg' }),
+  S('chaldal', 'grocery', 'paint', 'রান্নাঘর স্টোর', 'গুঁড়া মসলা ভাঙানো হয়', '#1f5b46', '#ffe9b0', '#e8b52c'),
+  S('konarghor', 'grocery', 'light', 'কোনার দোকান', 'সকাল ৭টা থেকে রাত ১১টা', '#a3121a', WHT, '#0c7a45', { a: 'sack' }),
+  S('panisupply', 'grocery', 'split', 'ঝর্ণা পানি সাপ্লাই', '২০ লিটার জার • বাসায় পৌঁছে দিই', '#0f6fb8', WHT, '#19a0c4', { a: 'pipe' }),
+  S('goshto', 'grocery', 'long', 'খাঁটি গোশত বিতান', 'গরু • খাসি • প্রতিদিন তাজা', '#7a1010', WHT, '#ffffff'),
+  S('molla', 'tea', 'paint', 'বিকেল বেলার চা', 'চা • পুরি • সিঙ্গারা • সমুচা', '#2f5a4a', '#fff0c0', '#e8a01c'),
+  S('pithaghor', 'tea', 'flex', 'পিঠা ঘর', 'ভাপা • চিতই • পাটিসাপটা', '#8a3a1c', YEL, '#d3202c', { a: 'cup' }),
+  S('pantong', 'tea', 'long', 'গল্পের টং', 'চা • পান • ঠান্ডা পানি', '#1c2a52', '#ffd98a', '#d3202c'),
+  S('juice', 'tea', 'flex', 'গলা ভেজা জুস কর্নার', 'আম • লেবু • বেল • আখের রস', '#e07a12', WHT, '#2c7d2f', { a: 'veg' }),
+  S('dalpuri', 'food', 'paint', 'গরম ডালপুরি', 'পুরি • আলুর চপ • বেগুনি • ছোলা', '#c9281e', '#fff2b8', '#ffd23a'),
+  S('nanaruti', 'food', 'paint', 'নানা রুটি পরোটা', 'রুটি • পরোটা • ডিম ভাজি • নেহারি', '#e3b21e', '#7a1412', '#a3121a'),
+  S('majharibhat', 'food', 'flex', 'মায়ের হাতের রান্না', 'মাসিক খাবারের ব্যবস্থা আছে', '#0c6a4a', WHT, '#ffc72a', { a: 'curry' }),
+  S('halim', 'food', 'split', 'ঝাল ঝাল হালিম ঘর', 'হালিম • নিহারি • নান', '#5a1210', '#ffcf4a', '#d2571a', { a: 'curry' }),
+  S('khichuri', 'food', 'light', 'বৃষ্টির দিনের খিচুড়ি', 'ভুনা খিচুড়ি • ডিম • আচার', '#b5561a', WHT, '#0c7a45', { a: 'biryani' }),
+  S('sebaoshudh', 'pharmacy', 'long', 'ভালো থাকুন ফার্মেসি', 'ঔষধ • ইনজেকশন • প্রেশার মাপা', '#0b6b3c', WHT, '#ffffff'),
+  S('homeo', 'pharmacy', 'paint', 'আশার আলো হোমিও হল', 'পুরাতন রোগের চিকিৎসা', '#f1eedd', '#155a38', '#a3121a'),
+  S('pashe', 'pharmacy', 'light', 'পাশে আছি মেডিসিন কর্নার', 'ইনসুলিন • স্যালাইন • সার্জিক্যাল', '#c21f2c', WHT, '#0c7a45', { a: 'cross' }),
+  S('darjighor', 'clothes', 'paint', 'মাপমতো দর্জি ঘর', 'ব্লাউজ • কামিজ • বোরকা • পর্দা', '#7a1f56', '#ffe4f0', '#f0b0d0'),
+  S('kapor', 'clothes', 'long', 'থান কাপড়ের দোকান', 'গজ কাপড় • লুঙ্গি • গামছা', '#0f4a9c', WHT, '#ffc72a'),
+  S('borka', 'clothes', 'split', 'পর্দা বোরকা হাউস', 'বোরকা • হিজাব • ওড়না', '#23202a', '#e8d6b0', '#7a5a8f', { a: 'sari' }),
+  S('puran', 'clothes', 'flex', 'শীতের কাপড় সস্তায়', 'সোয়েটার • জ্যাকেট • কম্বল', '#234f8f', YEL, '#d3202c', { a: 'shirt' }),
+  S('cholcut', 'salon', 'paint', 'চুলচেরা সেলুন', 'চুল • দাড়ি • মাথা মালিশ', '#f3efe4', '#0f4a9c', '#c1121f'),
+  S('naborup', 'salon', 'flex', 'নবরূপ হেয়ার ড্রেসার', 'এসি রুম • ছাত্রদের ছাড়', '#1a1d24', '#ffcf4a', '#0f6fb8', { a: 'scissors' }),
+  S('mehendi', 'salon', 'light', 'সাজঘর লেডিস পার্লার', 'বউ সাজ • মেহেদি • চুল বাঁধা', '#b01577', WHT, '#e8a01c', { a: 'face' }),
+  S('simbazar', 'phone', 'long', 'হ্যালো হ্যালো টেলিকম', 'সিম • রিচার্জ • টাকা পাঠানো', '#0f7f8f', WHT, '#ffdd33'),
+  S('cover', 'phone', 'split', 'কভার গ্লাস চার্জার', 'মোবাইলের সব কিছু ১০০ টাকায়', '#1c1e26', '#ffe04a', '#c43a6a', { a: 'phone' }),
+  S('taka', 'phone', 'flex', 'টাকা আদান-প্রদান পয়েন্ট', 'বিদ্যুৎ • গ্যাস • পানির বিল', '#c2185b', WHT, '#ffc72a', { a: 'coins' }),
+  S('fanmeramot', 'electronics', 'paint', 'ঘুরবে তো ফ্যান মেরামত', 'ফ্যান • মোটর • আয়রন • ব্লেন্ডার', '#dfe8e4', '#a3121a', '#16254a'),
+  S('batirhat', 'electronics', 'paint', 'বাতির হাট ইলেকট্রিক', 'সুইচ • তার • এলইডি • হোল্ডার', '#e6b81c', '#1c2a52', '#c1121f'),
+  S('ghorerkaj', 'hardware', 'paint', 'ঘরের কাজ হার্ডওয়্যার', 'তালা • চাবি • পেরেক • রশি', '#2a4a6a', '#ffe9b0', '#e0701a'),
+  S('rodcement', 'hardware', 'long', 'ভিত্তি রড সিমেন্ট', 'রড • সিমেন্ট • বালু • ইট', '#5a5f66', WHT, '#ffc72a'),
+  S('tinghor', 'hardware', 'flex', 'ঢেউ টিন এন্ড স্টিল', 'টিন • অ্যাঙ্গেল • পাইপ', '#3a6a8a', WHT, '#d2571a', { a: 'gate' }),
+  S('welding', 'hardware', 'paint', 'ঝলক ওয়েল্ডিং ওয়ার্কস', 'গেট • গ্রিল • শাটার মেরামত', '#1d1f22', '#ffb52a', '#ffb52a'),
+  S('chabi', 'hardware', 'split', 'চাবিওয়ালা', 'এক মিনিটে নকল চাবি', '#8d1a1e', WHT, '#e6b81c', { a: 'drill' }),
+  S('khat', 'furniture', 'paint', 'কাঠের গন্ধ ফার্নিচার', 'খাট • আলনা • ড্রেসিং টেবিল', '#6a3a1c', '#ffe0b0', '#d99a3a'),
+  S('dolna', 'furniture', 'long', 'প্লাস্টিক বাজার', 'বালতি • চেয়ার • মগ • ড্রাম', '#d3202c', WHT, '#ffdd33'),
+  S('rickparts', 'moto', 'paint', 'তিন চাকা রিকশা গ্যারেজ', 'রিকশা মেরামত • পার্টস • হুড', '#155a8a', '#ffe04a', '#e0447c'),
+  S('battery', 'moto', 'long', 'চার্জিং স্টেশন ও ব্যাটারি', 'অটোরিকশার ব্যাটারি চার্জ', '#2c7d2f', WHT, '#ffdd33'),
+  S('cycle', 'moto', 'flex', 'ক্রিং ক্রিং সাইকেল ঘর', 'নতুন • পুরাতন • মেরামত', '#c9281e', WHT, '#0f4a9c', { a: 'tyre' }),
+  S('istri', 'misc', 'paint', 'ভাঁজহীন ইস্ত্রি ঘর', 'শার্ট ১০ টাকা • শাড়ি ৪০ টাকা', '#e9e4d2', '#0f4a9c', '#0f4a9c'),
+  S('decorator', 'misc', 'flex', 'ধুমধাম ডেকোরেটর', 'প্যান্ডেল • চেয়ার • হাঁড়ি • লাইট', '#8d0f56', YEL, '#1f8a4c', { a: 'plate' }),
+  S('bhangari', 'misc', 'paint', 'পুরান লোহা ভাঙারি', 'বই • খাতা • টিন • বোতল কিনি', '#5a4a3a', '#ffe0a0', '#c9a04a'),
+  S('press', 'misc', 'light', 'রঙিন ছাপাখানা', 'কার্ড • ব্যানার • ক্যাশ মেমো', '#6a3ab0', WHT, '#e0701a', { a: 'copy' }),
+  S('courier', 'misc', 'split', 'আজকেই যাবে কুরিয়ার', 'সারা দেশে পার্সেল', '#d2571a', WHT, '#1c2a52', { a: 'car' }),
+  S('nursery', 'misc', 'long', 'সবুজ ছাদ নার্সারি', 'চারা • টব • মাটি • সার', '#2c6a2f', '#eaffd0', '#ffdd33'),
+  S('kobiraj', 'misc', 'paint', 'ঘড়ি রেডিও মেরামত', 'দেয়াল ঘড়ি • ক্যালকুলেটর', '#dcd2b0', '#5a1f1a', '#5a1f1a'),
+  S('khelna', 'misc', 'flex', 'খেলার মাঠ স্পোর্টস', 'ব্যাট • বল • জার্সি • ক্যারাম', '#0c7a45', YEL, '#d3202c', { a: 'arm' }),
+  S('boighor', 'books', 'paint', 'খাতা কলম স্টেশনারি', 'খাতা • কলম • রং পেন্সিল', '#14508f', WHT, '#ffe04a'),
+  S('swadpan', 'sweets', 'long', 'গরম জিলাপি', 'জিলাপি • নিমকি • দই • রসমালাই', '#a3121a', '#ffe08a', '#ffffff'),
 ];
 const BLADES = [['হোটেল', 'খাবার', RED, YEL, 'curry'], ['ফার্মেসি', '২৪ ঘণ্টা', GRN, WHT, 'cross'], ['কোচিং', 'ভর্তি চলছে', '#e8b81c', '#14264f', 'cap'], ['ডেন্টাল', 'কেয়ার', '#f2f5f6', '#1769b3', 'tooth'], ['বিরিয়ানি', 'হাউস', '#7d0c14', '#ffd23a', 'biryani'], ['মোবাইল', 'সার্ভিস', '#0d2f7a', WHT, 'phone'], ['জিম', '৩য় তলা', '#17181c', '#ff5a2a', 'arm'], ['পার্লার', 'বিউটি', '#c43a86', WHT, 'face'], ['চশমা', 'অপটিক্স', '#16345f', WHT, 'specs'], ['টেইলার্স', 'জেন্টস', '#1c2a52', '#f4d28a', 'sew'], ['জুয়েলার্স', '', '#4a0c18', '#f2ca5c', 'ring'], ['ক্লিনিক', 'ও ল্যাব', '#f2f5f6', '#c1121f', 'steth'], ['ব্যাংক', 'ATM', '#0f4a3c', WHT, 'coins'], ['ফার্নিচার', 'গ্যালারি', '#5a2c14', '#ffe08a', 'sofa'], ['লাইব্রেরি', 'ফটোকপি', '#18645e', '#fff3c4', 'book'], ['বার্গার', 'আড্ডা', '#24211f', '#ffc52a', 'burger']];
 function blade(x, w, h, r, [t, s, c, fg, a], i) { x.fillStyle = lg(x, 0, 0, w, h, [lt(c, .1), c, dk(c, .25)]); x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = 7; x.strokeRect(9, 9, w - 18, h - 18); if (i % 3 === 2) { x.fillStyle = dk(c, .35); x.fillRect(12, 12, w - 24, 170); art(x, a, w / 2, 98, .78, r); x.save(); x.translate(w / 2 - (s ? 24 : 0), (h + 178) / 2); x.rotate(-Math.PI / 2); fit(x, t, 0, 0, h - 224, s ? 112 : 140, A, 800, fg, lum(fg) > lum(c) ? { stroke: dk(c, .5), sw: 6 } : {}); x.restore(); if (s) { x.save(); x.translate(w - 46, (h + 178) / 2); x.rotate(-Math.PI / 2); fit(x, s, 0, 0, h - 240, 42, H, 700, fg); x.restore(); } }
@@ -173,7 +230,7 @@ const PLATES = [['গ', '১১-০০০১', 0], ['গ', '২৭-০০৪২'
 const font = async (fam, dir, base, ws) => { for (const w of ws) for (const [sub, range] of [['bengali', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC'], ['latin', 'U+0000-00FF,U+2000-206F,U+2122']]) { const f = new FontFace(fam, `url(${dir}/${base}/files/${base}-${sub}-${w}-normal.woff2)`, { weight: String(w), unicodeRange: range }); await f.load(); document.fonts.add(f); } };
 window.make = async (part) => {
   if (!C) { await font(A, window.F1, 'anek-bangla', [700, 800]); await font(B, window.F2, 'baloo-da-2', [800]); await font(H, window.F2, 'hind-siliguri', [700]); [C, X] = cv(W, W); X.fillStyle = '#6d6a64'; X.fillRect(0, 0, W, W); }
-  if (part === 0) SHOPS.forEach((s, i) => { put(s.name, 'shop', s.trade, 680, 170, (i % 6) * 682, (i / 6 | 0) * 172, (x, w, h, r) => ST[s.st](x, w, h, r, s), { lw: 1024, seed: i + 3, wk: [.8, 1.15, .95, 1.4, .7][i % 5], kind: s.st === 'paint' ? 'paint' : 'flex' }); });
+  if (part === 0) SHOPS.forEach((s, i) => { put(s.name, 'shop', s.trade, 510, 127, (i % 8) * 512, (i / 8 | 0) * 129, (x, w, h, r) => ST[s.st](x, w, h, r, s), { lw: 1024, seed: i + 3, wk: [.8, 1.15, .95, 1.4, .7][i % 5], kind: s.st === 'paint' ? 'paint' : 'flex' }); });
   if (part === 1) { Object.keys(BB).forEach((k, i) => put('bb_' + k, 'billboard', BB[k][0], 680, 340, (i % 6) * 682, 2066 + (i / 6 | 0) * 342, BB[k][1], { lw: 1024, seed: 200 + i, wk: [.7, 1, .8, 1.2][i % 4] })); BLADES.forEach((b, i) => put('blade' + i, 'blade', null, 180, 474, i * 182, 2752, (x, w, h, r) => blade(x, w, h, r, b, i), { lw: 212, seed: 300 + i, wk: .95 })); STATIONS.forEach(([k, bn, en], i) => put('station_' + k, 'station', null, 588, 147, 2914 + (i % 2) * 591, 2752 + (i / 2 | 0) * 150, (x, w, h) => { x.fillStyle = lg(x, 0, 0, 0, h, ['#0d6a50', '#0a5a44']); x.fillRect(0, 0, w, h); x.fillStyle = '#c1121f'; x.fillRect(0, h - 40, w, 14); x.fillStyle = '#fff'; x.fillRect(0, h - 26, w, 4); fit(x, bn, w * .33, h * .40, w * .56, 130, A, 800, '#fff'); fit(x, en, w * .80, h * .42, w * .34, 72, A, 700, '#fff'); }, { lw: 1024, seed: 340 + i, wk: .28 })); }
   if (part === 2) { const Y = 3230; POST.forEach(([k, f], i) => put('poster' + i, 'poster', null, 200, 266, (i % 8) * 202, Y + (i / 8 | 0) * 268, f, { lw: 192, seed: 400 + i, wk: 1.25, note: k })); BANNERS.forEach((b, i) => put('banner_' + b[0], 'banner', null, 1022, 127, 1618 + (i % 2) * 1024, Y + (i / 2 | 0) * 129, (x, w, h, r) => banner(x, w, h, r, b), { lw: 1024, seed: 440 + i, wk: 1.15 }));
     SMALL.forEach(([k, f], i) => put(k, 'road', 'small', 128, 128, 3668 + (i % 3) * 130, Y + (i / 3 | 0) * 129, f, { lw: 128, seed: 460 + i, wk: .7, kind: 'paint' })); GANTRY.forEach(([k, note, L], i) => put(k, 'road', 'gantry', 490, 236, 1618 + i * 494, Y + 390, (x, w, h) => { green(x, w, h); const H0 = (h - 36) / L.length; L.forEach((l, j) => row(x, 18 + H0 * (j + .5), H0, l, w)); }, { lw: 640, seed: 480 + i, wk: .5, note })); PLACES.forEach(([k, bn, en], i) => put(k, 'road', 'place', 490, 117, 1618 + (i % 5) * 494, Y + 628 + (i / 5 | 0) * 119, (x, w, h) => { green(x, w, h); fit(x, bn, w / 2, h * .38, w - 60, h * .52, A, 800, '#fff'); fit(x, en, w / 2, h * .77, w - 80, h * .24, A, 700, '#fff'); }, { lw: 640, seed: 490 + i, wk: .5 }));

@@ -94,4 +94,6 @@ wp = modelMatrix * wp; vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix 
     fragmentShader: `precision highp float; in vec2 vUv; in vec3 vW; in vec3 vN; layout( location = 0 ) out vec4 oCol; ${fragPars}\nvoid main() { ${clip}\noCol = vec4( 1.0 ); }` });
   for (const k of ['uTime', 'uNight', 'uWet']) m.uniforms[k] = U[k]; return m;
 }
-export const plainDepth = depthMat({ name: 'plain', side: THREE.FrontSide }), plainDepth2 = depthMat({ name: 'plain2' });
+/** The same material once more, for meshes of another kind (single instead of tiled): one material for both makes three.js look its shader up again at every change. */
+export function twin(m) { if (m.userData.twin) return m.userData.twin; const u = m.uniforms; m.uniforms = {}; const t = m.clone(); m.uniforms = t.uniforms = u; return (m.userData.twin = t); }
+export const plainDepthI = depthMat({ name: 'plainI', side: THREE.FrontSide }), plainDepth = depthMat({ name: 'plain', side: THREE.FrontSide }), plainDepth2 = depthMat({ name: 'plain2' });

@@ -1,0 +1,12 @@
+// The phone took the graphics card away (another app needed the memory, the driver was restarted). Everything on it is gone and the copies in memory were
+// dropped to save space, so the page starts again: progress is saved first, and the player comes back to the same spot without passing the title.
+const KEY = 'mirpur-lost', MANY = 3, SPAN = 240e3;
+export function onLost(canvas) {
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); const g = window.G || {}; if (g.lost) return; g.lost = g.asleep = true; let n = 1;
+    try { if (g.started) { g.persist?.(); sessionStorage.setItem('mirpur-go', '1'); } const L = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(t => Date.now() - t < SPAN); L.push(Date.now()); n = L.length; sessionStorage.setItem(KEY, JSON.stringify(L)); } catch { /* private window: it starts at the title */ }
+    const again = () => { const u = new URL(location.href); if (g.started) u.searchParams.delete('new'); u.hash = ''; if (u.href === location.href) location.reload(); else location.replace(u); };
+    if (n > MANY && window.BOOT?.fail) { try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ } window.BOOT.fail('ফোনের গ্রাফিক্স মেমোরি ফুরিয়ে গেছে। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করো।', 'The phone ran out of graphics memory. Close other apps, then try again. Your progress is saved.', again); return; }
+    if (document.hidden) document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); }); else again();
+  });
+}

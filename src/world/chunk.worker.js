@@ -4,7 +4,7 @@ const outlines = (k) => { const A = M.A, o = []; for (let b = A.bStart[k]; b < A
 let M, S; const list = (o, a = []) => { for (const k in o) { const v = o[k]; if (ArrayBuffer.isView(v)) a.push(v.buffer); else if (v && typeof v === 'object') list(v, a); } return a; };
 onmessage = ({ data: d }) => {
   try {
-    if (d.init) { M = new MapData(new Uint8Array(d.init)); S = d.styles; if (d.keep) M.keep = d.keep; postMessage({ ready: 1 }); return; }
+    if (d.init) { M = new MapData(new Uint8Array(d.init)); S = d.styles; if (d.keep) M.keep = d.keep; postMessage({ ready: 1 }); return; } if (d.keep) { M.keep = d.keep; return; }
     const k = M.idx(d.cx, d.cz), t = performance.now(); if (!fronts.has(k)) { fronts.add(k); fixFronts(M, k, d.cx, d.cz); laneFronts(M, k, d.cx, d.cz, d.D); } let r; if (d.lod === 'base') { const w = buildWalls(M, S, k); r = { ground: buildGround(M, k, d.cx, d.cz).out(), marks: laneMarks(buildMarks(M, k, d.cx, d.cz, false, d.D), M, k, d.cx, d.cz, d.D).out(), walls: w.walls.out(), roofs: w.roofs.out(), occ: outlines(k) }; } else r = cutHalls(M, d.cx, d.cz, buildDetail(M, S, k, d.cx, d.cz, d.rects, d.D)); for (const q in r) if (r[q]?.I) { const e = r[q].n !== undefined, w = q === 'wires'; tile(r[q], { stride: e ? 4 : 3, sc: e ? 1 / 64 : 1, lod: q === 'uber' || q === 'prop' || q === 'lane', size: w ? 64 : 32 }); } if (r.roofs?.n) { r.ground = join(r.ground, r.roofs); delete r.roofs; }
     r.id = d.id; r.ms = performance.now() - t; postMessage(r, [...new Set(list(r))]);
   } catch (e) { postMessage({ id: d.id, err: e.stack || String(e) }); }

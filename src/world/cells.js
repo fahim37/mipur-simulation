@@ -1,10 +1,12 @@
 // Collects big static structures into 256 m cells so they can be culled, then turns them into meshes.
-import * as THREE from 'three'; import { Ctx } from './kit.js'; import { toGeometry } from './meshes.js'; import { CAST } from '../render/shadows.js';
+import * as THREE from 'three'; import { Ctx } from './kit.js'; import { toGeometry, TileMesh, tileDepth, shed } from './meshes.js'; import { tile } from './grid.js'; import { CAST } from '../render/shadows.js';
 export class Cells {
   constructor(size = 256) { this.size = size; this.m = new Map(); }
   at(x, z) { const k = Math.floor(x / this.size) + ':' + Math.floor(z / this.size); let c = this.m.get(k); if (!c) this.m.set(k, c = new Ctx()); return c; }
   build(scene, S, far = 1e9, name = 'cell') {
-    const out = []; for (const c of this.m.values()) for (const [g, m, sh, dep] of [[c.base, S.prop, 1], [c.p, S.prop, 1], [c.s, S.sign, 0], [c.g, S.grille, 0], [c.l, S.leaf, 1, S.leafD], [c.cloth, S.cloth, 0]]) { if (!g || !g.n) continue; const q = new THREE.Mesh(toGeometry(g.raw(), g.kind), m); q.name = name; q.matrixAutoUpdate = false; if (sh) { q.layers.enable(CAST); if (dep) q.userData.depth = dep; } scene.add(q); out.push(q); } this.m.clear(); return out;
+    const out = []; for (const c of this.m.values()) for (const [g, m, sh, dep] of [[c.base, S.prop, 1], [c.p, S.prop, 1], [c.s, S.sign, 0], [c.g, S.grille, 0], [c.l, S.leaf, 1, S.leafD], [c.cloth, S.cloth, 0]]) { if (!g || !g.n) continue; if (scene.isScene) { // in the running game: one tiled mesh per material, like the rest of the city (the structures worker joins its meshes itself)
+      const d = tile(g.raw(), { size: 32, lod: g.kind === 'uber' }), e = toGeometry(d, g.kind, true); e.setIndex(new THREE.BufferAttribute(d.I, 1)); e.computeBoundingSphere(); const q = new TileMesh(shed(e), m, d); q.name = name; q.matrixAutoUpdate = false; if (sh) { q.layers.enable(CAST); q.userData.depth = dep || tileDepth; } scene.add(q); out.push(q); continue; }
+      const q = new THREE.Mesh(toGeometry(g.raw(), g.kind), m); q.name = name; q.matrixAutoUpdate = false; if (sh) { q.layers.enable(CAST); if (dep) q.userData.depth = dep; } scene.add(q); out.push(q); } this.m.clear(); return out;
   }
 }
 /** Sweep a profile [[x, y], ...] (x to the right of travel) along path points {x, z, y, rx, rz}; outward = left of the profile's direction of travel. */

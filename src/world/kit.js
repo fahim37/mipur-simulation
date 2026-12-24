@@ -5,6 +5,9 @@ import RECTS from '../../assets/textures/signs_old.json';
 
 export const rng = (seed) => { let s = seed | 0; const f = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (n) => (f() * n) | 0; f.pick = (a) => a[(f() * a.length) | 0]; f.chance = (p) => f() < p; return f; };
 
+/** Picks from a list, but not what the last few calls gave: neighbours get different shop names. keep: how many to remember. */
+export const fresh = (keep = 14) => { const last = []; return (r, L) => { let v = r.pick(L); for (let t = 0; t < 6 && last.includes(v); t++) v = r.pick(L); last.push(v); while (last.length > keep) last.shift(); return v; }; };
+
 const cellR = (i, c, r, e) => { const a = i % c, b = (i / c) | 0; return [a / c + e, (b + 1) / r - e, (a + 1) / c - e, b / r + e]; };
 export const WIN = (i) => cellR(i, 8, 5, 0.0012);
 export const GRL = (i) => cellR(i, 4, 2, 0.003);
@@ -74,10 +77,12 @@ export function frond(C, x, y, z, yaw, len, wid, lift, droop, cell, R) {
   for (let i = 0; i <= n; i++) { const t = i / n, X = x + c * px, Z = z + s * px; g.sway = t * 1.4; g.setMat({ ...W1, c: [k, k, k], ao: 0.6 + 0.4 * t }); const nx = -Math.sin(a0) * c, ny = Math.cos(a0), nz = -Math.sin(a0) * s; g.v(X - s * wid / 2, y + py, Z + c * wid / 2, nx, Math.max(0.3, ny), nz, r[0], r[1] + (r[3] - r[1]) * t); g.v(X + s * wid / 2, y + py, Z - c * wid / 2, nx, Math.max(0.3, ny), nz, r[2], r[1] + (r[3] - r[1]) * t); px += Math.cos(a0) * len / n; py += Math.sin(a0) * len / n; a0 -= droop / n; }
   for (let i = 0; i < n; i++) { const a = q0 + i * 2; g.tri(a, a + 1, a + 3); g.tri(a, a + 3, a + 2); }
 }
+/** Cells of the leaf sheet meant for crowns: 0 long, 8 round, 10 thin and dry, 11 feathery. 1 and the flowering ones are for bushes. */
+export const crown = (cell, R) => (cell === 1 ? 8 : cell === 11 && R() < 0.35 ? 8 : cell);
 export function tree(C, x, y, z, h, R, { cell = 11, spread = 1, D = 2 } = {}) {
-  const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, 7, 0.12 * h / 7);
-  const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 24 : 12, cell, R, { size: 0.98 }); }
-  foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 26 : 13, cell, R, { size: 0.98 });
+  cell = crown(cell, R); const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, 7, 0.12 * h / 7);
+  const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 30 : 13, cell !== 6 && R() < 0.10 ? 10 : cell, R, { size: D > 1 ? 0.92 : 1.15 }); }
+  foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 32 : 14, cell, R, { size: D > 1 ? 0.92 : 1.15 });
 }
 export function palm(C, x, y, z, h, R, D = 2) { const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 13 : 9; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 2.9 + R() * 0.6, 1.15, 0.75 - (i % 3) * 0.42, 1.9, 3, R); }
 export function banana(C, x, y, z, h, R) { const u = C.u; u.setMat(mat(L.fabric, '#7f8a4c', { rough: 1.6, dirt: 0.9 })); u.rod([x, y, z], [x, y + h * 0.55, z], 0.03 + h * 0.027, 8, 0.02 + h * 0.018); const n = 7; for (let i = 0; i < n; i++) frond(C, x, y + h * 0.52, z, i / n * 6.283 + R() * 0.5, h * (0.62 + R() * 0.2), h * 0.26, 1.15 - R() * 0.4, 1.7, 2, R); }

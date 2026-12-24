@@ -1,0 +1,30 @@
+// Small things that move about in the games on the street: a ball, a bat, egg trays, a goat. Built from the construction kit, drawn between two steps like everything else (see smooth.js).
+import * as THREE from 'three'; import { Geo } from '../world/geo.js'; import { K, mat } from '../world/kit.js'; import { toGeometry } from '../world/meshes.js'; import { CAST } from '../render/shadows.js'; import { twin } from '../render/shade.js';
+const wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+/** A mesh from a drawing: f gets a builder with box, rod, lathe... */
+export function piece(g, f) { const u = new Geo('uber', 512); f(u); const m = new THREE.Mesh(toGeometry(u.raw()), twin(g.surf.prop)); m.layers.enable(CAST); m.name = 'prop'; return m; }
+export class Prop {
+  constructor(g, ...parts) { this.g = g; this.o = new THREE.Group(); this.o.name = 'props'; for (const p of parts) this.o.add(p); this.o.rotation.order = 'YXZ'; this.o.visible = false; g.scene.add(this.o); this.c = [0, 0, 0, 0, 0, 0]; this.b = [0, 0, 0, 0, 0, 0]; (g.props ??= []).push(this); }
+  get on() { return this.o.visible; }
+  at(x, y, z, yaw = 0, pitch = 0, roll = 0) { const c = this.c; if (!this.o.visible || Math.abs(c[0] - x) + Math.abs(c[2] - z) > 3) { this.b[0] = x; this.b[1] = y; this.b[2] = z; this.b[3] = yaw; this.b[4] = pitch; this.b[5] = roll; } c[0] = x; c[1] = y; c[2] = z; c[3] = yaw; c[4] = pitch; c[5] = roll; this.o.visible = true; this.mix(1); return this; }
+  save() { for (let i = 0; i < 6; i++) this.b[i] = this.c[i]; }
+  mix(a) { const b = this.b, c = this.c, o = this.o; o.position.set(b[0] + (c[0] - b[0]) * a, b[1] + (c[1] - b[1]) * a, b[2] + (c[2] - b[2]) * a); o.rotation.set(b[4] + wrap(c[4] - b[4]) * a, b[3] + wrap(c[3] - b[3]) * a, b[5] + wrap(c[5] - b[5]) * a); }
+  hide() { this.o.visible = false; }
+  drop() { this.hide(); this.g.scene.remove(this.o); const L = this.g.props, i = L.indexOf(this); if (i >= 0) L.splice(i, 1); this.o.traverse((m) => m.geometry?.dispose()); }
+}
+const fur = (c) => mat(K.plastic(c).layer, c, { rough: 1.9, dirt: 0.12 });
+/** A Black Bengal goat, half a metre at the shoulder. legs[i].rotation.x swings a leg, head.rotation.x nods. */
+export class Goat extends Prop {
+  constructor(g, coat = 0) {
+    const [a, b] = [['#1c1613', '#2a211c'], ['#7a4a25', '#1f1713'], ['#e2d9c8', '#6d4527']][coat % 3], A = fur(a), B = fur(b), horn = K.plastic('#5b5044'), hoof = K.plastic('#17130f');
+    const body = piece(g, (u) => { u.setMat(A); u.push(); u.translate(0, 0.44, 0.0); u.rotX(Math.PI / 2); u.lathe(0, 0, 0, [[0.01, -0.33], [0.075, -0.3], [0.105, -0.22], [0.115, -0.1], [0.135, 0.06], [0.13, 0.18], [0.085, 0.28], [0.01, 0.31]], 12); u.pop(); u.setMat(B); u.rod([0, 0.52, 0.28], [0, 0.63, 0.36], 0.028, 6, 0.01, true); for (const e of [-1, 1]) for (const z of [-0.2, 0.2]) u.rod([e * 0.07, 0.47, z], [e * 0.072, 0.33, z + 0.01], 0.052, 7, 0.032); });
+    const head = piece(g, (u) => { u.setMat(A); u.rod([0, -0.04, 0.05], [0, 0.2, -0.13], 0.075, 8, 0.05); u.setMat(B); u.rod([0, 0.235, -0.1], [0, 0.15, -0.3], 0.062, 9, 0.032, true); u.setMat(K.red); u.rod([0, 0.075, -0.045], [0, 0.1, -0.06], 0.075, 9, 0.07); u.setMat(K.yellow); u.cyl(0, 0.0, -0.105, 0.02, 0.014, 0.035, 7); u.setMat(horn); for (const e of [-1, 1]) { u.rod([e * 0.028, 0.27, -0.1], [e * 0.05, 0.36, -0.05], 0.015, 6, 0.011); u.rod([e * 0.05, 0.36, -0.05], [e * 0.075, 0.41, 0.03], 0.011, 6, 0.003); } u.setMat(A); for (const e of [-1, 1]) u.rod([e * 0.05, 0.245, -0.09], [e * 0.145, 0.17, -0.09], 0.024, 6, 0.012, true); u.setMat(B); u.rod([0, 0.14, -0.27], [0, 0.05, -0.25], 0.02, 5, 0.004); u.setMat(K.yellow); for (const e of [-1, 1]) u.cbox(e * 0.05, 0.225, -0.165, 0.016, 0.018, 0.02); u.setMat(hoof); for (const e of [-1, 1]) u.cbox(e * 0.054, 0.225, -0.166, 0.014, 0.007, 0.017); });
+    const legs = [0, 1, 2, 3].map(() => piece(g, (u) => { u.setMat(A); u.rod([0, 0.02, 0], [0, -0.16, 0.012], 0.033, 6, 0.021); u.rod([0, -0.16, 0.012], [0, -0.315, 0], 0.019, 6, 0.016); u.setMat(hoof); u.rod([0, -0.31, 0], [0, -0.36, -0.006], 0.02, 6, 0.024, true); }));
+    super(g, body, head, ...legs); head.position.set(0, 0.47, -0.25); legs.forEach((l, i) => l.position.set(i & 1 ? 0.072 : -0.072, 0.36, i & 2 ? 0.2 : -0.2)); this.head = head; this.legs = legs; this.ph = 0; this.nod = 0;
+  }
+  /** v: speed; low: head down (grazing or worn out). */
+  walk(v, low, dt) { this.ph += dt * (2.4 + v * 2.6) * (v > 0.1 ? 1 : 0); const gal = v > 4, a = Math.min(0.75, v * 0.16); for (let i = 0; i < 4; i++) this.legs[i].rotation.x = v > 0.1 ? Math.sin(this.ph + (gal ? (i & 2 ? 2.4 : 0) + (i & 1) * 0.35 : (i === 0 || i === 3 ? 0 : Math.PI))) * a : 0; this.nod += ((low ? -1.05 : v > 3 ? -0.18 : 0) - this.nod) * Math.min(1, dt * 7); this.head.rotation.x = this.nod + (low ? Math.sin(this.ph * 0 + this.g.time * 9) * 0.06 : 0); return gal ? Math.abs(Math.sin(this.ph * 0.5)) * 0.09 : 0; }
+}
+export const bat = (g) => piece(g, (u) => { u.setMat(K.red); u.rod([0, -0.1, 0], [0, 0.17, 0], 0.017, 7, 0.016, true); u.setMat(K.plastic('#d9b98a')); u.rod([0, 0.17, 0], [0, 0.24, 0], 0.018, 7, 0.03); u.box(-0.052, 0.22, -0.017, 0.052, 0.74, 0.02); u.box(-0.03, 0.26, 0.02, 0.03, 0.72, 0.036); u.setMat(K.green); u.box(-0.053, 0.44, -0.0185, 0.053, 0.58, -0.0165); });
+/** Marigolds and a ribbon for the groom's car (a sedan): strings over bonnet, roof and boot. */
+export const garland = (g) => new Prop(g, piece(g, (u) => { const Y = K.plastic('#f2a31a', { rough: 1.6 }), O = K.plastic('#e2621b', { rough: 1.6 }), line = (a, b, n, sag) => { for (let i = 0; i <= n; i++) { const t = i / n; u.setMat(i & 1 ? Y : O); u.lathe(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, [[0.005, -0.035], [0.042, 0], [0.005, 0.035]], 6); } }; for (const e of [-1, 1]) { line([0, 0.98, -0.95], [e * 0.72, 0.72, -1.95], 13, -0.05); line([e * 0.52, 1.44, -0.25], [e * 0.52, 1.42, 0.85], 11, 0.01); line([0, 1.0, 1.5], [e * 0.7, 0.86, 2.05], 9, -0.03); } u.setMat(K.red); u.lathe(0, 1.02, -1.0, [[0.01, -0.02], [0.13, 0.02], [0.05, 0.05], [0.01, 0.055]], 9); }));

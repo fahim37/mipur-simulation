@@ -102,7 +102,7 @@ class Batch {
 
 export async function createFleet({ scene, Q = {}, lod = null }) {
   const lib = await loadVehicles({ aniso: Q.aniso || 4, low: !!Q.low }), root = new THREE.Group(); root.name = 'fleet'; root.matrixAutoUpdate = false; scene.add(root);
-  const low = !!Q.low, near = lod?.[0] ?? (low ? 11 : 18), mid = lod?.[1] ?? (low ? 38 : 75), far = lod?.[2] ?? (low ? 260 : 650), shNear = low ? 26 : 60, shFar = low ? 0 : 170, types = {}, meta = {}, all = [];
+  const low = !!Q.low, near = lod?.[0] ?? (low ? 11 : 18), mid = lod?.[1] ?? (low ? 38 : 75), far = lod?.[2] ?? (low ? 260 : 650), reach = { near: low ? 26 : 60, far: low ? 0 : 170 }, /* metres to which vehicles throw shadows: with the middle shape, with the simple one */ types = {}, meta = {}, all = [];
   for (const name in lib.types) {
     const t = lib.types[name], M = t.meta, wh = Array.from({ length: MAXW }, (_, i) => { const w = t.wheels[i]; return w ? new THREE.Vector4(w.x, w.y, w.z, w.steer || 0) : new THREE.Vector4(); }), S = M.steer || { p: [0, 0, 0], a: [0, 1, 0] };
     const uniforms = { uAtlas: { value: lib.atlas }, uDirt: { value: lib.dirt }, uWh: { value: wh }, uStP: { value: new THREE.Vector3(...S.p) }, uStA: { value: new THREE.Vector3(...S.a).normalize() }, uCr: { value: new THREE.Vector3(...(M.crank ? [M.crank.r, M.crank.y, M.crank.z] : [0, 0, 0])) },
@@ -111,7 +111,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
     const body = worldMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: SURF }), depth = depthMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT + 'pos -= nrm * 0.018;', side: THREE.FrontSide });
     const glass = t.lods[0].glass && worldMat({ name: 'vehglass:' + name, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: GLASS, transparent: true, depthWrite: false }); const b = t.lods.map(() => new Batch(root, 8));
     t.lods.forEach((l, i) => b[i].mesh(l.body, body)); if (glass) { const g = b[0].mesh(t.lods[0].glass, glass); g.renderOrder = 5; }
-    const s1 = new Batch(root, 8), s2 = new Batch(root, 8); s1.mesh(t.lods[1].body, body, depth).userData.casc = 3; /* close by: never needed in the farthest map */ if (shFar) s2.mesh(t.lods[2].body, body, depth).userData.casc = 2; /* only the middle map: the farthest one is redrawn too seldom for things that move */
+    const s1 = new Batch(root, 8), s2 = new Batch(root, 8); s1.mesh(t.lods[1].body, body, depth).userData.casc = low ? 1 : 3; /* close by: never needed in the farthest map */ if (reach.far) s2.mesh(t.lods[2].body, body, depth).userData.casc = 2; /* only the middle map: the farthest one is redrawn too seldom for things that move */
     types[name] = { name, b, s1, s2, M, list: [], paints: M.paints || PAINTS.any, r: Math.hypot(M.len, M.wid, M.hei) / 2 + 0.2, cy: M.hei / 2, cz: M.cz || 0, shade: (low ? 0.62 : 0.5) * (M.mass < 150 ? 0.55 : 1), scale: Math.max(0.75, Math.min(1.9, M.len / 4.2)), tris: t.lods.map(l => l.body.tris + (l.glass?.tris || 0)) }; meta[name] = { ...M, wheels: t.wheels };
   }
   // soft contact shade under every vehicle nearby: one draw for all of them (matters most where there is no screen-space occlusion)
@@ -119,7 +119,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
   { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = under.mesh({ attributes: { position: g.attributes.position, normal: g.attributes.normal, uv: g.attributes.uv }, index: g.index }, shade); m.renderOrder = -1; }
   const stats = { drawn: [0, 0, 0], shadow: 0 }, FULL = low ? 3 : 6, best = new Float64Array(FULL).fill(1e9); let limit = 1e9; // only the nearest few vehicles are drawn in full detail (limit: distance of the last of them in the frame before)
   const fleet = {
-    meta, types: Object.keys(types), stats, tris: Object.fromEntries(Object.entries(types).map(([k, t]) => [k, t.tris])), group: root, list: all,
+    meta, types: Object.keys(types), stats, reach, tris: Object.fromEntries(Object.entries(types).map(([k, t]) => [k, t.tris])), group: root, list: all,
     add(type, o = {}) {
       const T = types[type]; if (!T) throw new Error('no vehicle type ' + type); const seed = o.seed ?? all.length * 1.37 + 0.5, r = rnd(seed), paint = o.paint ?? T.paints[Math.floor(r * T.paints.length)];
       const h = { type, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, steer: 0, wheel: 0, crank: null, susp: [0, 0, 0, 0], brake: 0, reverse: 0, head: 0, indL: 0, indR: 0, siren: 0, damage: 0, door: T.M.doorOpen || 0, dirt: o.dirt ?? 0.25 + 0.5 * rnd(seed + 3) + (T.M.dirt || 0), rider: false, visible: true, seed, hit: [0, 0, 0, 0], ...o, _T: T, _lod: 2, _d: new Float32Array(STRIDE) };
@@ -136,7 +136,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
         const T = types[k], M = T.M, L = T.list; if (!L.length) { if (T.live) T.live = false; else continue; } else T.live = true;
         for (let i = 0; i < L.length; i++) {
           const h = L[i]; if (!h.visible) continue; const dx = h.x - cx, dy = h.y - cy, dz = h.z - cz, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), d = dist * zoom / T.scale; if (d > far + 20) continue;
-          _s.center.set(h.x, h.y + T.cy, h.z); _s.radius = T.r; const seen = !sunOnly && _f.intersectsSphere(_s), sh = dist < shNear ? 1 : dist < shFar && (seen || dist < 60) ? 2 : 0; if ((!seen && !sh) || (dist > 8 && OCC.hiddenBody(h.x, h.y, h.z, T.r + Math.abs(T.cz), M.hei + 0.4))) continue; /* behind houses, its shadow too */
+          _s.center.set(h.x, h.y + T.cy, h.z); _s.radius = T.r; const seen = !sunOnly && _f.intersectsSphere(_s), sh = dist < reach.near ? 1 : dist < reach.far && (seen || dist < 60) ? 2 : 0; if ((!seen && !sh) || (dist > 8 && OCC.hiddenBody(h.x, h.y, h.z, T.r + Math.abs(T.cz), M.hei + 0.4))) continue; /* behind houses, its shadow too */
           _e.set(h.pitch, h.yaw, h.roll); _q.setFromEuler(_e); _m.compose(_p.set(h.x, h.y, h.z), _q, _one); const D = h._d; D.set(_m.elements); const H = h.hit, S = h.susp;
           D[19] = h.dirt; D[20] = h.damage; D[21] = +h.brake; D[22] = +h.head; D[23] = +h.reverse; D[24] = +h.indL; D[25] = +h.indR; D[26] = +h.siren; D[27] = h.door; D[28] = S[0]; D[29] = S[1]; D[30] = S[2]; D[31] = S[3];
           D[32] = h.steer; D[33] = h.wheel % 6.283185307; D[34] = h.crank ?? (h.wheel * (T.M.crank ? T.M.crank.ratio : 0)) % 6.283185307; D[36] = H[0]; D[37] = H[1]; D[38] = H[2]; D[39] = Math.max(H[3], h.damage > 0.5 ? h.damage * 0.5 : 0);

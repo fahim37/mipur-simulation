@@ -8,9 +8,9 @@ const KEYS = [
   [4.7, D(c('#5f7fc4', .14), c('#0b1226', .7), c('#2b2f48', .7), c('#2c3e6a', .66), c('#3f3e58', .7), c('#272120', .45), c('#2a2f46', .6), c('#4a4058', .6), 1)],
   [5.7, D(c('#ff8a4a', .5), c('#2f4a7c', .8), c('#e79a72', .9), c('#5c73a6', .55), c('#b98f86', .5), c('#5a463b', .4), c('#b08f92', .7), c('#ffb27c', 1), .55)],
   [6.8, D(c('#ffc58a', 2.3), c('#3f74b8', .95), c('#f0d2ae', 1), c('#7f9ecb', .62), c('#cdb9a4', .5), c('#8a7560', .35), c('#cdbfae', .85), c('#ffd9a4', 1.1), 0)],
-  [9, D(c('#fff0d6', 3.5), c('#2f78c8', 1), c('#c3d6e4', 1.02), c('#8fb2dc', .68), c('#b9c3c8', .52), c('#a08d74', .36), c('#b4c5d2', .92), c('#ffeccb', 1.1), 0)],
-  [13, D(c('#fff6e6', 3.9), c('#2a72c4', 1), c('#bdd3e6', 1.05), c('#8db3e0', .74), c('#b7c4cc', .56), c('#a8957a', .4), c('#b2c6d6', .95), c('#fff2da', 1.08), 0)],
-  [16.2, D(c('#ffe6bd', 3.4), c('#356fb6', .98), c('#d8d2bf', 1.02), c('#8dabd2', .66), c('#c2bcab', .54), c('#a28a6a', .38), c('#c3c2b8', .9), c('#ffe0a8', 1.12), 0)],
+  [9, D(c('#fff0d6', 3.5), c('#5b92cb', 1), c('#d9e0e3', 1.02), c('#8fb2dc', .68), c('#b9c3c8', .52), c('#a08d74', .36), c('#c6cccd', .92), c('#ffeccb', 1.1), 0)],
+  [13, D(c('#fff6e6', 3.9), c('#568ecb', 1), c('#d8dfe4', 1.05), c('#8db3e0', .74), c('#b7c4cc', .56), c('#a8957a', .4), c('#c5cbcf', .95), c('#fff2da', 1.08), 0)],
+  [16.2, D(c('#ffe6bd', 3.4), c('#6592c0', .98), c('#dcd8cc', 1.02), c('#8dabd2', .66), c('#c2bcab', .54), c('#a28a6a', .38), c('#c9c6bd', .9), c('#ffe0a8', 1.12), 0)],
   [17.4, D(c('#ffae62', 2.4), c('#3a5f9e', .85), c('#f2ab72', 1), c('#7d8fb8', .55), c('#cfa283', .5), c('#8a664a', .36), c('#cf9f80', .85), c('#ffbd74', 1.15), .12)],
   [18.2, D(c('#ff7a3e', .6), c('#22355f', .75), c('#d97a55', .8), c('#4d5f92', .5), c('#8e6b70', .46), c('#4c3a36', .36), c('#8a6a72', .7), c('#ff9a62', .9), .7)],
   [19.2, D(c('#6f8fd0', .16), c('#0c1430', .7), c('#3d3650', .65), c('#31436e', .74), c('#4b4458', .76), c('#302824', .5), c('#30304a', .55), c('#4b4058', .55), 1)],
@@ -23,7 +23,7 @@ export class Sky {
       float h3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
       vec2 cl( vec3 d ) { if ( d.y < 0.012 ) return vec2( 0.0 ); vec2 p = d.xz / ( d.y + 0.16 ) * 0.40 + uTime * vec2( 0.0011, 0.0005 ); float n = textureLod( uN, p * 0.5, 0.0 ).r * 0.62 + textureLod( uN, p * 1.7 + 0.3, 0.0 ).r * 0.26 + textureLod( uN, p * 5.1, 0.0 ).r * 0.12; float a = smoothstep( 0.70 - uCloud * 0.42, 0.92 - uCloud * 0.30, n );
         vec2 q = p + normalize( uSunDir.xz + 1e-3 ) * 0.035; float m = textureLod( uN, q * 0.5, 0.0 ).r * 0.62 + textureLod( uN, q * 1.7 + 0.3, 0.0 ).r * 0.38; return vec2( a * smoothstep( 0.012, 0.13, d.y ), clamp( 0.62 + ( n - m ) * 3.2 - a * 0.22, 0.0, 1.25 ) ); }
-      void main() { vec3 d = normalize( vD ); float y = max( d.y, 0.0 ), s = max( dot( d, uSunDir ), 0.0 ); vec3 c = mix( uHor, uZen, pow( clamp( y * 1.35, 0.0, 1.0 ), 0.46 ) );
+      void main() { vec3 d = normalize( vD ); float y = max( d.y, 0.0 ), s = max( dot( d, uSunDir ), 0.0 ); vec3 c = mix( uHor, uZen, pow( clamp( y * 1.25, 0.0, 1.0 ), 0.62 ) );
         c = mix( c, uFogSun, ( 0.34 * pow( s, 5.0 ) + 0.4 * pow( s, 48.0 ) ) * ( 1.0 - uNight ) * ( 1.0 - 0.6 * y ) );
         ${env ? '' : 'if ( uNight > 0.3 && d.y > 0.0 ) { vec3 q = floor( d * 240.0 ); float st = step( 0.9975, h3( q ) ); c += st * vec3( 0.55, 0.6, 0.7 ) * ( uNight - 0.3 ) * y * ( 0.7 + 0.3 * sin( uTime * 3.0 + q.x ) ); }'}
         float mo = dot( d, uMoon ); c += vec3( 0.9, 0.93, 1.0 ) * uNight * ( smoothstep( 0.99985, 0.9999, mo ) * 1.6 + 0.05 * pow( max( mo, 0.0 ), 300.0 ) );
@@ -43,7 +43,7 @@ export class Sky {
     const S = U.uSunDir.value; S.set(Math.sin(az) * Math.cos(el * 0.95), Math.max(Math.sin(el * 0.95), 0.045), Math.cos(az) * Math.cos(el * 0.95) * 0.72 + 0.16).normalize(); this.u.uMoon.value.copy(S); this.u.uDisc.value = day ? 1 : 0;
     const g = Math.max(rain, Math.max(0, cloud - 0.72) * 2.6), dim = 1 - 0.86 * g, G = (o, j, m = 1) => { let r = cur[j], q = cur[j + 1], s = cur[j + 2]; const l = (r + q + s) / 3; o.setRGB((r + (l - r) * g * .8) * m, (q + (l - q) * g * .8) * m, (s + (l * 1.05 - s) * g * .8) * m); };
     G(U.uSunCol.value, 0, dim * .72); G(this.u.uZen.value, 3, 1 - .35 * g); G(this.u.uHor.value, 6, 1 - .3 * g); const lift = 1 + .45 * (1 - U.uNight.value); G(U.uAmbSky.value, 9, 1.42 * lift); G(U.uAmbHor.value, 12, 1.46 * lift); G(U.uAmbGnd.value, 15, (.95 - .25 * g) * lift); /* shade as light as in the street pictures */ warm(U.uAmbSky.value, day ? .30 : 0); warm(U.uAmbHor.value, day ? .25 : 0); G(U.uFogCol.value, 18, 1 - .28 * g); G(U.uFogSun.value, 21, 1 - .4 * g);
-    if (g > 0.01) U.uFogSun.value.lerp(U.uFogCol.value, g * .8); U.uNight.value = cur[24]; this.u.uCloud.value = Math.min(1, cloud + rain * .4); U.uRain.value = rain; U.uFog.value.x = 0.00042 + 0.0011 * rain; U.uFog.value.y = 0.00085 + 0.0012 * rain + (hour < 8.5 && hour > 5 ? 0.0011 * Math.sin((hour - 5) / 3.5 * Math.PI) : 0);
+    if (g > 0.01) U.uFogSun.value.lerp(U.uFogCol.value, g * .8); U.uNight.value = cur[24]; this.u.uCloud.value = Math.min(1, cloud + rain * .4); U.uRain.value = rain; U.uFog.value.x = 0.00062 + 0.0011 * rain; U.uFog.value.y = 0.00125 + 0.0012 * rain + (hour < 8.5 && hour > 5 ? 0.0011 * Math.sin((hour - 5) / 3.5 * Math.PI) : 0);
   }
   /** Refresh reflections now and then. */
   env(force) { const t = this.hour * 60 + U.uTime.value * 0.25; if (!force && Math.abs(t - this.last) < 2) return; this.last = t; const o = this.R.getRenderTarget(); this.cc.update(this.R, this.es); this.R.setRenderTarget(o); }

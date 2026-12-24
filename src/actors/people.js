@@ -129,4 +129,4 @@ import imgN from '../../assets/textures/people_n.webp';
 import imgHA from '../../assets/textures/people_hero_a.webp';
 import imgHN from '../../assets/textures/people_hero_n.webp';
 /** createPeople({ scene, Q, max }) -> { hero, crowd, clips, models, seats, outfits, lib } */
-export const createPeople = (o) => makePeople({ bytes, images: [imgA, imgN, imgHA, imgHN], ...o });
+export const createPeople = async (o) => makePeople({ bytes: await bytes, images: await Promise.all([imgA, imgN, imgHA, imgHN]), ...o }); // in the web build these may still be arriving

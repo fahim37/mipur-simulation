@@ -5,6 +5,8 @@ export const cellHash = (seed, c, f) => h32((seed * 73856093 ^ c * 19349663 ^ f 
 export const PAINT = ['#dcd5c4', '#e2dfd6', '#d2cec3', '#c3beb2', '#b3aea3', '#a39e94', '#dccfb8', '#e0d2ab', '#cfc8b8', '#c9c3b6', '#bdb9ae', '#d9d6cc', '#aaa69c', '#ddd0bd', '#d3c2a4', '#c9b79a', '#b9cfc0', '#a9c7b5', '#b2c3cb', '#cdab96', '#c48f78', '#cfa85f', '#c06a50', '#a9583f', '#8fb0a0', '#8aa5b8', '#d8b9b0', '#9b9790', '#d0cbbd', '#e6e2d8', '#8d877c', '#c5b48f'];
 /** House colour in E-Block for each of the 32 general paint colours: cream, cement, faded pink, a little green, blue and ochre; 0 = bare brick. sp_data.js paints the map's own walls with it, street_front.js the new fronts. */
 export const LIVE = ['#d8ccb2', '#dedacf', '#cfbfa6', '#cfb0a4', '#c2b8a4', 0, '#d3c6ab', '#cbbd9f', '#adc4a8', '#d6cbb8', 0, '#afbec6', 0, '#cfb49f', '#c4b494', 0, '#a9bfae', '#a9a59b', '#d4c193', '#d2b0a4', '#c3a191', '#c4ab7c', '#b89283', 0, '#90b3a0', '#94a5b4', '#d0a097', '#b5ac9c', '#d4cbb9', '#dcd8cc', '#a9857a', '#c6b28c'];
+/** One house in four in E-Block is bare or washed-out cement with dark damp streaks. q = how many of a hundred; h = seedOf the house. */
+export const damp = (h) => h32((h ^ 0x5bd1) >>> 0) % 100 < 27, CEMENT = '#b3aca0';
 /** kind -> layer indexes, filled from facade.json. */
 export function makeStyles(layers) {
   const by = (re) => layers.filter(l => re.test(l.kind + ' ' + l.name)).map(l => l.i), or = (a, b) => (a.length ? a : b), all = layers.map(l => l.i);

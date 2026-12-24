@@ -1,0 +1,15 @@
+// The page's half of structs.worker.js: starts the worker, then turns its arrays into meshes.
+import * as THREE from 'three'; import src from './structs.worker.js?worker'; import { TileMesh, tileDepth, shed } from './meshes.js'; import { metroMats } from './lm_mat.js'; import { stripMat } from './landmarks.js'; import { laneSignMat } from './lane_main.js'; import { parkStands } from './road_places.js';
+/** Call as early as possible. Resolves to what revive() needs. */
+export function startStructs(bytes, Q, names) {
+  return new Promise((ok, no) => { const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url), c = bytes.slice().buffer, end = (f, v) => { w.terminate(); URL.revokeObjectURL(url); f(v); }; w.onmessage = ({ data }) => (data.err ? end(no, new Error('structures: ' + data.err)) : end(ok, data)); w.onerror = (e) => end(no, new Error('structures: ' + e.message)); w.postMessage({ bytes: c, Q: { ...Q }, names }, [c]); });
+}
+/** Puts the meshes into the scene and everything else (walls, lamps, stations, ...) into `out`. */
+export function revive(r, { scene, S, Q, out }) {
+  const B = metroMats(Q), own = { strip: stripMat, lanesign: laneSignMat }, made = {}, mat = (n) => { const m = n.startsWith('metro.') ? B[n.slice(6)] : S[n] || (own[n] && (made[n] ??= own[n]())); if (!m) throw new Error('structures: no material ' + n); return m; };
+  const L = r.meshes.map(d => {
+    const g = new THREE.BufferGeometry(); for (const k in d.A) { const [a, n, norm, stride, off] = d.A[k]; g.setAttribute(k, stride ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, stride), n, off, norm) : new THREE.BufferAttribute(a, n, norm)); } if (d.I) g.setIndex(new THREE.BufferAttribute(d.I, 1)); if (d.S) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(d.S[0], d.S[1], d.S[2]), d.S[3]);
+    const m = d.tile ? new TileMesh(g, mat(d.mat), { ...d.tile, I: d.I }) : new THREE.Mesh(g, mat(d.mat)); if (d.tile) { m.far = d.tile.far; m.pad = d.tile.pad; } m.name = d.name; m.matrixAutoUpdate = false; m.layers.mask = d.layers; m.renderOrder = d.order; m.visible = d.visible; if (d.casc !== undefined) m.userData.casc = d.casc; if (d.depth) m.userData.depth = d.depth === 'tile' ? tileDepth : S[d.depth]; shed(g); scene.add(m); return m;
+  });
+  Object.assign(out, r.out); out.park = parkStands; for (const st of out.metro.stations) if (st.mesh) st.mesh = st.mesh.map(i => L[i]); return L;
+}

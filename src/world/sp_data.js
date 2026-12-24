@@ -1,6 +1,6 @@
 // Buildings of E-Block that street_places.js makes by hand, and the setback of the shacks along the vegetable market. Runs at the end of the MapData constructor, so the page (collisions) and the chunk workers (meshes) agree.
 // No three.js and no imports from the other street modules here, only the colour list.
-import { h32, LIVE } from './styles.js';
+import { h32, LIVE, damp, CEMENT } from './styles.js';
 /** [x, z of the middle, mode, name, { lv, ty, paint }]. Mode 1: the map's walls stay, street_places puts its own front before them. Mode 2: the map draws only a core set back behind the open floors of a building site. The footprint stays solid in both. */
 export const HAND = [
   [713.6, -2019.2, 1, 'corner', { lv: 5, paint: [198, 196, 128] }], [725.9, -2020.5, 1, 'pink', { lv: 5, paint: [214, 178, 170] }],
@@ -20,7 +20,7 @@ export function placeMap(M) {
   for (const [x, z, mode, name, o] of HAND) { const cx = Math.floor(x / 256), cz = Math.floor(z / 256); let best = -1, bd = 2.6; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = M.idx(cx + i, cz + j); if (k < 0) continue; for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { const q = mid(M, b), d = Math.hypot(q[0] + (cx + i) * 256 - x, q[1] + (cz + j) * 256 - z); if (d < bd) { bd = d; best = b; } } } if (best < 0) continue; M.hand[best] = mode; M.own.set(best, name); if (o.lv) A.bLv[best] = o.lv; if (o.ty) A.bTy[best] = M.h.btypes.indexOf(o.ty); if (o.paint) M.paint.set(best, o.paint); A.bShop[best] = 0; }
   low(M); setback(M);
   // the walls the map draws itself wear the same tones as the new fronts
-  for (let cx = 0; cx <= 3; cx++) for (let cz = -10; cz <= -7; cz++) { const k = M.idx(cx, cz); if (k < 0) continue; for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { const t = M.h.btypes[A.bTy[b]]; if (M.paint.has(b) || t === 'slum' || t === 'shed' || t === 'glass') continue; const o = M.bO[b] * 2, x = A.bXZ[o] / 32 + cx * 256, z = A.bXZ[o + 1] / 32 + cz * 256, c = LIVE[(h32((A.bXZ[o] * 7919 ^ A.bXZ[o + 1] * 104729) >>> 0) >>> 17) & 31]; if (c && x < 852 && x > 128 && z < -1600) { const n = parseInt(c.slice(1), 16); M.paint.set(b, [n >> 16, (n >> 8) & 255, n & 255]); } } }
+  for (let cx = 0; cx <= 3; cx++) for (let cz = -10; cz <= -7; cz++) { const k = M.idx(cx, cz); if (k < 0) continue; for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { const t = M.h.btypes[A.bTy[b]]; if (M.paint.has(b) || t === 'slum' || t === 'shed' || t === 'glass') continue; const o = M.bO[b] * 2, x = A.bXZ[o] / 32 + cx * 256, z = A.bXZ[o + 1] / 32 + cz * 256, h = h32((A.bXZ[o] * 7919 ^ A.bXZ[o + 1] * 104729) >>> 0), c0 = LIVE[(h >>> 17) & 31], c = c0 && damp(h) ? CEMENT : c0; if (c && x < 852 && x > 128 && z < -1600) { const n = parseInt(c.slice(1), 16); M.paint.set(b, [n >> 16, (n >> 8) & 255, n & 255]); } } }
 }
 /** The poor earth roads are lined with one- and two-storey houses: Road 5 nearly all of them, the market lane and Road 4 more than half. [x0, z0, x1, z1, reach, out of 100] */
 const LOW = [[492, -1846, 706, -1888, 13, 92], [654, -1800, 640, -1890, 9, 70], [500, -1809, 712, -1851, 12, 52]];

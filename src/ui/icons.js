@@ -58,6 +58,10 @@ export const ICONS = {
   target: [['s', dot(12, 12, 6.200), 2.300], ['s', 'M12 1.800v5M12 17.200v5M1.800 12h5M17.200 12h5', 2.300], ['f', dot(12, 12, 1.900)]],
   me: [['f', 'M12 2l7.600 19L12 16.600 4.400 21z']], lock: [['e', 'M5 10.400h14v11H5zM11 14.200v3.600h2v-3.600z'], ['s', 'M8 10.500V7.200a4 4 0 0 1 8 0v3.300', 2.400]], play: [['f', 'M6 3.500l14 8.500-14 8.500z']], download: [['s', 'M12 3v11.500M6.800 9.700l5.200 5.200 5.200-5.200M4 20.500h16', 2.700]],
   light: [['f', 'M11.600 5.200c-5.200 0-8.600 2.700-8.600 6.800s3.400 6.800 8.600 6.800z'], ['s', 'M14.600 7l6.400-1.200M14.600 12H21M14.600 17l6.400 1.200', 2.300]], bag: [['e', 'M5 7.400h14l1.400 14H3.600zM8.600 7.400V6.200a3.400 3.400 0 0 1 6.800 0v1.200h-1.900V6.200a1.500 1.500 0 0 0-3 0v1.200z']],
+  star: [['f', 'M12 1.8l3 6.700 7.300.8-5.400 4.900 1.500 7.200L12 17.800l-6.400 3.600 1.500-7.200L1.700 9.300 9 8.500z']], ramp: [['f', 'M2 20.500h20V9.500z'], ['s', 'M4 11.500L11.500 5M6.500 4.200l5.300.6-.6 5.200', 2.500]],
+  goat: [['f', 'M7.500 8.500h9l-.8 7.600c-.3 2.300-1.700 3.900-3.700 3.900s-3.400-1.600-3.700-3.900zM10.500 20h3L12 23.600zM7 9.500L2.200 11l4.600 2.600zM17 9.500l4.800 1.500-4.600 2.600z'], ['s', 'M9.500 8.500C9.300 5 7.500 2.800 4.500 2.400M14.500 8.500c.2-3.500 2-5.700 5-6.100', 2.600]],
+  race: [['s', 'M4 2.500v19.500', 2.600], ['e', 'M6 3h15.500v11.400H6zM9.900 3v3.800h3.900V3zM17.700 3v3.800h3.800V3zM6 6.800v3.800h3.900V6.800zM13.800 6.800v3.800h3.900V6.800zM9.900 10.600v3.800h3.900v-3.800zM17.700 10.600v3.800h3.800v-3.800z']],
+  egg: [['f', 'M12 2c3.900 0 7.200 6 7.200 11.200 0 5-3.100 8.600-7.200 8.600s-7.200-3.600-7.200-8.600C4.800 8 8.100 2 12 2z']],
 };
 const esc = (k, d, w) => k === 's' ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w || 2.200}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="currentColor"${k === 'e' ? ' fill-rule="evenodd"' : ''}/>`;
 export const svg = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${(ICONS[name] || ICONS.flag).map((a) => esc(...a)).join('')}</svg>`;
@@ -71,5 +75,5 @@ export function drawIcon(g, name, x, y, size, col) {
 export const BLIPS = {
   job: ['#ffb524', 'job'], mission: ['#ffb524', 'flag'], objective: ['#ffb524', 'flag'], shop: ['#2fa8b8', 'shop'], food: ['#2fa8b8', 'food'], tea: ['#2fa8b8', 'tea'], clothes: ['#2fa8b8', 'shirt'], hospital: ['#fff6e0', 'medic', '#d8302a'], garage: ['#8f7be0', 'wrench'], fuel: ['#8f7be0', 'fuel'], home: ['#fff6e0', 'home', '#14201f'],
   metro: ['#18b877', 'metro'], police: ['#3d6df2', 'cop'], cop: ['#3d6df2', 'cop'], enemy: ['#d8302a', 'fist'], friend: ['#37b45a', 'person'], person: ['#fff6e0', 'person', '#14201f'], car: ['#fff6e0', 'car', '#14201f'], vehicle: ['#fff6e0', 'car', '#14201f'], cng: ['#37b45a', 'cng'], rickshaw: ['#ee2a7b', 'rickshaw'], bus: ['#d8302a', 'bus'], bike: ['#fff6e0', 'bike', '#14201f'], truck: ['#fff6e0', 'truck', '#14201f'],
-  cash: ['#37b45a', 'cash'], pickup: ['#37b45a', 'bag'], phone: ['#fff6e0', 'phone', '#14201f'], radio: ['#8f7be0', 'radio'], waypoint: ['#ff2f8e', 'pin'], cricket: ['#37b45a', 'bat'], dot: ['#fff6e0', null],
+  cash: ['#37b45a', 'cash'], pickup: ['#37b45a', 'bag'], phone: ['#fff6e0', 'phone', '#14201f'], radio: ['#8f7be0', 'radio'], waypoint: ['#ff2f8e', 'pin'], cricket: ['#37b45a', 'bat'], fun: ['#ff7a1a', 'star'], stunt: ['#ff7a1a', 'ramp'], goat: ['#ff7a1a', 'goat'], race: ['#ff7a1a', 'race'], eggs: ['#ff7a1a', 'egg'], dot: ['#fff6e0', null],
 };

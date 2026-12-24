@@ -8,7 +8,7 @@ import atlasBytes from '../../assets/models/vehicles_atlas.webp';
 import dirtBytes from '../../assets/models/vehicles_dirt.webp';
 import livBytes from '../../assets/models/vehicles_livery.webp';
 
-const image = (b) => createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const image = async (b) => createImageBitmap(new Blob([await b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 async function tex(b, srgb, wrap, aniso) {
   const t = new THREE.Texture(await image(b)); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = aniso;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
@@ -48,7 +48,7 @@ function assemble(D, type, chunks, glass) {
 let cache = null;
 export function loadVehicles({ aniso = 4, low = false } = {}) {
   return cache ??= (async () => {
-    const D = parseDhk(bytes), types = {};
+    const D = parseDhk(await bytes), types = {};
     for (const k in D.types) { const t = D.types[k]; types[k] = { ...t, lods: t.lods.map(ch => ({ body: assemble(D, t, ch, false), glass: assemble(D, t, ch, true) })) }; }
     return { types, livery: await planes(livBytes, low, aniso), atlas: await tex(atlasBytes, true, THREE.ClampToEdgeWrapping, aniso), dirt: await tex(dirtBytes, false, THREE.RepeatWrapping, 2) };
   })();
