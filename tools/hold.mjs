@@ -1,0 +1,4 @@
+// Holds every shared browser slot for N seconds, so another session can measure the GPU undisturbed: node tools/hold.mjs 130
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
+const dir = path.join(tmpdir(), 'mirpur-gpu'), mine = new Set(), end = Date.now() + (+process.argv[2] || 60) * 1000; mkdirSync(dir, { recursive: true }); const free = () => mine.forEach(d => rmSync(d, { recursive: true, force: true })); process.on('exit', free);
+while (Date.now() < end) { for (const i of [0, 1]) { const d = path.join(dir, 's' + i); if (mine.has(d)) continue; try { mkdirSync(d); writeFileSync(path.join(d, 'pid'), String(process.pid)); mine.add(d); console.log('holding', i); } catch { /* in use, try again */ } } await new Promise(r => setTimeout(r, 300)); }

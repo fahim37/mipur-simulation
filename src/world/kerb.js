@@ -1,0 +1,22 @@
+// Kerb-side geometry shared by the page and the chunk workers: distance to the carriageway, median railings, and shop fronts the map data missed.
+import { street } from './lane_data.js'; import { gridAt, kindGrid, BUILT } from './grid.js';
+/** Metres from a world point to the nearest carriageway edge (negative = in the road). Flyover decks do not count. `skip` is an edge to leave out. */
+export function roadGap(M, x, z, skip = -1) {
+  const A = M.A, P = A.eXZ; let best = 99; for (const e of M.eBins.get(M.idx(Math.floor(x / 256), Math.floor(z / 256))) || []) { if (e === skip || A.eF[e] & 2 || A.eK[e] > 7) continue; const w = A.eW[e] / 20;
+    for (let i = M.eO[e]; i < M.eO[e + 1] - 1; i++) { const x0 = P[i * 2], z0 = P[i * 2 + 1], ex = P[i * 2 + 2] - x0, ez = P[i * 2 + 3] - z0, l = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / l)), dx = x0 + ex * t - x, dz = z0 + ez * t - z; if (dx * dx + dz * dz < (best + w) * (best + w)) best = Math.sqrt(dx * dx + dz * dz) - w; } } return best;
+}
+const metroCells = (M) => { if (M._mc) return M._mc; const s = M._mc = new Set(), P = M.A.mXZ; for (let i = 0; i + 3 < P.length; i += 2) for (const t of [0, 0.5]) { const x = P[i] + (P[i + 2] - P[i]) * t, z = P[i + 1] + (P[i + 3] - P[i + 1]) * t; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) s.add((Math.floor(x / 4) + a) * 16384 + Math.floor(z / 4) + b); } return s; };
+/** Railing runs [x0, z0, x1, z1] in world metres along the median side of a one-way main road under the metro. Gaps open at crossings and at some U-turns. */
+export function railRuns(M, e) {
+  const A = M.A, f = A.eF[e]; if (!(f & 16) || !(f & 1) || f & 6) return []; const mc = metroCells(M), P = A.eXZ, off = A.eW[e] / 20 + 0.34, o = []; let L = 0; for (let i = M.eO[e] + 1; i < M.eO[e + 1]; i++) L += Math.hypot(P[i * 2] - P[i * 2 - 2], P[i * 2 + 1] - P[i * 2 - 1]);
+  const a0 = M.main[A.eA[e]] > 2 ? 9 : 0, a1 = L - (M.main[A.eB[e]] > 2 ? 9 : 0), gap = L > 36 && e % 6 === 1; let s = 0, open = null; const end = () => { if (open && Math.hypot(open[2] - open[0], open[3] - open[1]) > 1.5) o.push(open); open = null; };
+  for (let i = M.eO[e]; i < M.eO[e + 1] - 1; i++) { const x0 = P[i * 2], z0 = P[i * 2 + 1], dx = P[i * 2 + 2] - x0, dz = P[i * 2 + 3] - z0, l = Math.hypot(dx, dz); if (l < 0.01) continue; const n = Math.max(1, Math.round(l / 2)); end();
+    for (let k = 0; k <= n; k++) { const q = l * k / n, x = x0 + dx * k / n - dz / l * off, z = z0 + dz * k / n + dx / l * off, ss = s + q, ok = ss >= a0 && ss <= a1 && !(gap && Math.abs(ss - L / 2) < 4.5) && mc.has(Math.floor(x / 4) * 16384 + Math.floor(z / 4)) && roadGap(M, x, z) > 0.27; if (!ok) end(); else if (!open) open = [x, z, x, z]; else { open[2] = x; open[3] = z; } } s += l; }
+  end(); return o;
+}
+/** Walls that really look onto a main road but were packed as plain sides become fronts, so they get shops, boards and balconies. Runs once per square, before anything is built. */
+export function fixFronts(M, k, cx, cz) {
+  const A = M.A; const big = (e) => (A.eF[e] & 16 && !(A.eF[e] & 2)) || street(M, e) > 0; if (!(M.eBins.get(k) || []).some(big)) return 0; const G = kindGrid(M, k), ox = cx * 256, oz = cz * 256, main = (x, z) => { let b = 99; for (const e of M.eBins.get(k)) { if (!big(e)) continue; const w = A.eW[e] / 20, P = A.eXZ; for (let i = M.eO[e]; i < M.eO[e + 1] - 1; i++) { const x0 = P[i * 2] - ox, z0 = P[i * 2 + 1] - oz, ex = P[i * 2 + 2] - ox - x0, ez = P[i * 2 + 3] - oz - z0, l = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / l)); b = Math.min(b, Math.hypot(x0 + ex * t - x, z0 + ez * t - z) - w); } } return b; }; let done = 0;
+  for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { if (M.skip[b]) continue; const o = M.bO[b], n = A.bN[b]; for (let i = 0; i < n; i++) { if (A.bRole[o + i] !== 1) continue; const p = o + i, q = o + (i + 1) % n, ax = A.bXZ[p * 2] / 32, az = A.bXZ[p * 2 + 1] / 32, bx = A.bXZ[q * 2] / 32, bz = A.bXZ[q * 2 + 1] / 32, dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz); if (l < 4) continue; const nx = dz / l, nz = -dx / l, mx = (ax + bx) / 2, mz = (az + bz) / 2, d = main(mx, mz); if (d > 15 || d < 0.6 || main(mx + nx * 3, mz + nz * 3) > d - 1.9) continue;
+      let hid = false; for (let t = 1; t < d && !hid; t += 1) hid = gridAt(G, mx + nx * t, mz + nz * t) === BUILT; if (hid) continue; A.bRole[p] = 3; if (A.bShop[b] === 0) A.bShop[b] = 2; done++; } } return done;
+}

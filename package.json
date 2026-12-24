@@ -1,0 +1,10 @@
+{
+  "name": "mirpur-city",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-world game on the real map of Mirpur, Dhaka. Three.js.",
+  "scripts": { "build": "node tools/build.mjs", "dev": "node tools/build.mjs --dev" },
+  "dependencies": { "@fontsource/anek-bangla": "^5.3.1", "three": "^0.188.0" },
+  "devDependencies": { "esbuild": "^0.28.2", "puppeteer-core": "^26.3.0" }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+__pycache__/
+*.log
+# built by tools/map/build_map.py
+data/stage1.pkl
+# raw recordings; the game uses assets/voice/voice.bin
+assets/voice/raw/
+assets/voice/tmp/
+# this repository is public: private notes, working notes and reference pictures stay on the PC
+*.local.md
+docs/HANDOFF.md
+docs/WORKERS.md
+docs/work/
+docs/streetview/
+docs/photos/

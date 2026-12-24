@@ -1,0 +1,4 @@
+// Pictures of the first screen (index.html), painted by the game's own code. Made by tools/ui/splash.mjs.
+import { scene, wordmark, signText, canvas } from '../../src/ui/paint.js'; import { loadFonts } from '../../src/ui/fonts.js';
+const icon = (n) => { const c = canvas(n, n), g = c.getContext('2d'), s = scene(n, n, { frame: false, hero: false }); g.drawImage(s, 0, 0); g.fillStyle = 'rgba(10,32,33,.35)'; g.fillRect(0, 0, n, n); let t = signText('গ্যা', { size: n * .4, dpr: 1, depth: .12 }); const k = n * .66 / Math.max(t.width, t.height); t = signText('গ্যা', { size: n * .4 * k, dpr: 1, depth: .12 }); g.drawImage(t, (n - t.width) / 2, (n - t.height) / 2); return c; };
+loadFonts().then(() => { window.G = { art: (w, h, q) => scene(w, h, { frame: false }).toDataURL('image/webp', q), word: (w, q) => wordmark(w, 1).toDataURL('image/webp', q), icon: (n) => icon(n).toDataURL('image/png') }; window.__ready = 1; });

@@ -1,0 +1,6 @@
+* text=auto
+*.dhk binary
+*.bin binary
+*.webp binary
+*.gz binary
+*.woff2 binary

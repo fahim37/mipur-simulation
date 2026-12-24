@@ -1,0 +1,12 @@
+// Follows a polyline route: used by hired rickshaws and by police cars.
+const cl = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+export class Follow {
+  constructor(route, off = -1.8) { this.r = route; this.off = off; this.i = 0; const n = route.length / 2; this.cum = new Float32Array(n); for (let i = 1; i < n; i++) this.cum[i] = this.cum[i - 1] + Math.hypot(route[i * 2] - route[i * 2 - 2], route[i * 2 + 1] - route[i * 2 - 1]); this.len = this.cum[n - 1]; this.s = 0; }
+  /** Progress along the route for a position, never backwards by much. */
+  track(x, z) { const R = this.r, n = R.length / 2; let best = 1e9, bs = this.s; for (let i = Math.max(0, this.i - 1); i < Math.min(n - 1, this.i + 14); i++) { const ax = R[i * 2], az = R[i * 2 + 1], dx = R[i * 2 + 2] - ax, dz = R[i * 2 + 3] - az, l2 = dx * dx + dz * dz || 1, t = cl(((x - ax) * dx + (z - az) * dz) / l2, 0, 1), d = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2; if (d < best) { best = d; bs = this.cum[i] + Math.sqrt(l2) * t; this.i = i; } } this.s = bs; this.d = Math.sqrt(best); return bs; }
+  at(s, o, off = this.off) { const R = this.r, n = R.length / 2; s = cl(s, 0, this.len); let i = this.i; while (i > 0 && this.cum[i] > s) i--; while (i < n - 2 && this.cum[i + 1] < s) i++; const l = this.cum[i + 1] - this.cum[i] || 1, t = (s - this.cum[i]) / l, dx = (R[i * 2 + 2] - R[i * 2]) / l, dz = (R[i * 2 + 3] - R[i * 2 + 1]) / l; o.x = R[i * 2] + (R[i * 2 + 2] - R[i * 2]) * t - dz * off; o.z = R[i * 2 + 1] + (R[i * 2 + 3] - R[i * 2 + 1]) * t + dx * off; o.dx = dx; o.dz = dz; return o; }
+}
+const O = {}, CT = { gas: 0, brake: 0, steer: 0, hand: false };
+/** Controls that steer body b toward a point at up to `v` m/s. */
+export function steerTo(b, tx, tz, v, dt) { const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz) || 1, err = wrap(Math.atan2(-dx, -dz) - b.yaw), back = b.revT > 0; b.revT = Math.max(0, (b.revT || 0) - dt); if (Math.abs(b.speed) < 0.7 && v > 2) { b.stuckT = (b.stuckT || 0) + dt; if (b.stuckT > 1.4) { b.revT = 1.1; b.stuckT = 0; } } else b.stuckT = 0; CT.steer = cl(err * 2.2, -1, 1) * (back ? -1 : 1); const want = v * cl(1.15 - Math.abs(err) * 0.62, 0.22, 1); CT.gas = back ? 0 : b.speed < want ? 1 : 0; CT.brake = back ? 1 : b.speed > want + 2.5 ? 0.8 : 0; CT.hand = Math.abs(err) > 1.3 && b.speed > 9; void l; return CT; }
+export const lookAhead = (f, b, d) => { f.track(b.x, b.z); return f.at(f.s + d, O); };

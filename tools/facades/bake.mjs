@@ -1,0 +1,11 @@
+// node tools/facades/bake.mjs <raw dir> [indexes "0-7,12" or "all"] [query]   -> raw RGBA tiles, then tools/facades/pack.py makes the sheets
+import { build } from 'esbuild'; import { launch } from '../browser.mjs'; import { writeFileSync, mkdirSync } from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), out = path.resolve(process.argv[2]), sel = process.argv[3] || 'all'; mkdirSync(out, { recursive: true });
+const js = await build({ entryPoints: [path.join(here, 'bake.js')], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'warning' }), html = path.join(out, 'bake.html');
+writeFileSync(html, `<!doctype html><meta charset="utf-8"><body><script>window.FONTS=${JSON.stringify(pathToFileURL(path.join(here, '../../assets/fonts')).href)};</script><script>${js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+const b = await launch({ width: 200, height: 200 }), p = await b.newPage(); let bad = 0; p.on('console', m => { const t = m.text(); if (!/GPU stall|GL Driver Message/.test(t)) console.log('[page]', t.slice(0, 1500)); if (m.type() === 'error') bad++; }); p.on('pageerror', e => { bad++; console.log('[pageerror]', e.message); });
+try { await p.goto(pathToFileURL(html).href + '?' + (process.argv[4] || '')); const list = await p.evaluate(() => window.list()); writeFileSync(path.join(out, 'list.json'), JSON.stringify(list));
+  if (sel === 'labels') writeFileSync(path.join(out, 'labels.png'), Buffer.from(await p.evaluate(async () => { await window.bake(0); return window.labels(); }), 'base64'));
+  else { const ids = sel === 'all' ? list.map(l => l.i) : sel.split(',').flatMap(s => { const [a, c] = s.split('-').map(Number); return Array.from({ length: (c ?? a) - a + 1 }, (_, k) => a + k); });
+    for (const i of ids) { const r = await p.evaluate(i => window.bake(i), i); for (const k in r.r) writeFileSync(path.join(out, `${String(i).padStart(2, '0')}_${k}.raw`), Buffer.from(r.r[k], 'base64')); console.log(i, r.name, r.tris + ' tris', r.ms + 'ms'); if (bad) break; } }
+} catch (e) { console.log('FAILED', e.message); bad++; } await b.close(); process.exit(bad ? 1 : 0);

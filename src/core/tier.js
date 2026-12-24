@@ -1,0 +1,9 @@
+// Which picture quality suits this device. Used by quality.js and, in the web build, by the loader, which fetches smaller pictures for phones (src/ui/webload.js).
+export function pickTier(force) { // force or ?q=high|low decide outright
+  const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('q'), touch = matchMedia('(pointer: coarse)').matches, coarse = touch || navigator.maxTouchPoints > 1, small = Math.min(screen.width, screen.height) < 820; let gpu = '';
+  try { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); gpu = (e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g?.getParameter(g.RENDERER)) || ''; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* fall through */ }
+  const soft = /swiftshader|llvmpipe|software|basic render/i.test(gpu), old = soft || /intel(?!.*(arc|xe|iris))/i.test(gpu), mobile = (coarse && small) || /adreno|mali|powervr|xclipse|videocore|immortalis/i.test(gpu);
+  let set = ''; try { set = JSON.parse(localStorage.getItem('mirpur-set-1') || '{}').graphics || ''; } catch { /* no storage */ } const want = force || q || (set === 'auto' ? '' : set), forced = force || q, tier = forced ? (forced === 'high' ? 'high' : 'low') : mobile ? 'low' : want ? (want === 'high' ? 'high' : 'low') : old ? 'low' : 'high'; // on a phone the setting chooses between a lighter and a richer version of the phone picture
+  const strong = tier === 'low' && set !== 'low' && (mobile && set === 'high' || !old && /adreno.*(7[3-9]\d|8\d\d)|apple|xclipse|mali-g7(1[05]|2)|immortalis/i.test(gpu)), weak = tier === 'low' && !strong && (mobile && set === 'low' || soft || (navigator.deviceMemory || 8) <= 3 || /adreno.*\b([3-5]\d\d|6[01]\d)\b|mali-(t|g3|g5[12]\b)|powervr (sgx|rogue ge8)/i.test(gpu));
+  return { tier, coarse, touch, gpu, strong, weak };
+}

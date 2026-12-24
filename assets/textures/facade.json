@@ -1,0 +1,449 @@
+[
+{
+"i": 0,
+"kind": "window",
+"name": "win_slide",
+"night": "#dcebff",
+"notes": "sliding aluminium window, ring grille, sunshade"
+},
+{
+"i": 1,
+"kind": "window",
+"name": "win_shutter",
+"night": "#ffd49a",
+"notes": "open wooden louvre shutters, iron bars"
+},
+{
+"i": 2,
+"kind": "window",
+"name": "win_boxgrille",
+"night": "#ffd49a",
+"notes": "projecting box grille used as a shelf"
+},
+{
+"i": 3,
+"kind": "window",
+"name": "win_sunshade",
+"night": "#dcebff",
+"notes": "window framed by a deep concrete box"
+},
+{
+"i": 4,
+"kind": "window",
+"name": "win_twin",
+"night": "#ffd49a",
+"notes": "two narrow windows under one sunshade"
+},
+{
+"i": 5,
+"kind": "window",
+"name": "win_bath",
+"night": "#eaf4ff",
+"notes": "small bathroom window, exhaust fan and pipes"
+},
+{
+"i": 6,
+"kind": "window",
+"name": "win_ac",
+"night": "#dcebff",
+"notes": "window with an air conditioner on brackets"
+},
+{
+"i": 7,
+"kind": "window",
+"name": "win_curtain",
+"night": "#ffd49a",
+"notes": "wide window, bright curtains drawn"
+},
+{
+"i": 8,
+"kind": "window",
+"name": "win_high_strip",
+"night": "#eaf4ff",
+"notes": "high strip window over plain wall"
+},
+{
+"i": 9,
+"kind": "window",
+"name": "win_old",
+"night": "#ffd49a",
+"notes": "old steel window painted over, one pane patched"
+},
+{
+"i": 10,
+"kind": "balcony",
+"name": "balc_solid",
+"night": "#ffd49a",
+"notes": "solid parapet"
+},
+{
+"i": 11,
+"kind": "balcony",
+"name": "balc_rail",
+"night": "#ffd49a",
+"notes": "iron railing with a ring band"
+},
+{
+"i": 12,
+"kind": "balcony",
+"name": "balc_cage",
+"night": "#dcebff",
+"notes": "full-height security cage, the most common one"
+},
+{
+"i": 13,
+"kind": "balcony",
+"name": "balc_clothes",
+"night": "#ffd49a",
+"notes": "railing and a full washing line"
+},
+{
+"i": 14,
+"kind": "balcony",
+"name": "balc_plants",
+"night": "#ffd49a",
+"notes": "plants on the railing and hanging"
+},
+{
+"i": 15,
+"kind": "balcony",
+"name": "balc_glass",
+"night": "#dcebff",
+"notes": "veranda closed in with sliding glass"
+},
+{
+"i": 16,
+"kind": "balcony",
+"name": "balc_round",
+"night": "#ffd49a",
+"notes": "curved 1990s balcony with mosaic bands"
+},
+{
+"i": 17,
+"kind": "balcony",
+"name": "balc_jali",
+"night": "#ffd49a",
+"notes": "brick jali screen beside an open bay"
+},
+{
+"i": 18,
+"kind": "balcony",
+"name": "balc_tile",
+"night": "#dcebff",
+"notes": "tiled parapet, steel pipe rail"
+},
+{
+"i": 19,
+"kind": "balcony",
+"name": "balc_tin",
+"night": "#ffd49a",
+"notes": "tin awning, bamboo blind and tin-clad railing"
+},
+{
+"i": 20,
+"kind": "side",
+"name": "side_plaster",
+"night": "#ffd49a",
+"notes": "painted plaster, damp streaks; low contrast so that big walls do not show a pattern"
+},
+{
+"i": 21,
+"kind": "side",
+"name": "side_brick",
+"night": "#ffd49a",
+"notes": "raw brick between concrete frame"
+},
+{
+"i": 22,
+"kind": "side",
+"name": "side_cement",
+"night": "#ffd49a",
+"notes": "bare cement render"
+},
+{
+"i": 23,
+"kind": "side",
+"name": "side_pipe",
+"night": "#ffd49a",
+"notes": "plaster with drain pipes"
+},
+{
+"i": 24,
+"kind": "side",
+"name": "side_vent",
+"night": "#eaf4ff",
+"notes": "small vents and a meter cable"
+},
+{
+"i": 25,
+"kind": "side",
+"name": "side_brickpatch",
+"night": "#ffd49a",
+"notes": "brick with remains of plaster"
+},
+{
+"i": 26,
+"kind": "commercial",
+"name": "com_ribbon",
+"night": "#eaf4ff",
+"notes": "continuous ribbon glass",
+"cont": true
+},
+{
+"i": 27,
+"kind": "commercial",
+"name": "com_curtain",
+"night": "#eaf4ff",
+"notes": "blue mirror glass curtain wall",
+"cont": true
+},
+{
+"i": 28,
+"kind": "commercial",
+"name": "com_acp_panel",
+"night": "#eaf4ff",
+"notes": "aluminium composite panels, inset windows"
+},
+{
+"i": 29,
+"kind": "commercial",
+"name": "com_showroom",
+"night": "#fff0d2",
+"notes": "upper-floor showroom behind clear glass",
+"cont": true
+},
+{
+"i": 30,
+"kind": "commercial",
+"name": "com_ac",
+"night": "#eaf4ff",
+"notes": "office windows with many air conditioners"
+},
+{
+"i": 31,
+"kind": "commercial",
+"name": "com_garment",
+"night": "#eaf4ff",
+"notes": "garment factory: steel windows, tubes, exhaust fan"
+},
+{
+"i": 32,
+"kind": "ground",
+"name": "shop_grocery",
+"night": "#fff0d2",
+"notes": "open grocery: sacks, jars, chips strips",
+"trade": "grocery",
+"open": true,
+"ground": true
+},
+{
+"i": 33,
+"kind": "ground",
+"name": "shop_pharmacy",
+"night": "#e6f6ff",
+"notes": "open pharmacy: white shelves full of boxes",
+"trade": "pharmacy",
+"open": true,
+"ground": true
+},
+{
+"i": 34,
+"kind": "ground",
+"name": "shop_tea",
+"night": "#ffd49a",
+"notes": "tea stall: kettle, glasses, biscuit jars, bench",
+"trade": "tea",
+"open": true,
+"ground": true
+},
+{
+"i": 35,
+"kind": "ground",
+"name": "shop_clothes",
+"night": "#fff0d2",
+"notes": "clothes shop: mannequins, hanging dresses, folded stacks",
+"trade": "clothes",
+"open": true,
+"ground": true
+},
+{
+"i": 36,
+"kind": "ground",
+"name": "shop_hardware",
+"night": "#fff0d2",
+"notes": "hardware: paint tins, coils, buckets, pipes",
+"trade": "hardware",
+"open": true,
+"ground": true
+},
+{
+"i": 37,
+"kind": "ground",
+"name": "shop_phone",
+"night": "#dff0ff",
+"notes": "phone shop: glass counters, case wall, bright light",
+"trade": "phones",
+"open": true,
+"ground": true
+},
+{
+"i": 38,
+"kind": "ground",
+"name": "shop_restaurant",
+"night": "#ffd49a",
+"notes": "restaurant: big pots at the front, tables inside",
+"trade": "restaurant",
+"open": true,
+"ground": true
+},
+{
+"i": 39,
+"kind": "ground",
+"name": "shutter_blue",
+"night": "#ffd49a",
+"notes": "rolled-down blue shutter",
+"trade": "shutter",
+"ground": true
+},
+{
+"i": 40,
+"kind": "ground",
+"name": "shutter_green",
+"night": "#ffd49a",
+"notes": "rolled-down green shutter",
+"trade": "shutter",
+"ground": true
+},
+{
+"i": 41,
+"kind": "ground",
+"name": "shutter_rust",
+"night": "#ffd49a",
+"notes": "old grey shutter, rusty",
+"trade": "shutter",
+"ground": true
+},
+{
+"i": 42,
+"kind": "ground",
+"name": "gate_apartment",
+"night": "#ffd49a",
+"notes": "apartment house gate with a side door",
+"trade": "gate",
+"ground": true
+},
+{
+"i": 43,
+"kind": "ground",
+"name": "garage_collapsible",
+"night": "#eaf4ff",
+"notes": "parking behind a collapsible gate",
+"trade": "garage",
+"ground": true
+},
+{
+"i": 44,
+"kind": "ground",
+"name": "stair_entrance",
+"night": "#eaf4ff",
+"notes": "stairs up to the flats, letter boxes, meters",
+"trade": "stairs",
+"ground": true
+},
+{
+"i": 45,
+"kind": "ground",
+"name": "boundary_wall",
+"night": "#ffd49a",
+"notes": "compound wall, coping at 2.2-2.32 m: crop the rectangle there (v <= 0.725)",
+"trade": "wall",
+"ground": true,
+"cropV": 0.725
+},
+{
+"i": 46,
+"kind": "other",
+"name": "tin_shed",
+"night": "#ffd49a",
+"notes": "plain corrugated tin shed wall",
+"cont": true
+},
+{
+"i": 47,
+"kind": "other",
+"name": "slum_wall",
+"night": "#ffd49a",
+"notes": "patchwork of tin, bamboo mat and plastic sheet",
+"cont": true
+},
+{
+"i": 48,
+"kind": "other",
+"name": "frame_unfinished",
+"night": "#ffd49a",
+"notes": "unfinished concrete frame, bamboo props, no light",
+"cont": true,
+"dark": true
+},
+{
+"i": 49,
+"kind": "other",
+"name": "mosque_arch",
+"night": "#d8ffe9",
+"notes": "arched jali windows with a tile band"
+},
+{
+"i": 50,
+"kind": "ground",
+"name": "shop_sweets",
+"night": "#fff0d2",
+"notes": "sweet shop and bakery: glass display counters",
+"trade": "sweets",
+"open": true,
+"ground": true
+},
+{
+"i": 51,
+"kind": "ground",
+"name": "shop_workshop",
+"night": "#eaf4ff",
+"notes": "motorbike workshop: tyres, tools, oil",
+"trade": "workshop",
+"open": true,
+"ground": true
+},
+{
+"i": 52,
+"kind": "ground",
+"name": "shop_halfshut",
+"night": "#fff0d2",
+"notes": "grocery with the shutter half down",
+"trade": "grocery",
+"open": true,
+"ground": true
+},
+{
+"i": 53,
+"kind": "ground",
+"name": "shop_tailor",
+"night": "#fff0d2",
+"notes": "tailor and fabric shop: bolts of cloth, sewing machine",
+"trade": "tailor",
+"open": true,
+"ground": true
+},
+{
+"i": 54,
+"kind": "window",
+"name": "win_flat",
+"night": "#dcebff",
+"notes": "new block: tinted corner-to-corner glass, dish antenna"
+},
+{
+"i": 55,
+"kind": "balcony",
+"name": "balc_cage_clothes",
+"night": "#ffd49a",
+"notes": "security cage packed with washing"
+}
+]

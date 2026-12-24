@@ -1,0 +1,128 @@
+[
+ {
+  "file": "02_bus_helper",
+  "n": 16,
+  "event": "bus_start",
+  "text": "ওস্তাদ, টান দেন! আইজকা দিন আমাগো!",
+  "take": 2
+ },
+ {
+  "file": "02_bus_helper",
+  "n": 17,
+  "event": "bus_stop",
+  "text": "নামেন নামেন! বাম পাও আগে, বাম পাও!",
+  "take": 2
+ },
+ {
+  "file": "02_bus_helper",
+  "n": 18,
+  "event": "bus_full",
+  "text": "আর একজন, আর একজন! ছাদ এহনো খালি!",
+  "take": 2
+ },
+ {
+  "file": "02_bus_helper",
+  "n": 19,
+  "event": "bus_rival",
+  "text": "ওস্তাদ! ওই বাস আমাগো যাত্রী লইয়া গেল! চাপ দেন!",
+  "take": 2
+ },
+ {
+  "file": "02_bus_helper",
+  "n": 20,
+  "event": "bus_end",
+  "text": "লাস্ট স্টপ! যার যার মাল লগে নেন, বউ থুইয়া যাইয়েন না!",
+  "take": 2
+ },
+ {
+  "file": "02_bus_helper",
+  "n": 21,
+  "event": "bus_stall",
+  "text": "নামেন ভাই, ঠ্যালা দেন! ভাড়া অর্ধেক মাফ!",
+  "take": 2
+ },
+ {
+  "file": "04_young_man",
+  "n": 6,
+  "event": "race",
+  "text": "রেডি? ওয়ান, টু, আড়াই, দৌড়!",
+  "take": 2
+ },
+ {
+  "file": "04_young_man",
+  "n": 7,
+  "event": "snatched",
+  "text": "ভাই মাফ কইরা দেন! ব্যাগে খালি টিস্যু আছিলো!",
+  "take": 2
+ },
+ {
+  "file": "04_young_man",
+  "n": 8,
+  "event": "dive",
+  "text": "ওরে বাবা রে, ঝাঁপ!",
+  "take": 2
+ },
+ {
+  "file": "05_old_chacha",
+  "n": 5,
+  "event": "quarrel",
+  "text": "আমি আগে আইছি! না, আমি আগে আইছি!",
+  "take": 2
+ },
+ {
+  "file": "06_apa",
+  "n": 14,
+  "event": "bus_brake",
+  "text": "ড্রাইভার! আমরা মানুষ, আলুর বস্তা না!",
+  "take": 2
+ },
+ {
+  "file": "06_apa",
+  "n": 15,
+  "event": "bag",
+  "text": "আমার ব্যাগ! ধরেন ওরে! ভিতরে আমার মেকআপ!",
+  "take": 2
+ },
+ {
+  "file": "06_apa",
+  "n": 16,
+  "event": "bag_back",
+  "text": "থ্যাংক ইউ ভাই! লিপস্টিকটা আছে তো?",
+  "take": 2
+ },
+ {
+  "file": "08_rich_uncle",
+  "n": 7,
+  "event": "bus_brake",
+  "text": "এইটা বাস, না রোলার কোস্টার?",
+  "take": 2
+ },
+ {
+  "file": "08_rich_uncle",
+  "n": 8,
+  "event": "bus_late",
+  "text": "আমার অফিস শুরু হইছিলো গতকাল!",
+  "take": 2
+ },
+ {
+  "file": "12_hero",
+  "n": 15,
+  "event": "jump",
+  "text": "উড়তাছি! আম্মা, দেখো!",
+  "take": 2
+ },
+ {
+  "file": "12_hero",
+  "n": 16,
+  "event": "tip",
+  "text": "দুই চাকা তো বোনাস!",
+  "take": 2
+ },
+ {
+  "file": "12_hero",
+  "n": 17,
+  "event": "bus",
+  "text": "এত মানুষ আমারে বিশ্বাস করলো কেমনে?",
+  "take": 2
+ }
+]

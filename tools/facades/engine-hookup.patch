@@ -1,0 +1,70 @@
+diff -ru a/src/render/shade.js b/src/render/shade.js
+--- a/src/render/shade.js	2026-12-24 20:36:16.689419800 +0600
++++ b/src/render/shade.js	2026-12-24 20:36:16.712187700 +0600
+@@ -43,7 +43,7 @@
+ // Lamps, headlights and shop fronts are splatted into a map seen from above; walls read it a little in front of themselves.
+ vec3 localLight( vec3 wp, vec3 n ) {
+   if ( uLMR.w < 0.003 ) return vec3( 0.0 ); vec2 uv = ( wp.xz + n.xz * 1.6 - uLMR.xy ) * uLMR.z; vec2 e = min( uv, 1.0 - uv ); float f = clamp( min( e.x, e.y ) * 12.0, 0.0, 1.0 ); if ( f <= 0.0 ) return vec3( 0.0 );
+-  vec4 t = textureLod( uLM, uv, 0.0 ); float dy = wp.y - t.a / max( t.r + t.g + t.b, 1e-4 ); return t.rgb * uLMR.w * f * ( 0.42 + 0.58 * max( n.y, 0.0 ) ) * exp( -max( dy - 0.4, 0.0 ) * 0.17 ) * smoothstep( -2.6, -0.5, dy );
++  return textureLod( uLM, uv, 0.0 ).rgb * uLMR.w * f * ( 0.42 + 0.58 * max( n.y, 0.0 ) ) * exp( -max( wp.y - 0.4, 0.0 ) * 0.17 );
+ }
+ float skyView( vec3 wp, vec3 n ) { vec2 t = textureLod( uSVF, ( wp.xz + n.xz * 3.2 - uSVFR.xy ) * uSVFR.zw, 0.0 ).rg; return 0.50 + 0.50 * mix( t.r, 1.0, smoothstep( 0.0, 1.2, wp.y / max( t.g * 51.0, 2.5 ) ) ); }
+ vec3 envAt( vec3 r, float rough ) { r.y = max( r.y, -0.12 ); return textureLod( uEnv, r, rough * 5.0 ).rgb; }
+@@ -52,9 +52,9 @@
+   float od = d * ( uFog.x + uFog.y * avg ), c = max( dot( dir, uSunDir ), 0.0 ); float f = 1.0 - exp( -od - od * od * 0.35 ); return mix( col, mix( uFogCol, uFogSun, 0.30 * c + 0.45 * pow( c, 7.0 ) ), min( f, uFog.w ) );
+ }
+ vec3 envBRDF( vec3 F0, float ro, float nv ) { vec4 r = ro * vec4( -1.0, -0.0275, -0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, -0.04 ); float a = min( r.x * r.x, exp2( -9.28 * nv ) ) * r.x + r.y; vec2 ab = vec2( -1.04, 1.04 ) * a + r.zw; return F0 * ab.x + ab.y; }
+-struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; float coat; float trans; };
++struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; float coat; float trans; float sun; };
+ vec3 shade( Surf s, vec3 wp, vec3 gn, vec3 V ) {
+-  vec3 N = s.n, L = uSunDir; float ndl = dot( N, L ), nl = max( ndl, 0.0 ), sh = ( nl > 0.0 || s.trans > 0.0 ) ? sunShadow( wp, gn ) : 0.0;
++  vec3 N = s.n, L = uSunDir; float ndl = dot( N, L ), nl = max( ndl, 0.0 ), sh = ( nl > 0.0 || s.trans > 0.0 ) ? s.sun * sunShadow( wp, gn ) : 0.0;
+   float sv = skyView( wp, gn ); vec3 amb = sv * ( N.y > 0.0 ? mix( uAmbHor, uAmbSky, N.y ) : mix( uAmbHor, uAmbGnd, -N.y ) ) + uSunCol * ( 0.030 + 0.030 * ( 1.0 - sv ) ), ll = localLight( wp, N ); vec3 dif = s.alb * ( 1.0 - s.metal ), F0 = mix( vec3( 0.04 ), s.alb, s.metal );
+   vec3 col = dif * ( ( amb + ll ) * s.ao + uSunCol * sh * ( nl + s.trans * max( -ndl, 0.0 ) * 0.6 ) );
+   vec3 H = normalize( L + V ); float nv = max( dot( N, V ), 0.02 ), nh = max( dot( N, H ), 0.0 ), vh = max( dot( V, H ), 0.0 ), a = max( s.rough * s.rough, 0.004 ), a2 = a * a, dn = nh * nh * ( a2 - 1.0 ) + 1.0;
+@@ -77,7 +77,7 @@
+ #endif
+ wp = modelMatrix * wp; vW = wp.xyz; vN = normalize( nm * nrm ); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+     fragmentShader: `precision highp float; precision highp int; precision highp sampler2DArray; in vec3 vW; in vec3 vN; in vec2 vUv; layout( location = 0 ) out vec4 oCol;\n${GLSL_LIGHT()}\n${outGLSL()}\n${fragPars}
+-void main() { vec3 V = normalize( cameraPosition - vW ), gn = normalize( vN ); ${side === THREE.DoubleSide ? 'if ( ! gl_FrontFacing ) gn = -gn;' : ''} Surf s = Surf( vec3( 0.8 ), gn, 0.8, 0.0, 1.0, vec3( 0.0 ), 0.0, 0.0 ); float alpha = 1.0;
++void main() { vec3 V = normalize( cameraPosition - vW ), gn = normalize( vN ); ${side === THREE.DoubleSide ? 'if ( ! gl_FrontFacing ) gn = -gn;' : ''} Surf s = Surf( vec3( 0.8 ), gn, 0.8, 0.0, 1.0, vec3( 0.0 ), 0.0, 0.0, 1.0 ); float alpha = 1.0;
+ ${surf}
+ vec3 col = ${raw ? 's.alb' : 'shade( s, vW, gn, V )'}; oCol = vec4( OUT( haze( col, vW ) ), alpha ); }` });
+   if (offset) { m.polygonOffset = true; m.polygonOffsetFactor = offset; m.polygonOffsetUnits = offset * 4; }
+diff -ru a/src/render/textures.js b/src/render/textures.js
+--- a/src/render/textures.js	2026-12-24 20:36:16.804206800 +0600
++++ b/src/render/textures.js	2026-12-24 20:36:16.824913500 +0600
+@@ -14,9 +14,9 @@
+   mip(A); mip(N); T.uAlb.value = A.texture; T.uNrm.value = N.texture; T.uLS.value = ls;
+   { const b = await bmpOf(FILES.grunge), t = src(b), p = new Pass('uniform sampler2D a; void main(){ vec2 q = clamp( vUv, 0.001, 0.999 ); q.x /= 3.0; o = vec4( texture( a, q ).r, texture( a, q + vec2( 0.33333, 0. ) ).r, texture( a, q + vec2( 0.66667, 0. ) ).r, 1.0 ); }', { a: { value: t } }), rt = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 2 }); p.render(R, rt); T.uGrunge.value = rt.texture; t.dispose(); }
+   // ---- facade tiles
+-  const s = Q.facade, real = FILES.facade_a && JSONS.facade, layers = real ? JSONS.facade.layers || JSONS.facade : stubLayers(), nl = layers.length, FA = arr(s, nl), FN = arr(s, nl), FM = arr(s, nl, THREE.RGFormat), sheets = real ? await Promise.all(['a', 'p', 'n', 'm'].map(k => bmpOf(FILES['facade_' + k]))) : stubSheets(layers), st = sheets.map(src), rows = sheets[0].height / 512, cell = 'vec2 c( vec2 u ) { u = clamp( u, vec2( 0.5 / 512.0 ), vec2( 1.0 - 0.5 / 512.0 ) ); return ( vec2( mod( id, 8.0 ), floor( id / 8.0 ) ) + vec2( u.x, 1.0 - u.y ) ) / vec2( 8.0, rows ); }', un = { a: { value: st[0] }, b: { value: st[1] }, id: { value: 0 }, rows: { value: rows } };
++  const s = Q.facade, real = FILES.facade_a && JSONS.facade, layers = real ? JSONS.facade.layers || JSONS.facade : stubLayers(), nl = layers.length, FA = arr(s, nl), FN = arr(s, nl), FM = arr(s, nl), sheets = real ? await Promise.all(['a', 'p', 'n', 'm', 'h'].map(k => bmpOf(FILES['facade_' + k]))) : stubSheets(layers), st = sheets.map(src), rows = sheets[0].height / 512, cell = 'vec2 c( vec2 u ) { u = clamp( u, vec2( 0.5 / 512.0 ), vec2( 1.0 - 0.5 / 512.0 ) ); return ( vec2( mod( id, 8.0 ), floor( id / 8.0 ) ) + vec2( u.x, 1.0 - u.y ) ) / vec2( 8.0, rows ); }', un = { a: { value: st[0] }, b: { value: st[1] }, id: { value: 0 }, rows: { value: rows } };
+   if (s < 512) for (const t of st) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+-  const p1 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ vec2 q = c( vUv ); o = vec4( texture( a, q ).rgb, texture( b, q ).r ); }`, un), p2 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ vec2 q = c( vUv ); o = vec4( texture( a, q ).rgb, texture( b, q ).b ); }`, { ...un, a: { value: st[2] }, b: { value: st[3] } }), p3 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ o = vec4( texture( a, c( vUv ) ).rg, 0.0, 1.0 ); }`, { ...un, a: { value: st[3] } });
++  const p1 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ vec2 q = c( vUv ); o = vec4( texture( a, q ).rgb, texture( b, q ).r ); }`, un), p2 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ vec2 q = c( vUv ); o = vec4( texture( a, q ).rgb, texture( b, q ).b ); }`, { ...un, a: { value: st[2] }, b: { value: st[3] } }), p3 = new Pass(`uniform sampler2D a, b; uniform float id, rows; ${cell} void main(){ o = vec4( texture( a, c( vUv ) ).rg, texture( b, c( vUv ) ).rg ); }`, { ...un, a: { value: st[3] }, b: { value: st[4] || st[3] } });
+   for (let i = 0; i < nl; i++) { un.id.value = i; p1.render(R, FA, i); p2.render(R, FN, i); p3.render(R, FM, i); } for (const r of [FA, FN, FM]) mip(r); for (const t of st) t.dispose(); T.uFA.value = FA.texture; T.uFN.value = FN.texture; T.uFM.value = FM.texture;
+   // ---- atlases
+   const pack = new Pass('uniform sampler2D a, b; uniform float hb; vec3 dg( vec3 c ) { return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) ); } void main(){ o = vec4( dg( texture( a, vUv ).rgb ), hb > 0.5 ? texture( b, vUv ).r : 1.0 ); }', { a: { value: null }, b: { value: null }, hb: { value: 0 } });
+diff -ru a/src/world/surfaces.js b/src/world/surfaces.js
+--- a/src/world/surfaces.js	2026-12-24 20:36:16.913248600 +0600
++++ b/src/world/surfaces.js	2026-12-24 20:36:16.935132800 +0600
+@@ -28,13 +28,13 @@
+     int slot( int r, int i ) { return int( texelFetch( uStyle, ivec2( i, r ), 0 ).r ); }
+     int cellLayer( int row, int seed, int role, int shop, int c, int f, int n ) { uint h = cellHash( seed, c, f ), hc = cellHash( seed, n < 7 ? min( c, n - 1 - c ) : c % 4, 77 ); if ( role == 0 ) return slot( row, 14 ); if ( role == 1 ) return f == 0 ? slot( row, 14 ) : ( hc % 5u < 2u ? slot( row, 15 ) : hc % 5u < 4u ? slot( row, int( hc % 8u ) ) : slot( row, 14 ) );
+       if ( f == 0 ) return shop == 1 && role != 4 ? slot( row, 8 + int( h % 4u ) ) : ( c == seed % min( n, 7 ) ? slot( row, 12 ) : c % 3 == 1 ? slot( row, 13 ) : slot( row, 15 ) ); return slot( row, int( hc % 8u ) ); }`, surf: `
+-    int fl = int( vWa.y + 0.5 ), role = fl & 7, shop = ( fl >> 3 ) & 1, n = max( fl >> 5, 1 ), row = int( vWa.x + 0.5 ), seed = int( vWa.z + 0.5 ), floors = int( vWa.w + 0.5 ), c = int( floor( vT.x + 0.0005 ) ), f = int( floor( vT.y ) ); vec2 dx = dFdx( vT ), dy = dFdy( vT ); vec3 paint = lin( vC.rgb / 255.0 );
+-    bool par = f >= floors || ( fl & 16 ) != 0; int la = par ? slot( row, 14 ) : cellLayer( row, seed, role, shop, c, f, n ); vec3 q = vec3( vT, float( la ) ); vec4 a = textureGrad( uFA, q, dx, dy ), nr = textureGrad( uFN, q, dx, dy ); vec2 m = textureGrad( uFM, q, dx, dy ).rg;
+-    if ( par && role > 1 ) { a = vec4( 0.92, 0.91, 0.88, 1.0 ); nr = vec4( 0.5, 0.5, 0.85, 1.0 ); m = vec2( 0.0 ); }
++    int fl = int( vWa.y + 0.5 ), role = fl & 7, shop = ( fl >> 3 ) & 1, n = max( fl >> 5, 1 ), row = int( vWa.x + 0.5 ), seed = int( vWa.z + 0.5 ), floors = int( vWa.w + 0.5 ), c = int( floor( vT.x + 0.0005 ) ), f = int( floor( vT.y ) ); vec2 mT = vec2( -vT.x, vT.y ), dx = dFdx( mT ), dy = dFdy( mT ); vec3 paint = lin( vC.rgb / 255.0 );
++    bool par = f >= floors || ( fl & 16 ) != 0; int la = par ? slot( row, 14 ) : cellLayer( row, seed, role, shop, c, f, n ); vec3 q = vec3( mT, float( la ) ); vec4 a = textureGrad( uFA, q, dx, dy ), nr = textureGrad( uFN, q, dx, dy ); vec4 m = textureGrad( uFM, q, dx, dy );
++    if ( par && role > 1 ) { a = vec4( 0.92, 0.91, 0.88, 1.0 ); nr = vec4( 0.5, 0.5, 0.85, 1.0 ); m = vec4( 0.0 ); }
+     vec3 alb = lin( a.rgb ) * mix( vec3( 1.0 ), paint, a.a ); vec2 w = vec2( abs( vN.x ) > abs( vN.z ) ? vW.z : vW.x, vW.y ); vec3 ga = texture( uGrunge, vec2( w.x / 7.3, -w.y / 6.4 ) ).rgb; float gb = texture( uGrunge, w / 23.0 + vC.a * 0.01 ).r, dirt = 0.35 + 0.65 * fract( vC.a / 37.0 );
+     float top = smoothstep( 1.2, 0.0, float( floors ) - vT.y ), low = smoothstep( 1.1, 0.0, vT.y ); alb = mix( alb, alb * vec3( 0.40, 0.385, 0.35 ), clamp( ga.g * smoothstep( 0.28, 0.9, gb + top * 0.35 ) * dirt * 1.35, 0.0, 0.8 ) * ( 1.0 - m.r ) ); alb = mix( alb, vec3( 0.23, 0.195, 0.155 ), low * 0.34 * ga.b * ( 1.0 - m.r * 0.5 ) ); alb *= 0.82 + 0.36 * ga.b;
+-    vec3 tn = vec3( nr.xy * 2.0 - 1.0, 0.0 ); vec3 tx = vec3( -vN.z, 0.0, vN.x ); s.n = normalize( vN + tx * tn.x + vec3( 0.0, 1.0, 0.0 ) * tn.y ); s.alb = alb; s.rough = mix( nr.b, 0.07, m.r ); s.ao = nr.a; s.coat = m.r * 0.9;
+-    if ( uNight > 0.01 && ! par ) { uint h = cellHash( seed, c, f + 40 ); float on = float( h % 100u ) < ( f == 0 && shop == 1 ? 82.0 : 46.0 ) ? 1.0 : 0.0; vec3 lc = ( h >> 8u ) % 3u == 0u ? vec3( 0.75, 0.9, 1.0 ) : vec3( 1.0, 0.72, 0.38 ); s.emis = m.g * on * lc * uNight * ( f == 0 && shop == 1 ? 2.2 : 0.9 ) * ( 0.5 + 0.5 * lin( a.rgb ) + 0.35 ) * ( 0.55 + 0.45 * float( ( h >> 12u ) % 8u ) / 7.0 ); }` });
++    vec3 tn = vec3( nr.xy * 2.0 - 1.0, 0.0 ); vec3 tx = vec3( vN.z, 0.0, -vN.x ); vec3 sl = vec3( dot( uSunDir, tx ), uSunDir.y, dot( uSunDir, vN ) ); { float e = atan( sl.z, length( sl.xy ) ) * 0.63662, b = mix( m.b, m.a, clamp( 0.5 + atan( sl.x, max( sl.y, 0.001 ) ) * 0.7162, 0.0, 1.0 ) ); s.sun = smoothstep( b - 0.045, b + 0.045, e + 0.03 ); } s.n = normalize( vN + tx * tn.x + vec3( 0.0, 1.0, 0.0 ) * tn.y ); s.alb = alb; s.rough = mix( nr.b, 0.07, m.r ); s.ao = nr.a; s.coat = m.r * 0.9;
++    if ( ( uNight > 0.01 || f == 0 ) && ! par ) { uint h = cellHash( seed, c, f + 40 ); float on = float( h % 100u ) < ( f == 0 && shop == 1 ? 82.0 : 46.0 ) ? 1.0 : 0.0; vec3 lc = ( h >> 8u ) % 3u == 0u ? vec3( 0.75, 0.9, 1.0 ) : vec3( 1.0, 0.72, 0.38 ); s.emis = m.g * on * lc * ( f == 0 && shop == 1 ? max( uNight, 0.12 ) : uNight ) * mix( vec3( 1.0 ), a.rgb / max( max( a.r, max( a.g, a.b ) ), 0.12 ), 0.75 ) * ( f == 0 && shop == 1 ? 2.2 : 0.9 ) * 1.1 * ( 0.55 + 0.45 * float( ( h >> 12u ) % 8u ) / 7.0 ); }` });
+   const uberV = { vertPars: 'in vec4 aMat; in vec4 aCol; out vec4 vM; out vec4 vCo;', vert: 'vM = aMat; vCo = aCol;' };
+   S.prop = worldMat({ name: 'prop', uniforms: pick('uAlb', 'uNrm', 'uGrunge', 'uLS'), ...uberV, fragPars: `in vec4 vM; in vec4 vCo; ${TEX}\n${LAYERFN}`, surf: `
+     int li = int( vM.x + 0.5 ); Lay L = lay( li, vUv ); vec3 tint = vCo.rgb * vCo.rgb; float dirt = vM.w / 255.0; vec3 alb = L.a * mix( vec3( dot( tint, vec3( 0.333 ) ) * 0.5 + 0.5 ), tint, L.t ); vec3 an = abs( vN ); vec2 w = an.y > 0.6 ? vW.xz : vec2( an.x > an.z ? vW.z : vW.x, vW.y ); vec3 ga = texture( uGrunge, vec2( w.x / 7.3, -w.y / 6.4 ) ).rgb, gb = texture( uGrunge, w / 23.0 ).rgb;

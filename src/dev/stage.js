@@ -1,0 +1,14 @@
+// A small lit stage for looking at assets with the game's own light. createStage({ q: 'high'|'low', hour }) -> { R, scene, camera, controls-free }
+import * as THREE from 'three'; import { detect, url } from '../core/quality.js'; import { U, setTier, worldMat } from '../render/shade.js'; import { Shadows, cast } from '../render/shadows.js'; import { Sky } from '../render/sky.js'; import { LocalLights } from '../render/lights.js'; import { Pipeline } from '../render/pipeline.js';
+export function createStage({ q, hour = 9.5, cloud = 0.4, ground = true, fov = 45 } = {}) {
+  const Q = detect(q); setTier(Q); const R = new THREE.WebGLRenderer({ antialias: Q.low, powerPreference: 'high-performance', preserveDrawingBuffer: true }); R.autoClear = false; R.info.autoReset = false; R.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.style.margin = 0; document.body.appendChild(R.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 3000); camera.position.set(4, 2, 6); camera.lookAt(0, 1, 0);
+  const pipe = new Pipeline(R, Q), shadows = new Shadows(R, Q), sky = new Sky(R, Q), lights = new LocalLights(R, Q); scene.add(sky.mesh); const size = () => { pipe.resize(innerWidth, innerHeight); R.domElement.style.width = innerWidth + 'px'; R.domElement.style.height = innerHeight + 'px'; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+  if (ground) { const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), worldMat({ name: 'stageGround', surf: 'float g = hash2( floor( vW.xz * 40.0 ) ) * 0.02; s.alb = vec3( 0.16 + g ); vec2 l = abs( fract( vW.xz ) - 0.5 ); s.alb *= mix( 0.88, 1.0, smoothstep( 0.49, 0.48, max( l.x, l.y ) ) ); s.rough = mix( 0.92, 0.12, uWet );' })); cast(g); scene.add(g); }
+  const f = new THREE.Vector3(), onLights = []; sky.set(hour, cloud);
+  const stage = { Q, R, scene, camera, sky, shadows, lights, pipe, U, onLights, setHour(h, c = cloud, r = 0) { sky.set(h, c, r); U.uWet.value = r; sky.env(true); },
+    render(dt = 0) { U.uTime.value += dt; scene.updateMatrixWorld(); camera.updateMatrixWorld(); sky.env(); camera.getWorldDirection(f); f.y = 0; f.normalize(); shadows.update(scene, camera.position, f, dt === 0); lights.begin(camera.position.x, camera.position.z); for (const g of onLights) g(lights); lights.end(); R.info.reset(); pipe.render(scene, camera); },
+    look(px, py, pz, tx = 0, ty = 0.8, tz = 0, fv) { camera.position.set(px, py, pz); if (fv) { camera.fov = fv; camera.updateProjectionMatrix(); } camera.lookAt(tx, ty, tz); this.render(); }, info() { return { calls: R.info.render.calls, tris: R.info.render.triangles, w: pipe.w, h: pipe.h, tier: Q.tier }; } };
+  sky.env(true); return stage;
+}
+export const hourFromUrl = () => +(url.get('hour') || 9.5);

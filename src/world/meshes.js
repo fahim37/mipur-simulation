@@ -1,0 +1,64 @@
+// Raw arrays from Geo -> three.js geometry.
+import * as THREE from 'three';
+import { depthMat } from '../render/shade.js'; import { tile } from './grid.js'; import { OCC } from '../render/occlude.js';
+/** Shadow material for tiled meshes (its own material, so three.js never has to swap programs between tiled and plain casters). */
+export const tileDepth = depthMat({ name: 'tile', side: THREE.FrontSide });
+/** Metres at which parts of class 0 to 3 (see tile() in grid.js) are left out: about one pixel wide there. LOD.p is where the player's camera last was. */
+export const LOD = { d: [57, 117, 234, 650], cut: [1, 2, 3], p: [0, 0, 0], k: 1 }; const _pl = new Float64Array(24);
+/** One mesh made of many tiles: a single multi-draw call that takes only the tiles the current camera sees. Set up by tile() in grid.js. */
+export class TileMesh extends THREE.Mesh {
+  constructor(g, m, d) { super(g, m); const n = d.R.length / 6; this.from = d.from || 0; this.far = 1e9; this.isBatchedMesh = true; this.done = null; this.pad = 0.05; { const b = this.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < d.B.length; i++) { const e = i % 6; if (e < 3 ? d.B[i] < b[e] : d.B[i] > b[e]) b[e] = d.B[i]; } } this._colorsTexture = null; this._matricesTexture = null; this._indirectTexture = null; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.tR = d.R; this.tB = d.B; this.bytes = d.I.BYTES_PER_ELEMENT; }
+  onBeforeRender(R, scene, cam) { if (this.done !== cam) { aim(cam); this.pick(cam, false); } }
+  /** Lists the tiles the camera given to aim() sees (occ: also leave out what houses hide); true when there is anything to draw. */
+  pick(cam, occ) {
+    const w = this.matrixWorld.elements, px = w[12], py = w[13], pz = w[14], B = this.tB, T = this.tR, S = this._multiDrawStarts, C = this._multiDrawCounts, pl = _pl, W = _wp, sun = cam.isOrthographicCamera, D = LOD.d, p = LOD.p, far = this.far, lk = 1 / LOD.k, g = this.pad, A = this.box, Q = OCC.b; let c = 0, end = -1, lo = 0; this._multiDrawCount = 0;
+    if (sun) { const r = cam.right; lo = r > 40 ? r > 100 ? 3 : LOD.cut[1] : LOD.cut[0]; }
+    let all = true; for (let j = 0; j < 24; j += 4) { const a = W[j], b = W[j + 1], e = W[j + 2], q = W[j + 3] + a * px + b * py + e * pz; pl[j] = a; pl[j + 1] = b; pl[j + 2] = e; pl[j + 3] = q; if (a * A[a > 0 ? 3 : 0] + b * A[b > 0 ? 4 : 1] + e * A[e > 0 ? 5 : 2] + q < 0) return false; if (a * A[a > 0 ? 0 : 3] + b * A[b > 0 ? 1 : 4] + e * A[e > 0 ? 2 : 5] + q < 0) all = false; } // the whole mesh out of the picture, or all of it inside
+    if (occ) { Q[0] = A[0] + px - g; Q[1] = A[1] + py; Q[2] = A[2] + pz - g; Q[3] = A[3] + px + g; Q[4] = A[4] + py + g; Q[5] = A[5] + pz + g; if (OCC.hides()) return false; }
+    const cx = p[0] - px, cy = p[1] - py, cz = p[2] - pz; for (let i = sun ? this.from : 0, k = i * 6; k < B.length; k += 6, i++) {
+      if (!all) { let out = false; for (let j = 0; j < 24; j += 4) if (pl[j] * B[pl[j] > 0 ? k + 3 : k] + pl[j + 1] * B[pl[j + 1] > 0 ? k + 4 : k + 1] + pl[j + 2] * B[pl[j + 2] > 0 ? k + 5 : k + 2] + pl[j + 3] < 0) { out = true; break; } if (out) continue; }
+      const dx = Math.max(B[k] - cx, 0, cx - B[k + 3]), dy = Math.max(B[k + 1] - cy, 0, cy - B[k + 4]), dz = Math.max(B[k + 2] - cz, 0, cz - B[k + 5]), d = Math.sqrt(dx * dx + dy * dy + dz * dz) * lk, l = Math.max(lo, d < D[0] ? 0 : d < D[1] ? 1 : d < D[2] ? 2 : d < D[3] ? 3 : 4), m = T[k + 5 - l], s = T[k]; if (!m || d > far) continue;
+      if (occ) { Q[0] = B[k] + px - g; Q[1] = B[k + 1] + py; Q[2] = B[k + 2] + pz - g; Q[3] = B[k + 3] + px + g; Q[4] = B[k + 4] + py + g; Q[5] = B[k + 5] + pz + g; if (OCC.hides()) continue; }
+      if (s === end) C[c - 1] += m; else { S[c] = s * this.bytes; C[c++] = m; } end = m === T[k + 5] ? s + m : -1;
+    } this._multiDrawCount = c; return c > 0;
+  }
+}
+const M = new Float64Array(16), _wp = new Float64Array(24), _key = new Float64Array(12);
+/** Sets the camera for pick(): the six planes of its picture in world space. Does nothing when it is the same as before. */
+export function aim(cam) {
+  const a = cam.projectionMatrix.elements, b = cam.matrixWorldInverse.elements, K = _key; if (K[0] === a[0] && K[1] === a[5] && K[2] === a[10] && K[3] === a[14] && K[4] === b[0] && K[5] === b[1] && K[6] === b[2] && K[7] === b[12] && K[8] === b[13] && K[9] === b[14] && K[10] === b[8] && K[11] === b[5]) return; K[0] = a[0]; K[1] = a[5]; K[2] = a[10]; K[3] = a[14]; K[4] = b[0]; K[5] = b[1]; K[6] = b[2]; K[7] = b[12]; K[8] = b[13]; K[9] = b[14]; K[10] = b[8]; K[11] = b[5];
+  if (!cam.isOrthographicCamera) { const e = cam.matrixWorld.elements, p = LOD.p; p[0] = e[12]; p[1] = e[13]; p[2] = e[14]; }
+  for (let i = 0; i < 4; i++) { const x = b[i * 4], y = b[i * 4 + 1], z = b[i * 4 + 2], q = b[i * 4 + 3]; for (let j = 0; j < 4; j++) M[i * 4 + j] = a[j] * x + a[4 + j] * y + a[8 + j] * z + a[12 + j] * q; } for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let j = 0; j < 4; j++) _wp[i * 4 + j] = M[j * 4 + 3] + s * M[j * 4 + r]; }
+}
+const _off = []; /* meshes with nothing to show this frame */
+/** Before the player's picture is drawn: every tiled mesh picks its tiles once, and those left with none are taken out so that they cost nothing. unview() afterwards. */
+export function view(groups, cam) { _off.length = 0; aim(cam); for (const G of groups) { const L = G.children; for (let i = 0; i < L.length; i++) { const m = L[i]; if (!m.tR || !m.visible || !(m.layers.mask & 1)) continue; if (m.pick(cam, OCC.ok)) { m.done = cam; } else { m.layers.mask &= ~1; _off.push(m); } } } }
+export function unview(groups) { for (let i = 0; i < _off.length; i++) _off[i].layers.mask |= 1; _off.length = 0; for (const G of groups) { const L = G.children; for (let i = 0; i < L.length; i++) if (L[i].done) L[i].done = null; } }
+/** Joins the plain static meshes already in the scene that use one of the given materials into one tiled mesh per material: the whole city's bridges,
+ *  stations and viaduct in a handful of calls. mats: Map(material -> { kind: 'uber' | 'leaf' | 'atlas', lod, depth, far }). */
+export function tileScene(scene, mats, size = 32) {
+  const L = new Map(); let n = 0; scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || !mats.has(o.material) || !o.geometry.index || o.parent !== scene || !o.visible) return; const k = o.material.id + ':' + o.layers.mask + ':' + o.userData.casc + ':' + o.renderOrder; (L.get(k) || L.set(k, []).get(k)).push(o); });
+  for (const A of L.values()) { const o0 = A[0], m = mats.get(o0.material), cat = (f) => { const a = A.map(o => f(o.geometry.attributes)); if (!a[0]) return undefined; const q = new a[0].constructor(a.reduce((s, v) => s + v.length, 0)); let k = 0; for (const v of a) { q.set(v, k); k += v.length; } return q; };
+    const d = { P: cat(g => g.position.array), N: cat(g => (g.normal.data || g.normal).array), T: cat(g => g.uv.array), C: cat(g => g.aCol.array), X: cat(g => g.aMat?.array), S: cat(g => g.aSway?.array) }; d.I = new Uint32Array(A.reduce((s, o) => s + o.geometry.index.count, 0)); let b = 0, k = 0; for (const o of A) { const I = o.geometry.index.array; for (let i = 0; i < I.length; i++) d.I[k++] = I[i] + b; b += o.geometry.attributes.position.count; }
+    tile(d, { size, lod: !!m.lod }); const g = toGeometry(d, m.kind, true); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.computeBoundingSphere(); const q = new TileMesh(shed(g), o0.material, d); q.name = 'structures'; q.matrixAutoUpdate = false; q.layers.mask = o0.layers.mask; q.renderOrder = o0.renderOrder; Object.assign(q.userData, o0.userData); if (m.depth) q.userData.depth ??= m.depth; if (m.far) q.far = m.far; if (m.kind === 'leaf') q.pad = 0.12; for (const o of A) { scene.remove(o); o.geometry.dispose(); } scene.add(q); n++; }
+  return n;
+}
+const _drop = function () { this.array = _none.get(this.array.constructor) || _none.set(this.array.constructor, new this.array.constructor(0)).get(this.array.constructor); }, _none = new Map();
+/** Nobody reads these arrays again: once they are on the graphics card the copy in memory goes. */
+export function shed(g) { for (const n in g.attributes) { const a = g.attributes[n]; (a.data || a).onUpload(_drop); } g.index?.onUpload(_drop); return g; }
+export function toGeometry(d, kind = 'uber', bare = false) {
+  const g = new THREE.BufferGeometry(); const n = d.P.length / 3;
+  g.setAttribute('position', new THREE.BufferAttribute(d.P, 3));
+  const N = new THREE.InterleavedBuffer(d.N, 4);
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(N, 3, 0, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(d.T, 2));
+  if (kind === 'uber') {
+    g.setAttribute('aCol', new THREE.BufferAttribute(d.C, 4, true));
+    g.setAttribute('aMat', new THREE.BufferAttribute(d.X, 4, false));
+  } else g.setAttribute('aCol', new THREE.BufferAttribute(d.C, 4, true));
+  if (d.S) g.setAttribute('aSway', new THREE.BufferAttribute(d.S, 1));
+  if (bare) return g;
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? d.I : Uint16Array.from(d.I), 1));
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}

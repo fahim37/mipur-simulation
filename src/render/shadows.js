@@ -1,0 +1,30 @@
+// Cascaded sun shadows that follow the camera. Casters are meshes on layer 1; userData.depth overrides the depth material; userData.casc limits which cascades draw it.
+import * as THREE from 'three'; import { U, plainDepth } from './shade.js';
+export const CAST = 1, FAR_ONLY = 2; // layer 2: simple stand-ins drawn only into the farthest cascade
+export class Shadows {
+  constructor(R, Q) {
+    this.R = R; this.Q = Q; this.n = 0; this.q = new THREE.Quaternion(); this.c = Q.casc.map((k, i) => {
+      const d = new THREE.DepthTexture(k.n, k.n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+      const rt = new THREE.WebGLRenderTarget(k.n, k.n, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.UnsignedByteType, format: THREE.RedFormat }), cam = new THREE.OrthographicCamera(-k.r, k.r, k.r, -k.r, 0, 600);
+      U['uSh' + i].value = d; U.uShT.value[i].set(k.n, 2.6 * k.r / k.n * 2, 0); return { ...k, rt, cam, last: new THREE.Vector3(1e9, 0, 0), sun: new THREE.Vector3(), i }; });
+    if (this.c.length < 3) { U.uSh2.value = this.c[1].rt.depthTexture; } this.b = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.r = new THREE.Vector3(); this.u = new THREE.Vector3(); this.f = new THREE.Vector3(); this.p = new THREE.Vector3(); this.m = new THREE.Matrix4(); this.saved = [];
+  }
+  /** focus: camera position, fwd: view direction (flat). */
+  update(scene, focus, fwd, force = false) {
+    const S = U.uSunDir.value, f = this.f.copy(S).negate(), up = Math.abs(f.y) > 0.98 ? this.r.set(0, 0, 1) : this.r.set(0, 1, 0); this.u.copy(up); this.r.crossVectors(f, this.u).normalize(); this.u.crossVectors(this.r, f).normalize(); this.m.makeBasis(this.r, this.u, this.p.copy(f).negate()); this.q.setFromRotationMatrix(this.m); this.n++;
+    let drew = 0; for (const c of this.c) {
+      const k = c.r * 0.62, cx = focus.x + fwd.x * k, cz = focus.z + fwd.z * k, cy = Math.max(0, focus.y - (c.i ? 8 : 3)); const mv = Math.hypot(c.last.x - cx, c.last.y - cy, c.last.z - cz), sun = c.sun.distanceTo(S);
+      if (!force && !(c.every === 1 || (this.n % c.every === c.i % c.every && (mv > c.r * 0.04 || c.every < 4 || sun > 0.0015)) || mv > c.r * 0.3)) continue;
+      c.last.set(cx, cy, cz); c.sun.copy(S); const a = cx * this.r.x + cy * this.r.y + cz * this.r.z, b = cx * this.u.x + cy * this.u.y + cz * this.u.z, d = cx * f.x + cy * f.y + cz * f.z, t = 2 * c.r / c.n, back = c.i === 2 ? 420 : 160;
+      const A = Math.round(a / t) * t, B = Math.round(b / t) * t; c.cam.position.set(this.r.x * A + this.u.x * B + f.x * (d - back), this.r.y * A + this.u.y * B + f.y * (d - back), this.r.z * A + this.u.z * B + f.z * (d - back)); c.cam.quaternion.copy(this.q); c.cam.far = back + c.r * 2 + 60; c.cam.updateProjectionMatrix(); c.cam.updateMatrixWorld(true);
+      U.uShM.value[c.i].multiplyMatrices(this.b, this.m.multiplyMatrices(c.cam.projectionMatrix, c.cam.matrixWorldInverse)); this.draw(scene, c); drew++; }
+    return drew;
+  }
+  draw(scene, c) {
+    const R = this.R, S = this.saved, bg = scene.background, old = R.getRenderTarget(), au = scene.matrixWorldAutoUpdate; S.length = 0; scene.background = null; scene.matrixWorldAutoUpdate = false; const last = c.i === this.c.length - 1; c.cam.layers.set(CAST); if (last) c.cam.layers.enable(FAR_ONLY);
+    scene.traverseVisible(o => { if ((o.isMesh || o.isInstancedMesh) && o.layers.test(c.cam.layers)) { const l = o.userData.casc; S.push(o, o.material, o.onBeforeRender); o.material = l !== undefined && !(l & (1 << c.i)) ? NONE : o.userData.depth || plainDepth; } });
+    R.setRenderTarget(c.rt); R.clear(true, true, false); R.render(scene, c.cam); for (let i = 0; i < S.length; i += 3) S[i].material = S[i + 1]; S.length = 0; scene.background = bg; scene.matrixWorldAutoUpdate = au; R.setRenderTarget(old);
+  }
+}
+const NONE = new THREE.MeshBasicMaterial({ visible: false });
+export const cast = (o, depth, casc) => { o.traverse(q => { if (q.isMesh) { q.layers.enable(CAST); if (depth) q.userData.depth = depth; if (casc !== undefined) q.userData.casc = casc; } }); return o; };

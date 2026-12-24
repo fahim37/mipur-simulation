@@ -1,0 +1,1 @@
+export const LAYER = { roof: 0, plaster: 1, brick: 2, tin: 3, asphalt: 4, cast: 5, planks: 6, statile: 7, mosaic: 8, paving: 9, fabric: 10, metal: 11, steelrib: 12, soil: 13, smooth: 14, bamboo: 15 };
