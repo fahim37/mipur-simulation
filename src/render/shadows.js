@@ -20,6 +20,8 @@ export class Shadows {
       U.uShM.value[c.i].multiplyMatrices(this.b, this.m.multiplyMatrices(c.cam.projectionMatrix, c.cam.matrixWorldInverse)); this.draw(scene, c); drew++; }
     return drew;
   }
+  /** Starts building the shaders of everything in the scene, shadow twins too, and waits until the graphics driver has them all: it works on many at once, while drawing would wait for one after the other. */
+  async compile(scene, cam) { const R = this.R, S = [], w = [R.compileAsync(scene, cam)]; scene.traverse(o => { if (o.isMesh && o.layers.mask & 6) { S.push(o, o.material); o.material = o.userData.depth || plainDepth; } }); w.push(R.compileAsync(scene, cam)); for (let i = 0; i < S.length; i += 2) S[i].material = S[i + 1]; await Promise.race([Promise.all(w), new Promise(r => setTimeout(r, 20000))]); }
   /** Everything that may throw a shadow, once per frame (groups that are hidden are left out with all they hold). */
   gather(o) { const L = o.children; for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.visible) continue; if (q.isMesh && q.layers.mask & 6) this.A.push(q); if (q.children.length) this.gather(q); } }
   draw(scene, c) {
