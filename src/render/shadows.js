@@ -1,5 +1,5 @@
 // Cascaded sun shadows that follow the camera. Casters are meshes on layer 1; userData.depth overrides the depth material; userData.casc limits which cascades draw it.
-import * as THREE from 'three'; import { U, plainDepth } from './shade.js';
+import * as THREE from 'three'; import { U, plainDepth } from './shade.js'; import { aim } from '../world/meshes.js';
 export const CAST = 1, FAR_ONLY = 2; // layer 2: simple stand-ins drawn only into the farthest cascade
 export class Shadows {
   constructor(R, Q) {
@@ -7,7 +7,7 @@ export class Shadows {
       const d = new THREE.DepthTexture(k.n, k.n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
       const rt = new THREE.WebGLRenderTarget(k.n, k.n, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.UnsignedByteType, format: THREE.RedFormat }), cam = new THREE.OrthographicCamera(-k.r, k.r, k.r, -k.r, 0, 600);
       U['uSh' + i].value = d; U.uShT.value[i].set(k.n, 2.6 * k.r / k.n * 2, 0); return { ...k, rt, cam, last: new THREE.Vector3(1e9, 0, 0), sun: new THREE.Vector3(), i }; });
-    if (this.c.length < 3) { U.uSh2.value = this.c[1].rt.depthTexture; } this.b = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.r = new THREE.Vector3(); this.u = new THREE.Vector3(); this.f = new THREE.Vector3(); this.p = new THREE.Vector3(); this.m = new THREE.Matrix4(); this.saved = [];
+    if (this.c.length < 3) { U.uSh2.value = this.c[1].rt.depthTexture; } this.b = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.r = new THREE.Vector3(); this.u = new THREE.Vector3(); this.f = new THREE.Vector3(); this.p = new THREE.Vector3(); this.m = new THREE.Matrix4(); this.saved = []; this.A = []; this.K = []; this.at = -1; this.s = new THREE.Scene(); this.s.matrixWorldAutoUpdate = false;
   }
   /** focus: camera position, fwd: view direction (flat). */
   update(scene, focus, fwd, force = false) {
@@ -20,11 +20,12 @@ export class Shadows {
       U.uShM.value[c.i].multiplyMatrices(this.b, this.m.multiplyMatrices(c.cam.projectionMatrix, c.cam.matrixWorldInverse)); this.draw(scene, c); drew++; }
     return drew;
   }
+  /** Everything that may throw a shadow, once per frame (groups that are hidden are left out with all they hold). */
+  gather(o) { const L = o.children; for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.visible) continue; if (q.isMesh && q.layers.mask & 6) this.A.push(q); if (q.children.length) this.gather(q); } }
   draw(scene, c) {
-    const R = this.R, S = this.saved, bg = scene.background, old = R.getRenderTarget(), au = scene.matrixWorldAutoUpdate; S.length = 0; scene.background = null; scene.matrixWorldAutoUpdate = false; const last = c.i === this.c.length - 1; c.cam.layers.set(CAST); if (last) c.cam.layers.enable(FAR_ONLY);
-    scene.traverseVisible(o => { if ((o.isMesh || o.isInstancedMesh) && o.layers.test(c.cam.layers)) { const l = o.userData.casc; S.push(o, o.material, o.onBeforeRender); o.material = l !== undefined && !(l & (1 << c.i)) ? NONE : o.userData.depth || plainDepth; } });
-    R.setRenderTarget(c.rt); R.clear(true, true, false); R.render(scene, c.cam); for (let i = 0; i < S.length; i += 3) S[i].material = S[i + 1]; S.length = 0; scene.background = bg; scene.matrixWorldAutoUpdate = au; R.setRenderTarget(old);
+    const R = this.R, S = this.saved, K = this.K, old = R.getRenderTarget(), bit = 1 << c.i, last = c.i === this.c.length - 1; c.cam.layers.set(CAST); if (last) c.cam.layers.enable(FAR_ONLY); if (this.at !== this.n) { this.at = this.n; this.A.length = 0; this.gather(scene); } aim(c.cam); K.length = S.length = 0;
+    for (let i = 0; i < this.A.length; i++) { const o = this.A[i], l = o.userData.casc; if ((l !== undefined && !(l & bit)) || !o.layers.test(c.cam.layers)) continue; if (o.tR) { if (!o.pick(c.cam, false)) continue; o.done = c.cam; } K.push(o); S.push(o.material); o.material = o.userData.depth || plainDepth; }
+    this.s.children = K; R.setRenderTarget(c.rt); R.clear(true, true, false); R.render(this.s, c.cam); for (let i = 0; i < K.length; i++) { K[i].material = S[i]; if (K[i].tR) K[i].done = null; } R.setRenderTarget(old);
   }
 }
-const NONE = new THREE.MeshBasicMaterial({ visible: false });
 export const cast = (o, depth, casc) => { o.traverse(q => { if (q.isMesh) { q.layers.enable(CAST); if (depth) q.userData.depth = depth; if (casc !== undefined) q.userData.casc = casc; } }); return o; };

@@ -19,7 +19,7 @@ export class Hud {
   }
   setMap(tiles) { if (this.map) return; this.map = new Minimap(tiles); this.mini.prepend(this.map.c); this.layout(); }
   /** On a touch screen the lower half belongs to the thumbs, so names and messages move to the top. */
-  touch(on) { (on ? this.tr : this.br).prepend(this.place); if (on) this.tr.append(this.place, this.veh); else this.place.after(this.veh); if (on) this.tl.append(this.toasts); else this.bl.prepend(this.toasts); this.max = on ? 3 : 4; }
+  touch(on) { (on ? this.tr : this.br).prepend(this.place); if (on) { this.tr.append(this.place); this.sp.append(this.veh); } else this.place.after(this.veh); if (on) this.tl.append(this.toasts); else this.bl.prepend(this.toasts); this.max = on ? 2 : 4; }
   layout() { if (this.map) { const w = this.mini.clientWidth, h = this.mini.clientHeight, sc = this.x.hudScale(); if (w) this.map.size(w, h, Math.min(3, (devicePixelRatio || 1) * sc)); } this.p.bn = null; }
   update(s, dt) {
     const p = this.p, all = p.bn !== this.x.set.bnNum; p.bn = this.x.set.bnNum; if (all) this.fresh();

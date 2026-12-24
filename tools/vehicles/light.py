@@ -98,64 +98,83 @@ def trike_frame(k, zf, R, rear_z, seat_y, seat_z, bb, col=FRAME, double=True):
         if double and k.lod == 0: k.tube([hb + ax * .10 + A(.012, 0, 0), sc + A(.014, -.12, -.01)], .0125, n, **kw)
 
 
+def castwheel(k, geo, R, rr, w, hub='#d8581a'):
+    """Black cast wheel with five spokes and a coloured hub cap, fat tyre."""
+    if k.lod == 2: wheel(k, geo, R, rr, w, 'steel', None, '#2a2c2e'); return
+    n = k.q(20, 11); h = w / 2
+    with k.on(to=geo, sym=False, part=0):
+        tyre(k, R, rr, w, n)
+        if k.lod == 1: k.lathe([(0, h * .75), (rr * .30, h * .72)], 7, mat=MATTE, col=hub); k.lathe([(rr * .30, h * .5), (rr * .72, h * .15), (rr, h - .012)], n, mat=MATTE, col='#232527'); return
+        k.lathe([(rr * .74, h * .10), (rr * .80, h * .62), (rr * .96, h * .70), (rr, h - .012)], n, mat=MATTE, col='#1d1f21', deg=40); k.lathe([(0, -h * .30), (rr * .80, -h * .30)], 10, mat=MATTE, col='#0b0b0c')
+        for i in range(5): t = i * 2 * np.pi / 5; k.box((h * .30, np.cos(t) * rr * .52, np.sin(t) * rr * .52), (h * .5, rr * .56, .030), 0, MATTE, '#26282a', rx=t)
+        k.lathe([(0, h * .92), (.026, h * .88), (.034, h * .60), (.052, h * .52), (.056, 0)], 12, mat=MATTE, col=hub, deg=45)
+
+
 def rickshaw(k):
-    R, zF, zR = .355, -.73, .73; q = k.q; bb = A(0, .30, -.20); sy, sz = .90, .185; ARM = '#e8d9b0'
-    for x, z, s in ((0, zF, 2), (-.475, zR, 0), (.475, zR, 0)): k.wheels.append(dict(geo='w', x=x, y=R, z=z, steer=s))
-    spoked(k, 'w', R); hb, ht, ax = roadster_front(k, zF, R, bar_y=1.13); trike_frame(k, zF, R, zR, sy, sz, bb); saddle(k, sy, sz, cover='#b3182e'); cranks(k, bb[1], bb[2]); chain_loop(k, bb[2], bb[1], .092, zR, R, .042, .055)
-    kw = dict(mat=GLOSS, col=FRAME); n = q(6, 4, 3)
+    """Battery rickshaw: motorbike front, step-through floor, driver's seat on the battery box, bench under a folding hood of tarpaulin."""
+    R, zF, zR = .25, -.97, .97; q = k.q; RED = '#b81420'; P0 = dict(mat=PAINT, col='#ffffff'); DK = '#1b1c1e'; hd = A(0, .92, -.66); ax = nz(hd - A(0, R, zF + .10)); n = q(6, 4, 3)
+    for x, z, s in ((0, zF, 2), (-.46, zR, 0), (.46, zR, 0)): k.wheels.append(dict(geo='w', x=x, y=R, z=z, steer=s))
+    castwheel(k, 'w', R, .165, .088)
+    # ---- everything that turns with the handlebar
+    with k.on(part=8, sym=False):
+        guard(k, zF, R, R + .030, 0, .12, 28, 168, CHROME, '#e8eaec', uv=None, n=q(10, 5, 3), lip=.035)
+        for s in (-1, 1):
+            a, b = A(s * .078, R, zF), A(s * .078, .82, -.735)
+            if k.lod == 2: k.bar(a, b, .022, 3, mat=MATTE, col='#8a1a20'); continue
+            k.bar(a, b, q(.013, .016), q(6, 4), caps=False, mat=CHROME, col='#d0d2d4'); k.bar(a - A(0, .02, 0), a + (b - a) * .36, .021, q(7, 4), mat=MATTE, col=DK)
+            if k.lod == 0: u = np.linspace(0, 1, 41); c = a + (b - a) * (.36 + .50 * u[:, None]); f = nz(b - a); e1 = A(1, 0, 0); e2 = np.cross(f, e1); k.tube(c + .027 * (np.cos(u * 14 * np.pi)[:, None] * e1 + np.sin(u * 14 * np.pi)[:, None] * e2), .0062, 3, caps=False, mat=MATTE, col='#d01822')
+            else: k.bar(a + (b - a) * .36, a + (b - a) * .86, .030, 5, caps=False, mat=MATTE, col='#b01620')
+        k.box((0, .81, -.735), (.21, .035, .07), q(.008, 0, 0), MATTE, DK); k.bar(hd - ax * .16, hd + ax * .03, .024, q(8, 5, 3), mat=MATTE, col=DK)
+        bar = [(-.42, 1.018, -.492), (-.28, 1.047, -.600), (-.13, 1.030, -.700), (0, .955, -.715), (.13, 1.030, -.700), (.28, 1.047, -.600), (.42, 1.018, -.492)]; k.tube(fillet(bar, .06, q(3, 1, 0)), .0125, q(6, 4, 3), mat=CHROME, col='#d4d6d8')
+        lamp_round(k, (0, .865, -.845), .082, bezel=CHROME, bcol='#ffffff', depth=.05, n=q(16, 9, 6), shell='black', shellcol=DK)
+        if k.lod < 2:
+            k.box((0, .745, -.812), (.19, .07, .075), q(.018, 0), MATTE, DK, rx=.35)
+            for s in (-1, 1):
+                k.pillow((s * .165, .845, -.80), (.115, .050, .052), .7, q(8, 5), q(5, 3), IND, '#ff9a1a'); k.bar((s * .05, .845, -.79), (s * .12, .845, -.80), .012, 4, caps=False, mat=MATTE, col=DK); k.tube([(s * .275, 1.046, -.603), (s * .425, 1.017, -.488)], .0185, q(7, 4), mat=RUBBER, col='#141415')
+                k.tube(fillet([(s * .205, 1.042, -.650), (s * .235, 1.13, -.67), (s * .345, 1.225, -.665)], .04, q(3, 1)), .0065, q(5, 3), caps=False, mat=CHROME, col='#c8cacc')
+                with k.at((s * .375, 1.275, -.668), rz=-s * .16, rx=-.06): k.box((0, 0, 0), (.098, .165, .022), q(.012, 0), MATTE, DK); k.quad((-.040, -.070, .0125), (.040, -.070, .0125), (.040, .070, .0125), (-.040, .070, .0125), CHROME, '#aeb4b8')
+        if k.lod == 0:
+            for s in (-1, 1):
+                with k.at((s * .047, .985, -.735), rx=-.95): k.lathe([(.040, -.05), (.043, .012), (.036, .018)], 12, axis='z', mat=MATTE, col=DK); k.lathe([(0, .014), (.036, .014)], 12, axis='z', mat=TEX, col='#ffffff', uvs='gauge')
+                k.box((s * .235, 1.046, -.632), (.05, .034, .034), .006, MATTE, '#26282a', ry=-s * .60); k.tube([(s * .24, 1.030, -.650), (s * .31, 1.022, -.628), (s * .425, 1.004, -.545)], .0055, 4, caps=False, mat=CHROME, col='#c0c2c4'); k.tube([(s * .26, 1.03, -.62), (s * .12, .98, -.76), (s * .03, .88, -.74)], .005, 3, caps=False, mat=MATTE, col='#111214')
+            k.lathe([(0, .055), (.060, .052), (.066, .030)], 12, (0, R, zF), mat=MATTE, col='#8d9194'); k.bar((-.09, R, zF), (.09, R, zF), .010, 6, mat=CHROME, col='#a0a2a4'); k.quad((-.045, .40, zF + .285), (.045, .40, zF + .285), (.055, .24, zF + .325), (-.055, .24, zF + .325), RUBBER, '#141415'); k.quad((.045, .40, zF + .283), (-.045, .40, zF + .283), (-.055, .24, zF + .323), (.055, .24, zF + .323), RUBBER, '#141415')
+    # ---- body: shield, side rails, mudguards
+    zs0 = lambda y: -.545 - .06 * (y - .36) / .42
     with k.mirror():
-        # chassis, springs, axle
-        k.bar(bb + A(.03, .02, .02), (.13, R + .02, zR), .015, n, **kw); k.tube(fillet([(.014, .73, .15), (.06, .68, .18), (.29, .475, .22), (.30, .47, 1.06)], .06, q(3, 1, 0)), .016, n, **kw)
-        if k.lod < 2:
-            for i in range(q(3, 1)): u = np.linspace(-1, 1, q(9, 4)); l = .36 - .09 * i; k.tube(np.stack([np.full(len(u), .335), .385 + .012 * i * 0 + .075 * u ** 2 * (l / .36) ** 2 - .009 * i, zR + u * l], 1), .020, 4, mat=MATTE, col='#26282a', flat=.22)
-            k.bar((.30, .47, .37), (.335, .462, .37), .010, n, mat=CHROME, col='#77797b'); k.bar((.30, .47, 1.09), (.335, .462, 1.09), .010, n, mat=CHROME, col='#77797b')
-        k.bar((0, R, zR), (.52, R, zR), .015, n, mat=CHROME, col='#8f9294')
-        # rear mudguards with stays
-        guard(k, zR, R, R + .032, .475, .105, -14, 176)
-        if k.lod == 0: k.bar((.475, R + .39, zR), (.40, .80, zR), .007, 5, mat=CHROME, col=NICKEL); k.bar((.525, R, zR), (.525, R + .32, zR + .21), .004, 4, mat=CHROME, col=NICKEL); k.bar((.525, R, zR), (.525, R + .32, zR - .21), .004, 4, mat=CHROME, col=NICKEL)
-        # body side panel and the flared arm panel with its painting
-        k.quad((.372, .475, 1.0), (.372, .475, .40), (.372, .80, .40), (.372, .80, 1.0), GLOSS, '#ffffff', 'armpanel'); k.quad((.372, .80, .40), (.372, .80, 1.0), (.445, .845, 1.0), (.445, .845, .40), GLOSS, '#b3182e')
-        k.quad((.448, .845, .965), (.448, .845, .40), (.452, 1.03, .44), (.452, 1.03, .965), GLOSS, '#ffffff', 'armpanel')
-        if k.lod < 2:
-            k.quad((.436, .845, .40), (.436, .845, .965), (.440, 1.03, .965), (.440, 1.03, .44), MATTE, '#7a1020'); k.bent([(.446, .84, .385), (.450, 1.04, .425), (.450, 1.045, .97)], .05, .011, q(7, 4), mat=CHROME, col=NICKEL)
-            k.quad((.436, .845, .40), (.448, .845, .40), (.452, 1.03, .44), (.440, 1.03, .44), CHROME, NICKEL)
-        if k.lod == 0: bush(k, (.45, 1.075, .43), .045, 8, 5)
+        u = np.linspace(0, 1, q(5, 3, 2)); v = np.linspace(.36, .79, q(4, 2, 2)); S_ = np.stack([np.stack([.375 * u, np.full(len(u), y) + .02 * (1 - u ** 2) * (y > .7), zs0(y) + .11 * u ** 2.2], 1) for y in v]); k.grid(S_, PAINT, '#ffffff'); k.grid(S_ + A(0, 0, .012), PAINT, '#ffffff', flip=True)
+        k.tube(fillet([(.375, .80, -.49), (.378, .47, -.45), (.392, .335, -.30), (.392, .335, 1.16)], .10, q(4, 1, 0)), .028, q(7, 4, 3), **P0)
+        guard(k, zR, R, R + .038, .46, .135, -8, 168, CHROME, '#e8eaec', uv=None, n=q(11, 6, 3), lip=.022); k.bar((0, R, zR), (.44, R, zR), .022, q(6, 4, 3), mat=MATTE, col=DK)
+        if k.lod < 2: k.bar((.395, .40, zR), (.46, .515, zR), .010, 4, caps=False, mat=MATTE, col=DK); k.tube(fillet([(.455, .74, .60), (.462, .955, .64), (.462, .965, 1.08)], .05, q(3, 1)), .0125, q(6, 3), mat=CHROME, col='#d4d6d8')
+        if k.lod == 0: u = np.linspace(-1, 1, 7); [k.tube(np.stack([np.full(7, .335), .300 + .045 * u ** 2 - .010 * i, zR + u * (.30 - .07 * i)], 1), .020, 4, mat=MATTE, col='#26282a', flat=.22) for i in range(2)]; k.tube([(.46, .50, 1.20), (.46, .40, 1.245)], .045, 4, mat=RUBBER, col='#141415', flat=.16, up=(0, 0, 1))
+    boxart = lambda sg, x, z0, z1, y0, y1: k.quad(*[(sg * x, y, z) for y, z in (((y0, z1), (y0, z0), (y1, z0), (y1, z1)) if sg > 0 else ((y0, z0), (y0, z1), (y1, z1), (y1, z0)))], PAINT, '#ffffff', 'boxart', var=4)
     with k.on(sym=False):
-        # foot board, dash lip, riser, seat, back
-        k.box((0, .465, .30), (.62, .018, .36), .004, MATTE, '#7a5430'); k.quad((-.305, .4755, .475), (.305, .4755, .475), (.305, .4755, .125), (-.305, .4755, .125), GLOSS, '#ffffff', 'footboard')
-        k.box((0, .515, .118), (.62, .085, .014), .003, GLOSS, '#e2145a'); k.quad((.372, .475, .40), (-.372, .475, .40), (-.372, .80, .40), (.372, .80, .40), GLOSS, '#ffffff', 'seatback')
-        k.quad((-.372, .475, 1.0), (.372, .475, 1.0), (.372, .80, 1.0), (-.372, .80, 1.0), GLOSS, '#1a55b5')
-        if k.lod < 2: k.pillow((0, .865, .655), (.86, .115, .53), .28, q(16, 8), q(7, 4), MATTE, '#a3122c'); k.quad((-.40, .9225, .88), (.40, .9225, .88), (.40, .9225, .43), (-.40, .9225, .43), MATTE, '#ffffff', 'seat') if False else None; k.pillow((0, 1.10, .945), (.84, .42, .10), .26, q(16, 8), q(7, 4), MATTE, '#a3122c', rx=.16)
-        else: k.box((0, .86, .66), (.86, .10, .52), 0, MATTE, '#a3122c'); k.box((0, 1.08, .945), (.84, .42, .08), 0, MATTE, '#a3122c')
-        if k.lod == 0: k.quad((-.39, .93, .888), (.39, .93, .888), (.39, 1.26, .944), (-.39, 1.26, .944), GLOSS, '#ffffff', 'seatback'); q_ = k.chunks[-1]; q_['N'] = -q_['N']; q_['T'] = q_['T'][:, ::-1]
-        k.quad((-.42, .84, 1.012), (.42, .84, 1.012), (.42, 1.28, 1.07), (-.42, 1.28, 1.07), GLOSS, '#ffffff', 'seatback')
-        # the painted panel at the back, framed in tin
-        k.quad((-.355, .455, 1.075), (.355, .455, 1.075), (.355, .805, 1.045), (-.355, .805, 1.045), GLOSS, '#ffffff', 'rickback', var=2)
-        if k.lod < 2:
-            k.tube(rounded([(-.368, .44), (.368, .44), (.368, .82), (-.368, .82)], .02, 1) @ A([1, 0, 0], [0, 1, -.0857]) + A(0, 0, 1.113), .011, q(6, 3), closed=True, mat=CHROME, col=NICKEL); k.quad((.36, .45, 1.068), (-.36, .45, 1.068), (-.36, .81, 1.038), (.36, .81, 1.038), MATTE, '#3a3c3e')
-            k.bent([(-.30, .47, 1.04), (-.30, .385, 1.12), (.30, .385, 1.12), (.30, .47, 1.04)], .06, .014, q(7, 4), mat=GLOSS, col=FRAME)
-        if k.lod == 0:
-            for s in (-1, 1): k.lathe([(0, .012), (.020, .010), (.026, .002), (.026, -.01)], 12, (s * .325, .42, 1.112), 'z', TAIL, '#c4141f')
-            for i in range(27): tassel(k, (-.42 + i * .0323, .805, .388), .060, .009, TASS[i % 5])
-            k.bar((-.43, .845, .985), (.43, .845, .985), .012, 6, mat=CHROME, col=NICKEL)
-    # ---- the hood: hoops fan out from the arm rests, cloth sags between them, applique outside, fringe on the hem
-    py, pz = 1.03, .70; nt, nf = q(17, 7, 4), q(12, 6, 3); th = np.radians(np.linspace(118, -2, nt)); Rk = lambda t: .50 + .245 * sstep(np.radians(-10), np.radians(78), t); hoops = np.radians([118, 88, 58, 28, -2]); sag = lambda t: 1 - .030 * np.sin(np.pi * ((np.radians(118) - t) / np.radians(30))) ** 2 if k.lod == 0 else np.ones_like(t)
-    def hoop(t, f, grow=0.0): e = 2 / 3.6; x = (.455 + grow) * np.sin(f) ** e; r = (Rk(t) * sag(t) + grow) * np.cos(f) ** e; return np.stack([x, py + r * np.sin(t), pz + r * np.cos(t)], -1)
-    fs = np.pi / 2 * (np.linspace(0, 1, nf) if k.lod else np.r_[np.linspace(0, .72, nf - 4), .80, .87, .94, 1.0]); TT, FF = np.meshgrid(th, fs, indexing='ij'); H = hoop(TT, FF); d = np.linalg.norm(np.diff(hoop(np.full(60, np.radians(80)), np.linspace(0, np.pi / 2, 60)), axis=0), axis=1); arcs = np.interp(FF, np.linspace(0, np.pi / 2, 60), np.r_[0, np.cumsum(d)] / d.sum()); uv = k.rect('hood', np.stack([arcs.ravel(), 1 - (np.radians(118) - TT.ravel()) / np.radians(120)], 1))
+        k.box((0, .348, .32), (.76, .022, 1.70), 0, MATTE, '#34383b')
+        if k.lod < 2: [k.quad((-.355, .3605, b_), (.355, .3605, b_), (.355, .3605, a_), (-.355, .3605, a_), MATTE, '#7f868a', 'footboard') for a_, b_ in ((.21, .53), (-.50, -.25))]
+        bv = q(.010, 0, 0); k.box((0, .528, -.02), (.72, .345, .45), bv, PAINT, '#ffffff'); k.box((0, .538, .845), (.78, .365, .60), bv, PAINT, '#ffffff')
+        if k.lod < 2: [boxart(sg, .3615, -.215, .175, .39, .67) for sg in (1, -1)]
+        if k.lod == 0: k.box((0, .703, -.02), (.75, .014, .48), 0, PAINT, '#c8c8c8'); k.box((0, .722, .845), (.90, .014, .62), 0, PAINT, '#c8c8c8'); k.box((.18, .56, -.250), (.10, .05, .012), .003, MATTE, DK)
+        if k.lod < 2: sm = dict(n=q(14, 8), m=q(6, 4), mat=MATTE, col=RED); k.pillow((0, .752, -.03), (.75, .10, .48), .30, **sm); k.pillow((0, 1.105, .245), (.70, .255, .065), .30, rx=.06, **sm); k.pillow((0, .775, .845), (.93, .11, .60), .28, **sm); k.pillow((0, 1.035, 1.095), (.90, .38, .085), .28, rx=.14, **sm)
+        else: k.box((0, .75, -.03), (.74, .09, .46), 0, MATTE, RED); k.box((0, 1.105, .245), (.70, .25, .05), 0, MATTE, RED); k.box((0, .775, .845), (.92, .10, .58), 0, MATTE, RED); k.box((0, 1.03, 1.09), (.90, .38, .07), 0, MATTE, RED)
+        k.tube(fillet([(-.355, .64, .235), (-.350, 1.31, .275), (.350, 1.31, .275), (.355, .64, .235)], .09, q(4, 1, 0)), .0145, q(6, 4, 3), caps=False, **P0)
+        if k.lod < 2: k.bar((-.352, .955, .255), (.352, .955, .255), .011, q(6, 3), caps=False, **P0)
+        # painted rear, lamps, plate, bumper
+        k.quad((-.385, .37, 1.150), (.385, .37, 1.150), (.385, .715, 1.150), (-.385, .715, 1.150), GLOSS, '#ffffff', 'rickback', var=2)
+        if k.lod < 2: [k.box((s * .425, .655, 1.150), (.055, .115, .035), 0, TAIL, '#ffffff', uv='tailbus') for s in (-1, 1)]; k.tube(fillet([(-.36, .335, 1.10), (-.36, .285, 1.20), (.36, .285, 1.20), (.36, .335, 1.10)], .05, q(3, 1)), .014, q(6, 3), mat=CHROME, col='#c8cacc'); plate(k, 0, .305, 1.218, green=True, w=.30, h=.085)
+        if k.lod == 0: k.ball((0, R, zR), (.085, .085, .085), 10, 6, MATTE, '#3a3d40'); k.bar((-.10, R, zR - .02), (-.10, .33, .62), .018, 5, mat=MATTE, col=DK); [k.box((0, .27, z), (.60, .05, .04), 0, MATTE, DK) for z in (.32, -.10)]
+    # ---- the hood: steel hoops fan out from the arm rests, tarpaulin sags between them, open to the front
+    py, pz = .90, .80; hp = [(130, .985), (111, .945), (92, .905), (71, .84), (46, .60)]; hoops = np.radians([a for a, _ in hp]); rad = curve(*[(np.radians(a), r) for a, r in hp]); nf = q(11, 6, 4); th = np.linspace(hoops[0], hoops[-1], q(17, 9, 5)); E = 2 / 4.6; W = .505
+    def sag(t): i = np.clip(np.searchsorted(-hoops, -t, 'right') - 1, 0, 3); f = (hoops[i] - t) / (hoops[i] - hoops[i + 1]); return 1 - (.030 if k.lod < 2 else 0) * np.sin(np.pi * np.clip(f, 0, 1)) ** 1.5
+    def hoop(t, f, grow=0.0): x = (W + grow) * np.sin(f) ** E; r = (rad(t) * sag(t) + grow) * np.cos(f) ** E; return np.stack([x, py + r * np.sin(t), pz + r * np.cos(t)], -1)
+    ff = np.linspace(0, np.pi / 2, 200); dd = np.linalg.norm(np.diff(hoop(np.full(200, np.radians(95)), ff), axis=0), axis=1); arc = np.r_[0, np.cumsum(dd)] / dd.sum(); fs = np.interp(np.linspace(0, 1, nf) if k.lod else [0, .14, .26, .33, .38, .43, .48, .55, .68, .84, 1.0], arc, ff); TT, FF = np.meshgrid(th, fs, indexing='ij'); uv = k.rect('hood', np.stack([np.interp(FF, ff, arc).ravel(), 1 - .80 * ((hoops[0] - TT) / (hoops[0] - hoops[-1])).ravel()], 1))
     with k.mirror():
-        k.grid(H, PAINT, '#ffffff', uv=uv, var=3); k.grid(hoop(TT, FF, -.007), MATTE, '#8a2a34', flip=True)
-        # curtain down the back
-        t0 = th[-1]; f = fs[::2] if k.lod == 0 else fs; top = hoop(np.full(len(f), t0), f); bot = top * A(.93, 0, 0) + A(0, .86, 1.055); C = np.stack([top, (top + bot) / 2 + A(0, 0, .035), bot]); m = len(f); st = np.stack([np.tile(np.linspace(0, 1, m), 3), np.repeat([.27, .14, 0.0], m)], 1); k.grid(C, PAINT, '#ffffff', uv=k.rect('hood', st), var=3, flip=True); k.grid(C - A(0, 0, .006), MATTE, '#8a2a34') if k.lod < 2 else None
-        if k.lod == 0:
-            fh = np.linspace(0, np.pi / 2, 10)
-            for t in hoops: k.tube(hoop(np.full(10, t), fh, -.012), .008, 4, caps=False, mat=MATTE, col='#b98f52')
-            fr = np.interp(np.linspace(0, 1, 15), np.linspace(0, 1, 60), np.linspace(0, np.pi / 2, 60)); hem = hoop(np.full(24, th[0]), np.interp(np.linspace(0, 1, 24), np.r_[0, np.cumsum(d)] / d.sum(), np.linspace(0, np.pi / 2, 60)), .006); k.tube(hem, .012, 5, caps=False, mat=GLOSS, col='#ffd21a')
-            for i in range(0, 19): tassel(k, hem[i] + A(0, -.004, 0), .075, .011, TASS[i % 5], (.0, -1, .10))
-    # flowers on the crown of the hem
-    if k.lod == 0:
-        for s in (-1, 1): bush(k, (s * .30, py + Rk(th[0]) * np.sin(th[0]) * .96 + .02, pz + Rk(th[0]) * np.cos(th[0]) - .01), .038, 7, 9)
-    return dict(len=2.40, wid=1.10, hei=1.78, wheelbase=1.46, track=.95, wheelR=R, mass=95, **{'class': 'pedal'}, seats=[person_meta(0, .90, .20, pose='pedal'), person_meta(-.20, .93, .66), person_meta(.20, .93, .66)], doors=[dict(x=-.62, z=.0), dict(x=.75, z=.30), dict(x=-.75, z=.30)], head=[[0, .90, -.60]], tail=[[.325, .42, 1.12], [-.325, .42, 1.12]], exhaust=None, cam=dict(dist=4.4, h=1.7), horn='bell',
-                steer=dict(p=[0, .74, zF + .195], a=[0, .927, .375]), crank=dict(y=.30, z=-.20, r=.17, ratio=.45), grips=[[.285, 1.10, -.29], [-.285, 1.10, -.29]], vars=[PLV, [.25, 0, 4, 1], [.25, 0, 2, 7.3]], paints=[0x1f7a3f, 0x1a3f9c, 0xb3182e, 0x2a2a8a, 0x0f6a6a, 0x7a1a6a, 0x202428], dirt=-.1)
+        k.grid(hoop(TT, FF), PAINT, '#ffffff', uv=uv, var=3); k.grid(hoop(TT, FF, -.006), INNER, '#7f8aa0', flip=True)
+        top = hoop(np.full(nf, th[-1]), fs); bot = np.stack([top[:, 0] * .97, .80 + .10 * np.linspace(0, 1, nf) ** 3, np.full(nf, 1.205)], 1); m = q(4, 2, 2); w_ = np.linspace(0, 1, m)[:, None, None]; C = top[None] * (1 - w_) + bot[None] * w_ + A(0, 0, .02) * np.sin(np.pi * w_); st = np.stack([np.tile(np.interp(fs, ff, arc), m), np.repeat(np.linspace(.20, .005, m), nf)], 1); k.grid(C, PAINT, '#ffffff', uv=k.rect('hood', st), var=3); k.grid(C - A(0, 0, .006), INNER, '#7f8aa0', flip=True)
+        if k.lod < 2:
+            fh = np.interp(np.linspace(0, 1, q(9, 5)), arc, ff)
+            for i, t in enumerate(hoops if k.lod == 0 else hoops[:1]): k.tube(hoop(np.full(len(fh), t), fh, .008 if i == 0 else -.013), .0105 if i == 0 else .008, q(5, 3), caps=False, mat=CHROME, col='#c4c8cc')
+        if k.lod == 0: k.lathe([(0, .018), (.030, .014), (.034, -.02)], 10, (W + .006, py, pz), mat=CHROME, col='#b8bcc0'); k.bar((W - .01, py, pz), (.455, .74, .72), .011, 6, mat=CHROME, col='#b8bcc0'); k.bar((W - .01, py + .02, pz), (.455, .74, 1.02), .011, 6, mat=CHROME, col='#b8bcc0')
+    return dict(len=2.72, wid=1.10, hei=1.85, cz=.13, wheelbase=1.94, track=.92, wheelR=R, mass=330, **{'class': 'ebike'}, seats=[person_meta(0, .80, -.02, pose='erick'), person_meta(-.215, .83, .85, pose='sitbox'), person_meta(.215, .83, .85, pose='sitbox')], doors=[dict(x=-.62, z=-.35), dict(x=.75, z=.40), dict(x=-.75, z=.40)], head=[[0, .865, -.90]], tail=[[.425, .655, 1.18], [-.425, .655, 1.18]], exhaust=None, cam=dict(dist=4.6, h=1.8), horn='easy',
+                steer=dict(p=[0, .92, -.66], a=[float(v) for v in ax]), grips=[[.33, 1.036, -.560], [-.33, 1.036, -.560]], vars=[PLV, [.25, 0, 4, 1], [.125, 0, 4, 7.3], [.125, 0, 3, 5.1]], paints=[0x1560b8, 0x1560b8, 0x17753c, 0x1560b8, 0xb01c26, 0xe0a816, 0x1560b8, 0x0f6a72, 0xb01c26], dirt=-.05)
 
 
 def cage(k, x, z0, z1, y0, y1, n=6, r=.0075, col='#0f6b3c', cross=2, tilt=0.0):
@@ -301,7 +320,7 @@ def bicycle(k):
     with k.mirror(): k.tube([(.02, .285, .0), (.055, R, zR)], .010, n, mat=GLOSS, col=col); k.tube([(.02, .75, sz - .04), (.055, R, zR)], .0085, n, mat=GLOSS, col=col); k.tube([(.055, R, zR), (.065, .72, zR + .06)], .005, q(5, 3, 3), mat=CHROME, col=NICKEL); k.tube([(.065, .74, .37), (.065, .735, .82)], .006, q(5, 3, 3), mat=CHROME, col=NICKEL)
     with k.on(sym=False):
         guard(k, zR, R, R + .024, 0, .060, -8, 150, uv=None, mat=GLOSS, col=col); [k.bar((-.065, .738, z), (.065, .738, z), .005, 4, mat=CHROME, col=NICKEL) for z in np.linspace(.40, .80, q(4, 2, 1))]; k.ball((0, .46, zR + .362), (.024, .024, .014), q(8, 5, 4), q(4, 3, 3), TAIL, '#c4141f')
-        if k.lod == 0: k.box((-.095, .30, .13), (.05, .02, .06), .004, MATTE, '#111111') if False else None; k.tube([(-.05, .30, .50), (-.12, .03, .42)], .008, 5, mat=CHROME, col=NICKEL)
+        if k.lod == 0: k.box((-.095, .30, .13), (.05, .02, .06), .004, MATTE, '#111111') if False else None; k.tube([(-.05, .30, .50), (-.062, .345, .775)], .008, 5, mat=CHROME, col=NICKEL)  # stand, folded up along the wheel
     return dict(len=1.80, wid=.60, hei=1.08, wheelbase=1.11, track=0, wheelR=R, mass=18, **{'class': 'pedal'}, seats=[person_meta(0, .885, .355, pose='pedal')], doors=[dict(x=-.5, z=.2)], head=[[0, .90, -.45]], tail=[[0, .46, .93]], exhaust=None, cam=dict(dist=3.7, h=1.5), horn='bell', steer=dict(p=[0, .74, zF + .195], a=[0, .927, .375]), crank=dict(y=float(bb[1]), z=float(bb[2]), r=.17, ratio=.42), grips=[[.285, 1.09, -.115], [-.285, 1.09, -.115]], vars=[PLV], paints=[0x1c2430])
 
 

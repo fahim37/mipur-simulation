@@ -7,7 +7,7 @@ let sr = 44100, low = false, jobs = [], total = 0, radio = null, gen = -1, bedSr
 const send = (m, ch) => self.postMessage(m, ch ? ch.map((c) => c.buffer) : []);
 const job = (key, v = 0) => jobs.push({ key, v });
 function plan() { // the order things are needed in; ambience beds and the pursuit score come last
-  const V = (k) => low ? Math.min(3, Math.ceil(SFX[k].n / 2)) : SFX[k].n; job('ir'); for (const k of ['ui_move', 'ui_ok', 'ui_back', 'footstep_road', 'jump', 'land']) job(k); for (const k of ['sedan', 'cng', 'moto', 'bus', 'rickshaw']) for (let j = 0; j < ANCHORS(k).length; j++) job('eng_' + k, j);
+  const V = (k) => low ? Math.min(3, Math.ceil(SFX[k].n / 2)) : SFX[k].n; job('ir'); for (const k of ['ui_move', 'ui_ok', 'ui_back', 'footstep_road', 'jump', 'land']) job(k); for (const k of ['sedan', 'cng', 'moto', 'bus', 'erick']) for (let j = 0; j < ANCHORS(k).length; j++) job('eng_' + k, j);
   job('traffic'); for (const k in LOOPS) if (k.startsWith('horn_')) job(k); for (const k in SFX) for (let v = 0; v < V(k); v++) if (!jobs.some((q) => q.key === k && q.v === v)) job(k, v); for (const k in ENGINES) for (let j = 0; j < ANCHORS(k).length; j++) if (!jobs.some((q) => q.key === 'eng_' + k)) { for (let i = 0; i < ANCHORS(k).length; i++) job('eng_' + k, i); break; }
   for (const k in LOOPS) if (!k.startsWith('horn_')) job(k); for (const k in BEDS) if (k !== 'traffic') job(k); job('tension'); total = jobs.length;
 }

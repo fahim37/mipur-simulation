@@ -4,7 +4,7 @@
 //   await A.unlock();                             from a click or a key press. Everything before that is silent but safe to call
 //   A.setListener(x, y, z, yaw);  A.setVolumes({ master, sfx, radio });  A.update(dt);     every frame; volumes 0..1
 //   const e = A.engine(kind);  e.set({ x, y, z, rpm, load, speed, inside });  e.stop();    keep one object and reuse it, or write e.x, e.rpm ... directly
-//        kinds: sedan cng bus moto truck easybike sports rickshaw bicycle.  rpm 0..1, load 0..1, speed m/s.  inside = the player is in or on it
+//        kinds: sedan cng bus moto truck easybike erick (battery rickshaw) sports rickshaw (pedals: the flat van) bicycle.  rpm 0..1, load 0..1, speed m/s.  inside = the player is in or on it
 //   A.horn(kind, x, y, z, seconds, seed);         calling again for the same vehicle while it sounds makes it longer. seed keeps one vehicle on one pitch
 //   A.siren(id, on, x, y, z);   A.skid(id, amount, x, y, z);   A.metro(id, { x, y, z, speed });   call each frame while they last
 //   A.play(name, { x, y, z, vol, rate });         without x it plays in the middle, dry. Names: A.names

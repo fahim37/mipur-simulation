@@ -12,6 +12,7 @@ export const ENGINES = {
   bus:      { cyc: [4.6, 20],  order: [1, .8, .93, .85, .97, .76], air: -13, w: 6.5, pipe: [5.2, .5],  lp: 2300, pk: [[72, 1, 4], [155, 1.2, 6], [480, 1.2, 9]], nz: .3, knock: .5, whine: [[57, .022], [118, .018]], drive: 1.6, lvl: [-27, -18], ref: 9, hiss: [1300, 4200], closed: 1 },
   truck:    { cyc: [5, 21.5],  order: [1, .7, .94, .8], air: -12,    w: 8,   pipe: [6.1, .52], lp: 2100, pk: [[62, 1, 5], [135, 1.2, 7], [390, 1.2, 8]], nz: .34, knock: .62, whine: [[43, .02], [90, .012]], drive: 1.9, lvl: [-26, -17], ref: 10, jit: .012, hiss: [1200, 3900], closed: 1 },
   easybike: { cyc: [7, 62],    motor: [[6, .55], [12, .3], [18, .2], [36, .09], [1, .22]], nz: .1, lvl: [-46, -29], ref: 5, hiss: [2200, 5200] },
+  erick:    { cyc: [9, 84],    motor: [[6, .5], [12, .34], [24, .2], [48, .1], [1, .3], [2.5, .12]], nz: .22, rattle: 1, lvl: [-43, -27], ref: 5, hiss: [2600, 6200] },
   rickshaw: { cyc: [.42, 1.35], pedal: 1, lvl: [-44, -31], ref: 4, hiss: [5000, 7500] },
   bicycle:  { cyc: [.5, 1.7],  free: 1, lvl: [-48, -36], ref: 3, hiss: [6500, 9000] },
 };
@@ -24,7 +25,7 @@ function excite(K, sr, n, cps, r, wrap) {
   const x = new Float32Array(n), y = new Float32Array(n), add = (b, i, v) => { if (i >= n) { if (!wrap) return; i %= n; } b[i] += v; };
   if (K.pedal || K.free) return light(K, sr, n, cps, r, wrap, x, add);
   let ph = 0, idx = 0; const ev = K.order ? K.order.length : 0;
-  if (K.motor) { const p = K.motor.map(() => 0); for (let i = 0; i < n; i++) { const c = cps(i); for (let j = 0; j < p.length; j++) { p[j] += K.motor[j][0] * c / sr; x[i] += Math.sin(TAU * p[j] + .8 * Math.sin(TAU * p[0] * .5)) * K.motor[j][1]; } y[i] = (r() * 2 - 1) * K.nz * (.7 + .3 * Math.sin(TAU * p[4])); } return [x, y]; }
+  if (K.motor) { const p = K.motor.map(() => 0); for (let i = 0; i < n; i++) { const c = cps(i); for (let j = 0; j < p.length; j++) { p[j] += K.motor[j][0] * c / sr; x[i] += Math.sin(TAU * p[j] + .8 * Math.sin(TAU * p[0] * .5)) * K.motor[j][1]; } y[i] = (r() * 2 - 1) * K.nz * (.7 + .3 * Math.sin(TAU * p[4])); } if (K.rattle) { const T = n / sr, m = Math.round(T * (5 + cps(0) * .22)); for (let q = 0; q < m; q++) { const i = (r() * n) | 0, f = 260 + r() * 900, a = .5 * r() * K.rattle, d = .006 + r() * .01; for (let j = 0; j < d * 5 * sr; j++) add(y, i + j, (Math.sin(TAU * f * j / sr) + (r() - .5)) * a * Math.exp(-j / (d * sr))); } } return [x, y]; }
   const per0 = 1 / ev; let next = 0; for (let i = 0; i < n; i++) {
     const c = cps(i); if (ph >= next - 1e-9) { const f = c * ev, W = Math.max(6, Math.min(K.w / 1000, .36 / f) * sr), a = K.order[idx % ev] * (1 + (r() - .5) * (K.jit || .012) * 8), j0 = i + (((r() - .5) * (K.jit || .01) / f * sr) | 0) + 40; for (let j = 0; j < W * 2.2; j++) { const u = j / W; add(x, j0 + j, a * (u < 1 ? Math.sin(Math.PI * u ** .6) : -.32 * Math.sin(Math.PI * (u - 1) / 1.2))); }
       const tn = Math.min(.012, .5 / f) * sr; for (let j = 0; j < tn * 3; j++) add(y, j0 + j, (r() * 2 - 1) * Math.exp(-j / tn) * K.nz * a); if (K.knock) { const f1 = 1350 + r() * 350, f2 = 2500 + r() * 600, k = K.knock * (.5 + r() * .8); for (let j = 0; j < .009 * sr; j++) add(y, j0 + 20 + j, (Math.sin(TAU * f1 * j / sr) + .6 * Math.sin(TAU * f2 * j / sr) + (r() - .5)) * k * .4 * Math.exp(-j / (.0021 * sr))); } idx++; next += per0; }

@@ -95,6 +95,7 @@ export const HORNS = {
   cng:      { lvl: -18, ref: 8, tones: [612], form: [1500, 2700], tilt: .5, buzz: .3 },
   moto:     { lvl: -19, ref: 8, tones: [498], form: [1300, 2500], tilt: .55, buzz: .25 },
   easybike: { lvl: -20, ref: 7, tones: [784, 988], form: [1500, 2800], tilt: 1.1, seq: [[0, 0], [1, 1]], step: .17 },
+  erick:    { lvl: -21, ref: 6, tones: [1046, 1318], form: [1700, 3100], tilt: 1.0, seq: [[0, 0], [2, 0], [4, 1], [6, 1], [7, 1]], step: .075 }, // battery rickshaw: beep beep
   truck:    { lvl: -15, ref: 13, tones: [208, 262, 311], form: [620, 1450], tilt: .55, buzz: .2 },
   bus:      { lvl: -15, ref: 13, tones: [311.1, 392, 466.2, 622.3], form: [800, 1700], tilt: .5, buzz: .15, step: .115, seq: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 2], [5, 3], [6, 1], [7, 2], [8, 0], [9, 0]] },
   bus2:     { lvl: -15, ref: 13, tones: [277.2, 349.2, 415.3, 554.4], form: [760, 1650], tilt: .5, buzz: .15, step: .1, seq: [[0, 3], [1, 2], [2, 3], [3, 2], [4, 1], [5, 2], [6, 1], [7, 0], [8, 0], [9, 1], [10, 2], [11, 3]] },
