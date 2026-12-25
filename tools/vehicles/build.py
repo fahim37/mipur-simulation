@@ -21,7 +21,7 @@ def finish(name, m):
 def make(name):
     t0 = time.time(); lods = []; meta = None; wheels = None; fn = TYPES[name]
     for lod in range(3):
-        k = Kit(name, lod); m = fn(k); meta = meta or m; meta.setdefault('hinge', getattr(k, 'hinge', None)) if lod == 0 else None; wheels = wheels or k.wheels; big = m['len'] > 6; out = pack(k, ao_h=.05 if big else .02 if m['wid'] < .9 else .03, rays=[40, 28, 20][lod], reach=1.1 if big else .7); lods.append(out)
+        k = Kit(name, lod); m = fn(k); meta = meta or m; meta.update(leaves=k.doors) if lod == 0 and getattr(k, 'doors', None) else None; wheels = wheels or k.wheels; big = m['len'] > 6; out = pack(k, ao_h=.05 if big else .02 if m['wid'] < .9 else .03, rays=[40, 28, 20][lod], reach=1.1 if big else .7); lods.append(out)
         cnt = lambda c: sum(1 for w in k.wheels if 'w:' + w['geo'] == c['kind']) if c['kind'][:2] == 'w:' else 2 if c['kind'] == 'half' else 1
         tr = sum(len(c['T']) * cnt(c) for c in out); lo = np.min([c['P'].min(0) for c in out if c['kind'][:2] != 'w:'], 0); hi = np.max([c['P'].max(0) for c in out if c['kind'][:2] != 'w:'], 0); print(f"  {name} LOD{lod}: {tr} tris, stored {sum(len(c['T']) for c in out)} tris {sum(len(c['P']) for c in out)} verts, box {np.round(lo, 2)} {np.round(hi, 2)}  {time.time() - t0:.1f}s", flush=True)
         if os.environ.get('STATS') == str(lod):

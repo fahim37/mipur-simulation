@@ -1,7 +1,7 @@
 // Draws every vehicle. const fleet = await createFleet({ scene, Q }); const h = fleet.add('sedan', { paint: 0x8a1f1f, seed: 7 });
-// h is a plain object: write x y z yaw pitch roll steer wheel susp[4] brake reverse head indL indR siren damage dirt door crank rider, then
+// h is a plain object: write x y z yaw pitch roll steer wheel susp[4] brake reverse head indL indR siren damage dirt dr crank rider, then
 // call fleet.update(camera, dt) once per frame. Per type and LOD there is one instanced draw (LOD0 adds one for its glass); wheels,
-// steering, cranks and the driver's door move in the vertex shader. Shadows come from LOD1 / LOD2 stand-ins on the shadow layer,
+// steering, cranks and doors (h.dr: front right, front left, rear right, rear left, 0 shut .. 1 open) move in the vertex shader. Shadows come from LOD1 / LOD2 stand-ins on the shadow layer,
 // which also covers vehicles just outside the picture. Nothing is allocated per frame.
 import * as THREE from 'three';
 import { worldMat, depthMat } from '../render/shade.js';
@@ -10,7 +10,7 @@ import { loadVehicles } from './models.js'; import { OCC } from '../render/occlu
 
 const STRIDE = 40, MAXW = 6;
 const VPARS = /* glsl */`
-in vec4 aC, aM, iPaint, iState, iLamp, iSusp, iMove, iHit; uniform vec4 uWh[${MAXW}], uDoor, uVar[4]; uniform vec3 uStP, uStA, uCr, uHalf; out vec4 vCol, vA, vP; out vec3 vL;
+in vec4 aC, aM, iPaint, iState, iLamp, iSusp, iMove, iHit; uniform vec4 uWh[${MAXW}], uDoor[4], uVar[4]; uniform vec3 uStP, uStA, uCr, uHalf; out vec4 vCol, vA, vP; out vec3 vL;
 #ifdef LIV
 uniform vec4 uLivC[LIV * 4];
 #endif
@@ -27,8 +27,8 @@ if ( part > 0 && part <= ${MAXW} ) {
 } else if ( part == 8 ) { pos = uStP + rotA( pos - uStP, uStA, iMove.x ); nrm = rotA( nrm, uStA, iMove.x ); }
 else if ( part == 9 ) { float c = cos( iMove.z ), s = -sin( iMove.z ); pos.yz = uCr.yz + mat2( c, s, -s, c ) * ( pos.yz - uCr.yz ); nrm.yz = mat2( c, s, -s, c ) * nrm.yz; }
 else if ( part == 11 || part == 12 ) { float g = part == 11 ? uCr.x : -uCr.x; pos.yz += vec2( g - g * cos( iMove.z ), g * sin( iMove.z ) ); }
-else if ( part == 10 ) { float c = cos( iLamp.w * uDoor.z ), s = sin( iLamp.w * uDoor.z ); pos.xz = uDoor.xy + mat2( c, -s, s, c ) * ( pos.xz - uDoor.xy ); nrm.xz = mat2( c, -s, s, c ) * nrm.xz; }
-if ( iState.x > 0.0 && ( part == 0 || part == 10 ) ) { // dents: a deep one where it was hit, a general crumple at the ends
+else if ( part == 10 || part > 12 ) { int i = part == 10 ? 0 : part - 12; float a = float( ( uint( iLamp.w ) >> uint( 6 * i ) ) & 63u ) / 63.0; vec4 d = uDoor[i]; if ( d.w > 0.5 ) { pos.x += d.x * min( 1.0, a * 5.0 ); pos.z += d.y * a; } else if ( a > 0.0 ) { float c = cos( a * d.z ), s = sin( a * d.z ); pos.xz = d.xy + mat2( c, -s, s, c ) * ( pos.xz - d.xy ); nrm.xz = mat2( c, -s, s, c ) * nrm.xz; } } // four doors, six bits each
+if ( iState.x > 0.0 && ( part == 0 || part == 10 || part > 12 ) ) { // dents: a deep one where it was hit, a general crumple at the ends
   vec3 n = bumpy( pos * 0.8 ); float k = iHit.w * smoothstep( 1.25, 0.1, distance( pos, iHit.xyz ) ), e = iState.x * ( 0.35 + 0.65 * smoothstep( 0.45, 1.0, abs( pos.z ) / uHalf.z ) ) * 0.045;
   vec3 to = normalize( vec3( 0., uHalf.y * 0.7, 0. ) - iHit.xyz ); pos += to * k * ( 0.26 + 0.10 * n.x ) + n * ( e + k * 0.05 ); nrm = normalize( nrm + n.zxy * ( e * 4.0 + k * 0.7 ) );
 }
@@ -81,6 +81,9 @@ const PAINTS = { any: [0xd8d9d6, 0xe2e1da, 0xd8d9d6, 0xa9adb0, 0xb9bcbd, 0xa9adb
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _c = new THREE.Color(), _pm = new THREE.Matrix4();
 const rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 
+/** Hinges of the four doors for the shader (x, z, angle), or w = 1: slides by x and z. */
+const leaves = (M) => { const L = M.leaves || [], v = (h, s) => new THREE.Vector4(...(!h ? [0, 0, 0, 0] : h.s ? [h.s[0] * s, h.s[1], 0, 1] : [h.h[0] * s, h.h[1], h.h[2] * s, 0])); return [v(L[0], 1), v(L[0], -1), v(L[1], 1), v(L[1], -1)]; };
+
 /** One instanced draw set that shares its instance buffer between several meshes. */
 class Batch {
   constructor(scene, cap) { this.scene = scene; this.meshes = []; this.n = 0; this.range = { start: 0, count: 0 }; this.grow(cap); }
@@ -106,7 +109,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
   for (const name in lib.types) {
     const t = lib.types[name], M = t.meta, wh = Array.from({ length: MAXW }, (_, i) => { const w = t.wheels[i]; return w ? new THREE.Vector4(w.x, w.y, w.z, w.steer || 0) : new THREE.Vector4(); }), S = M.steer || { p: [0, 0, 0], a: [0, 1, 0] };
     const uniforms = { uAtlas: { value: lib.atlas }, uDirt: { value: lib.dirt }, uWh: { value: wh }, uStP: { value: new THREE.Vector3(...S.p) }, uStA: { value: new THREE.Vector3(...S.a).normalize() }, uCr: { value: new THREE.Vector3(...(M.crank ? [M.crank.r, M.crank.y, M.crank.z] : [0, 0, 0])) },
-      uDoor: { value: new THREE.Vector4(...(M.hinge || [0, 0, 0, 0])) }, uHalf: { value: new THREE.Vector3(M.wid / 2, M.hei / 2, M.len / 2) }, uVar: { value: Array.from({ length: 4 }, (_, i) => new THREE.Vector4(...(M.vars?.[i] || [0, 0, 0, 0]))) } };
+      uDoor: { value: leaves(M) }, uHalf: { value: new THREE.Vector3(M.wid / 2, M.hei / 2, M.len / 2) }, uVar: { value: Array.from({ length: 4 }, (_, i) => new THREE.Vector4(...(M.vars?.[i] || [0, 0, 0, 0]))) } };
     const defines = {}; if (M.liv) { defines.LIV = M.liv.length; uniforms.uLiv = { value: lib.livery }; uniforms.uLivC = { value: M.liv.flatMap(l => l.c.map(h => { _c.setHex(h, THREE.SRGBColorSpace); return new THREE.Vector4(_c.r, _c.g, _c.b, l.m); })) }; uniforms.uLivB = { value: M.liv.map(l => { const b = M.livbox[l.m]; return new THREE.Vector4(b[0] / 9.7, b[1] / 9.7, b[2], b[3]); }) }; }
     const body = worldMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: SURF }), depth = depthMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT + 'pos -= nrm * 0.018;', side: THREE.FrontSide });
     const glass = t.lods[0].glass && worldMat({ name: 'vehglass:' + name, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: GLASS, transparent: true, depthWrite: false }); const b = t.lods.map(() => new Batch(root, 8));
@@ -122,7 +125,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
     mine: null, /* the player's vehicle: always drawn, always in full detail, whatever else is near. No rule about houses, distance or numbers applies to it */ meta, types: Object.keys(types), stats, reach, first, tris: Object.fromEntries(Object.entries(types).map(([k, t]) => [k, t.tris])), group: root, list: all,
     add(type, o = {}) {
       const T = types[type]; if (!T) throw new Error('no vehicle type ' + type); const seed = o.seed ?? all.length * 1.37 + 0.5, r = rnd(seed), paint = o.paint ?? T.paints[Math.floor(r * T.paints.length)];
-      const h = { type, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, steer: 0, wheel: 0, crank: null, susp: [0, 0, 0, 0], brake: 0, reverse: 0, head: 0, indL: 0, indR: 0, siren: 0, damage: 0, door: T.M.doorOpen || 0, dirt: o.dirt ?? 0.25 + 0.5 * rnd(seed + 3) + (T.M.dirt || 0), rider: false, visible: true, seed, hit: [0, 0, 0, 0], ...o, _T: T, _lod: 2, _d: new Float32Array(STRIDE) };
+      const h = { type, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, steer: 0, wheel: 0, crank: null, susp: [0, 0, 0, 0], brake: 0, reverse: 0, head: 0, indL: 0, indR: 0, siren: 0, damage: 0, dr: [0, 0, 0, 0], dirt: o.dirt ?? 0.25 + 0.5 * rnd(seed + 3) + (T.M.dirt || 0), rider: false, visible: true, seed, hit: [0, 0, 0, 0], ...o, _T: T, _lod: 2, _d: new Float32Array(STRIDE) };
       if (!o.hit) h.hit = [(rnd(seed + 1) - 0.5) * T.M.wid, T.M.hei * 0.35, -T.M.len / 2, 0]; h._d[35] = r; fleet.paint(h, paint); T.list.push(h); all.push(h); return h;
     },
     paint(h, hex) { _c.setHex(hex, THREE.SRGBColorSpace); const d = h._d; d[16] = _c.r; d[17] = _c.g; d[18] = _c.b; h.paint = hex; },
@@ -138,7 +141,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
           const h = L[i], me = h === fleet.mine; if (!h.visible && !me) continue; const dx = h.x - cx, dy = h.y - cy, dz = h.z - cz, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), d = dist * zoom / T.scale; if (d > far + 20 && !me) continue;
           _s.center.set(h.x, h.y + T.cy, h.z); _s.radius = T.r + Math.abs(T.cz); const seen = !sunOnly && (me || _f.intersectsSphere(_s)), sh = dist < reach.near ? 1 : dist < reach.far && (seen || dist < 60) ? 2 : 0; if ((!seen && !sh) || (!me && dist > 8 && OCC.hiddenBody(h.x, h.y, h.z, T.r + Math.abs(T.cz), M.hei + 0.4))) continue; /* behind houses, its shadow too */
           _e.set(h.pitch, h.yaw, h.roll); _q.setFromEuler(_e); _m.compose(_p.set(h.x, h.y, h.z), _q, _one); const D = h._d; D.set(_m.elements); const H = h.hit, S = h.susp;
-          D[19] = h.dirt; D[20] = h.damage; D[21] = +h.brake; D[22] = +h.head; D[23] = +h.reverse; D[24] = +h.indL; D[25] = +h.indR; D[26] = +h.siren; D[27] = h.door; D[28] = S[0]; D[29] = S[1]; D[30] = S[2]; D[31] = S[3];
+          D[19] = h.dirt; D[20] = h.damage; D[21] = +h.brake; D[22] = +h.head; D[23] = +h.reverse; D[24] = +h.indL; D[25] = +h.indR; D[26] = +h.siren; D[27] = h.dr[0] || h.dr[1] || h.dr[2] || h.dr[3] ? Math.round(h.dr[0] * 63) + 64 * Math.round(h.dr[1] * 63) + 4096 * Math.round(h.dr[2] * 63) + 262144 * Math.round(h.dr[3] * 63) : 0; D[28] = S[0]; D[29] = S[1]; D[30] = S[2]; D[31] = S[3];
           D[32] = h.steer; D[33] = h.wheel % 6.283185307; D[34] = h.crank ?? (h.wheel * (T.M.crank ? T.M.crank.ratio : 0)) % 6.283185307; D[36] = H[0]; D[37] = H[1]; D[38] = H[2]; D[39] = Math.max(H[3], h.damage > 0.5 ? h.damage * 0.5 : 0);
           if (seen) { for (let q = FULL - 1; q >= 0 && dist < best[q]; q--) { if (q < FULL - 1) best[q + 1] = best[q]; best[q] = dist; } const k0 = h._lod === 0 ? 1.12 : 1, k1 = h._lod < 2 ? 1.1 : 1, l = me && dist * zoom < 40 ? 0 : dist * zoom < near * k0 * (T.scale > 1.3 ? 1.3 : T.scale) && dist <= limit * (h._lod === 0 ? 1.1 : 1) + 0.01 ? 0 : d < mid * k1 ? 1 : 2; h._lod = l; if (d < far || me) { T.b[l].push(h); stats.drawn[l]++; } }
           if (seen && d < mid) { // contact shade: the same matrix, stretched to the footprint

@@ -19,6 +19,7 @@ async function planes(b, low, aniso) {
   const S = x.getImageData(0, 0, n, n).data, O = new Uint8Array(h * h * 4); for (let v = 0, o = 0; v < h; v++) for (let u = 0; u < h; u++, o += 4) for (let k = 0; k < 4; k++) O[o + k] = S[((v + (k >> 1) * h) * n + u + (k & 1) * h) * 4];
   const t = new THREE.DataTexture(O, h, h); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
 }
+const LEFT = { 10: 13, 14: 15 }; /* doors: 10 front right, 13 front left, 14 rear right, 15 rear left; the file has the right ones only */
 /** One geometry from the chunks with g === glass. Half chunks are mirrored, wheel chunks copied to every wheel that uses them. */
 function assemble(D, type, chunks, glass) {
   const A = D.A, jobs = []; let nv = 0, ni = 0;
@@ -37,7 +38,7 @@ function assemble(D, type, chunks, glass) {
       const a = c.v0 + i, b = v + i;
       P[b * 3] = s * (c.lo[0] + A.p[a * 3] * e[0]) + ox; P[b * 3 + 1] = c.lo[1] + A.p[a * 3 + 1] * e[1] + oy; P[b * 3 + 2] = c.lo[2] + A.p[a * 3 + 2] * e[2] + oz;
       N[b * 4] = s * A.n[a * 3]; N[b * 4 + 1] = A.n[a * 3 + 1]; N[b * 4 + 2] = A.n[a * 3 + 2]; const q3 = A.c[a * 2] * 3, mv = A.m[a * 2]; for (let k = 0; k < 3; k++) C[b * 4 + k] = D.pal[q3 + k]; C[b * 4 + 3] = A.c[a * 2 + 1];
-      M[b * 4] = mv & 15; M[b * 4 + 1] = part || A.m[a * 2 + 1]; M[b * 4 + 2] = mv >> 4; if (i < c.nt) { T[b * 2] = A.t[(c.t0 + i) * 2]; T[b * 2 + 1] = A.t[(c.t0 + i) * 2 + 1]; } else { T[b * 2] = D.none[0] * 65535; T[b * 2 + 1] = D.none[1] * 65535; }
+      M[b * 4] = mv & 15; M[b * 4 + 1] = part || (s < 0 && LEFT[A.m[a * 2 + 1]] || A.m[a * 2 + 1]); M[b * 4 + 2] = mv >> 4; if (i < c.nt) { T[b * 2] = A.t[(c.t0 + i) * 2]; T[b * 2 + 1] = A.t[(c.t0 + i) * 2 + 1]; } else { T[b * 2] = D.none[0] * 65535; T[b * 2 + 1] = D.none[1] * 65535; }
     }
     for (let i = 0; i < c.ni; i += 3) { const x = A.i[c.i0 + i], y = A.i[c.i0 + i + 1], z = A.i[c.i0 + i + 2]; I[q++] = v + x; I[q++] = v + (s < 0 ? z : y); I[q++] = v + (s < 0 ? y : z); }
     v += c.nv;

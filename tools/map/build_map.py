@@ -392,6 +392,43 @@ def tidy_main(R, arr, lv, ty):
         elif ty[b] == T('site') and rnd.random() < .7: ty[b] = T('res'); lv[b] = max(int(lv[b]), rnd.randint(4, 8)); k += 1
     log('shacks and shells at the main roads made into shops and flats', k)
 
+# Corrections after the last look at the street pictures. They come after the houses are placed, and the road pieces keep their place in the list, so that nothing else in the city changes and edge numbers stay.
+FIX = dict(shut=(284356796, 2880985749), street=(9000101, 3448205690, 337772685, 626.0, 7.0, 1.4), middle=(337767939, 3448194497, 9000102, 7.0, 1.4), extra=(9000103, 9000104, 9000105),
+           corner=[[(1880, 959), (1878.4, 953), (1875.5, 947), (1871.5, 941), (1866, 936.5), (1856, 931), (1880, 936), (1884, 950)]], round=[(33784192, 677364030, 1801, 917, 4.0)], filled=(650559290, 650559291, -336), planted=((566490697,), (1136215453, 1070305234), 566, 1120))
+PARKSIDE = {*PARK, *FIX['extra'], FIX['shut'][0]}
+def between(R, a, b, step=3.0, reach=25):
+    """The ground between the centre lines of two carriageways."""
+    W = {r['id']: r for r in R}; o = shapely.MultiLineString([W[i]['line'] for i in b]); out = []
+    for i in a:
+        l, last = W[i]['line'], None
+        for s in np.append(np.arange(0, l.length, step), l.length):
+            p = l.interpolate(s); q = shapely.ops.nearest_points(o, p)[0]; g = p.distance(q)
+            if 3 < g < reach and last and q.distance(last[1]) < step * 2.5: k = Polygon([last[0], p, q, last[1]]); out.append(k if k.is_valid else k.convex_hull)
+            last = (p, q) if 3 < g < reach else None
+    return unary_union(out).buffer(.05)
+def corrections(R, arr):
+    """The park at Road 33: the way through it lies in line with the middle road, not 26 m west of it; the middle road from Road 33 to Road 5 is 7 m wide with footpaths, its houses are cut back. Two rounded corners at Mirpur 14, Milk Vita Road without a median from the avenue to the first crossing, one planted median on Syed Mahbub Morshed Avenue."""
+    at = lambda i: next(k for k, r in enumerate(R) if r['id'] == i); R = list(R); arr = arr.copy()
+    def part(r, p, n, **kw): p = np.asarray(p, float); return dict(r, p=p, nodes=list(n), line=LineString(p), **kw)
+    i, v = FIX['shut']; k = at(i); r = R[k]; assert r['nodes'][-1] == v; R[k] = part(r, r['p'][:-1], r['nodes'][:-1]); j = next(i for i, q in enumerate(R) if q['id'] in PARK and v in q['nodes']); q = R[j]; s = q['nodes'].index(v); R[j:j + 1] = [part(q, q['p'][:s + 1], q['nodes'][:s + 1]), dict(part(q, q['p'][s:], q['nodes'][s:]), id=FIX['extra'][2])]  # Road 33 stays in two pieces there: the numbers of the edges behind it do not move
+    k = at(i); n, v, road, x, w, side = FIX['street']; q = R[at(road)]; P = np.asarray(q['p']); s = next(m for m in range(len(P) - 1) if (P[m, 0] - x) * (P[m + 1, 0] - x) <= 0); c = P[s] + (P[s + 1] - P[s]) * (x - P[s, 0]) / (P[s + 1, 0] - P[s, 0]); new = -n
+    m = R[at(FIX['middle'][0])]; a = np.asarray(m['p'])[m['nodes'].index(v)]; e = FIX['extra']
+    R.insert(k + 1, dict(part(r, [a, c], [v, new]), id=n, w=w, side=side, name='', bn=''))
+    j = at(road); R[j:j + 1] = [part(q, [*P[:s + 1], c], [*q['nodes'][:s + 1], new]), dict(part(q, P[s + 1:], q['nodes'][s + 1:]), id=e[1])]; R.append(dict(part(q, [c, P[s + 1]], [new, q['nodes'][s + 1]]), id=e[0]))
+    i, v, n, w, side = FIX['middle']; k = at(i); r = R[k]; s = r['nodes'].index(v); north = dict(part(r, r['p'][:s + 1], r['nodes'][:s + 1]), id=n, w=w, side=side); R[k:k + 1] = [north, part(r, r['p'][s:], r['nodes'][s:])]
+    room = north['line'].buffer(w / 2 + side + .08, cap_style=2); cut = []
+    for b in STRtree(arr).query(room, predicate='intersects'):
+        g = max(poly_list(arr[b].difference(room).buffer(-.35).buffer(.35, join_style=2), 1), key=lambda k: k.area); g = shapely.simplify(Polygon(g.exterior), .18); g = shapely.geometry.polygon.orient(g, 1.0); d = arr[b].centroid.distance(g.centroid)
+        if g.area > .5 * arr[b].area and d < 1.6: cut.append((round(d, 2), round(g.area / arr[b].area, 2))); arr[b] = g
+        else: log('house at the middle road NOT cut', [round(t, 1) for t in arr[b].centroid.coords[0]], round(d, 2), round(g.area / arr[b].area, 2))
+    W = {r['id']: r for r in R}; surf = lambda r: r['line'].buffer(r['w'] / 2, quad_segs=4); main = [Polygon(p) for p in FIX['corner']]; main = [q for g in main for q in poly_list(g.difference(unary_union([arr[b] for b in STRtree(arr).query(g.buffer(2), predicate='intersects')]).buffer(1.6)).buffer(-.4).buffer(.4), 2)]; lane, walk = [], [q.buffer(2) for q in main]
+    for a, b, x, z, t in FIX['round']: U = unary_union([surf(W[a]), surf(W[b])]); g = poly_list(U.buffer(t).buffer(-t).difference(U.buffer(.01)).intersection(Point(x, z).buffer(17)), .3); lane += [q.buffer(.05) for q in g]; walk += [q.buffer(2) for q in g]
+    a, b, x0 = FIX['filled']; main += poly_list(between(R, (a,), (b,), reach=12).intersection(box(x0, -1010, x0 + 200, -900)), 1); a, b, x0, x1 = FIX['planted']; mid = between(R, a, b).intersection(box(x0, -9999, x1, 9999)); cross = unary_union([surf(r).buffer(1.5) for r in R if r['id'] not in (*a, *b) and not r['fly'] and r['k'] not in ('path', 'footway', 'steps') and r['line'].intersects(mid)]); mid = poly_list(mid.difference(unary_union([surf(W[i]) for i in (*a, *b)] + [cross])).buffer(-.6).buffer(.6), 12)
+    for g in (*main, *lane, *mid):
+        for b in STRtree(arr).query(g, predicate='intersects'):
+            if arr[b].intersection(g).area > .3: log('house in the way of a correction', [round(t, 1) for t in arr[b].centroid.coords[0]], round(arr[b].intersection(g).area, 1), 'of', round(arr[b].area, 1))
+    log('corrections: houses cut back', cut, 'rounded corners', [round(q.area, 1) for q in lane], 'median', round(sum(q.area for q in mid)), 'm2'); return R, arr, main, lane, walk, mid
+
 def init(g): G.update(g)
 
 def simp(g, t): return g.simplify(t, preserve_topology=True)
@@ -449,6 +486,8 @@ def main():
         arr[b] = Polygon(max(k, key=lambda k: k.area).exterior); cut += 1
     log('roads cut', cut, 'set back from the footpath', trim, 'buildings, removed', int((~keep).sum())); arr = arr[keep]; tags = [t for t, k in zip(tags, keep) if k]
     arr = shapely.simplify(arr, .18, preserve_topology=True); arr = np.array([shapely.geometry.polygon.orient(g, 1.0) for g in arr], dtype=object); nf = len(arr); fb, fl, ft = infill(R, arr, [park]); arr = np.r_[arr, np.array(fb, dtype=object)]; tags += [{}] * len(fb); log('empty lots of E-Block filled with', len(fb)); mb, ml, mt = infill_main(R, arr, [park, *A['water'], *mid]) if '--norows' not in sys.argv else ([], [], []); fb += mb; fl += ml; ft += mt; arr = np.r_[arr, np.array(mb, dtype=object)]; tags += [{}] * len(mb); log('shops along the main roads', len(mb)); lv, ty, db, dm = classify(arr, tags, R); lv[nf:] = fl; ty[nf:] = [TYPES.index(t) for t in ft]; tidy_main(R, arr[:nf], lv, ty) if '--norows' not in sys.argv else None; log('levels', np.bincount(lv)[:16], 'types', dict(zip(TYPES, np.bincount(ty, minlength=len(TYPES)))))
+    R, arr, fm, fl_, fw, mid2 = corrections(R, arr); ground = [r for r in R if not r['fly']]; lane = [surf(r).difference(park) if r['id'] == FIX['shut'][0] else surf(r) for r in ground if r['k'] in ('unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'track')] + fl_; main_ = main_ + fm; mid = mid + mid2
+    walk = [surf(r, SIDEW[r['k']]) for r in ground if r['k'] in SIDEW] + [surf(r, r['side']).difference(park) if r['id'] in PARKSIDE else surf(r, r['side']) for r in ground if r.get('side', 0) > .7] + fw; walk = [g if g.disjoint(low) else g.difference(low) for g in walk]; big = np.array(main_ + walk, dtype=object)
     role, own, ln = wall_roles(arr, np.array(main_ + lane, dtype=object), big); log('wall roles', np.bincount(role))
     # ground
     fly = [r['line'] for r in R if r['fly']]; g = dict(low=[low, isle, *mid], main=main_, lane=lane, twin=twin, walk=walk, path=path, fly=fly, **A); init({k: (STRtree(v), v) for k, v in g.items()})

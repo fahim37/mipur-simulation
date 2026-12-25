@@ -87,8 +87,7 @@ def lamp_round(k, c, r, mat=HEAD, tex='lampround', depth=.05, bezel=CHROME, bcol
     if shell: k.lathe(fl([(r * 1.06, -f * depth * .6), (r * 1.02, -f * (depth + r * .5)), (r * .7, -f * (depth + r * 1.1)), (0, -f * (depth + r * 1.35))]), n, c, 'z', PAINT if shell == 'paint' else MATTE, shellcol, deg=60)
 def mirror_car(k, p, size=(.19, .125, .09), col='#ffffff', mat=PAINT, arm=None, door=False):
     if door and k.lod == 0:
-        with k.on(sym=False), k.at((0, 0, 0), R=np.diag([-1., 1, 1])): mirror_car(k, p, size, col, mat, arm)
-        with k.on(sym=False, part=10): mirror_car(k, p, size, col, mat, arm)
+        with k.on(part=10): mirror_car(k, p, size, col, mat, arm)
         return
     """Door mirror at p (right side), mirror glass facing back."""
     if k.lod == 2: return
@@ -100,13 +99,22 @@ def wiper(k, a, b, lift=.012, h=None):
     if k.lod: return
     with k.on(sym=False): k.tube([a, A(*b[0]) * .5 + A(*b[1]) * .5 + A(0, .012, -.012)], [.007, .004], 4, mat=MATTE, col=BLACK); k.tube([b[0], b[1]], .006, 4, mat=MATTE, col=BLACK)
 def skin(k, sh, g, us, vs, *a, door=None, jamb=0, **kw):
-    """sh.fill, but the part inside `door` (a region) hangs on the driver's door hinge on the right side (moving part 10)."""
-    if door is None or k.lod or g.is_empty: return sh.fill(k, g, us, vs, *a, **kw)
-    kw2 = {x: v for x, v in kw.items() if x != 'rim'}; rim = kw.get('rim'); rim = [] if rim is None else rim if isinstance(rim, list) else [rim]; r1 = [r for r in rim if not r[0].buffer(-1e-4).within(door)] + ([(door, jamb, PAINT, '#d0d0d0')] if jamb else []); r2 = [r for r in rim if r[0].intersects(door)]; m, t = (a + (PAINT, '#ffffff')[len(a):])[:2]
-    sh.fill(k, g.difference(door), us, vs, m, t, rim=r1 or None, **kw2); i = g.intersection(door)
-    if i.is_empty: return
-    sh.fill(k, i, us, vs, m, t, side=-1, rim=r2 or None, **kw2)
-    with k.on(part=10): sh.fill(k, i, us, vs, m, t, side=1, rim=(r2 + ([(door, .03, PAINT, '#d0d0d0')] if jamb else [])) or None, **kw2)
+    """sh.fill, but what lies inside one of the doors moves with it. door: [(region, moving part)], both sides; the loader gives the mirrored left copy its own part (10 -> 13, 14 -> 15). Part 15 written here is a door of the left side only."""
+    door = [d for d in door or [] if d[0] is not None]
+    if not door or k.lod or g.is_empty: return sh.fill(k, g, us, vs, *a, **kw)
+    kw2 = {x: v for x, v in kw.items() if x != 'rim'}; rim = kw.get('rim'); rim = [] if rim is None else rim if isinstance(rim, list) else [rim]; m, t = (a + (PAINT, '#ffffff')[len(a):])[:2]; both = [d for d, p in door if p != 15]; left = [d for d, p in door if p == 15]; al = lambda L: [(d, jamb, PAINT, '#d0d0d0') for d in L] if jamb else []; inn = lambda r, L: any(r[0].buffer(-1e-4).within(d) for d in L)
+    if left: sh.fill(k, g.difference(unary_union(both)), us, vs, m, t, side=1, rim=[r for r in rim if not inn(r, both)] + al(both) or None, **kw2); sh.fill(k, g.difference(unary_union(both + left)), us, vs, m, t, side=-1, rim=[r for r in rim if not inn(r, both + left)] + al(both + left) or None, **kw2)
+    else: sh.fill(k, g.difference(unary_union(both)), us, vs, m, t, rim=[r for r in rim if not inn(r, both)] + al(both) or None, **kw2)
+    for d, p in door:
+        i = g.intersection(d)
+        if not i.is_empty:
+            with k.on(part=p): sh.fill(k, i, us, vs, m, t, side=-1 if p == 15 else 0, rim=([r for r in rim if r[0].intersects(d)] + ([(d, .03, PAINT, '#d0d0d0')] if jamb else [])) or None, **kw2)
+def leaf(k, sh, i, z1, handles, yref, a=1.1):
+    """Hinge and handle of door i (0 front, 1 rear) for the game: h x z angle, l length back from the hinge, p handle. z1: (front, rear) edge at the sill."""
+    P = lambda z, y: sh.S(*sh.sz(z, y)[0][:, None])[0]; h = [x for x in handles if z1[0] < x[0] < z1[1] + .3] or [((z1[0] + z1[1]) / 2, yref)]; hz = z1[0] + .02; p = P(*h[-1 if i == 0 else 0]); r = lambda *v: [round(float(x), 3) for x in v]
+    k.doors = getattr(k, 'doors', []) + [dict(h=r(P(hz, yref)[0] - .03, hz, a), l=round(z1[1] - hz, 3), p=r(*p))]
+def in_door(door, sh, z, y):
+    pt = Point(*sh.sz(z, y)[0]); return next((p for d, p in door or [] if d is not None and d.contains(pt)), 0)
 def handle(k, sh, z, y, w=.20, mat=PAINT, col='#ffffff', side=0):
     if k.lod: return
     (u, v), = sh.sz(z, y); R, p = sh.frame(u, v)
@@ -129,9 +137,9 @@ def decal(k, sh, g, us, vs, name, off=.004, side=0, mat=PAINT, rear=False, front
         V, _ = cells(g, us, vs); Q = sh.S(V[:, 0], V[:, 1]); 
         if rear or front: x1 = Q[:, 0].max(); x0 = -x1
         else: q = Q[:, 2] * -sd; x0, x1 = q.min(), q.max()
-        d = door if door is not None and k.lod == 0 and sd > 0 else None; sh.fill(k, g if d is None else g.difference(d), us, vs, mat, '#ffffff', off=off, side=sd, uvf=f, var=var)
-        if d is not None:
-            with k.on(part=10): sh.fill(k, g.intersection(d), us, vs, mat, '#ffffff', off=off, side=sd, uvf=f, var=var)
+        dl = door if door and k.lod == 0 else []; sh.fill(k, g.difference(unary_union([d for d, p in dl])) if dl else g, us, vs, mat, '#ffffff', off=off, side=sd, uvf=f, var=var)
+        for d, p in dl:
+            with k.on(part=p if sd > 0 else {10: 13, 14: 15}[p]): sh.fill(k, g.intersection(d), us, vs, mat, '#ffffff', off=off, side=sd, uvf=f, var=var)
 def lightbar(k, y, z, w=1.05, x=0):
     with k.on(sym=False):
         k.box((x, y + .02, z), (w, .035, .24), .008, MATTE, '#1a1b1c')

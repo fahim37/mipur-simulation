@@ -240,7 +240,8 @@ def cng(k):
             for z in (-.30, .16, .62, 1.05): h.fill(k, h.sline([(z, 1.51 if z < .60 else .95), (z, 1.58)], .008), hu, hv, MATTE, '#0c2b1b', off=.005); r = h.S(np.full(9, h.sz(z, 1.55)[0, 0]), np.linspace(1, 2, 9), .004); G = crown(h, np.linspace(0, h.U, 60), .035); xs = np.linspace(r[-1, 0], 0, 6)[1:]; k.tube(np.concatenate([r, np.stack([xs, G(xs, np.full(5, r[-1, 2])) + .004, np.full(5, r[-1, 2])], 1)]), .011, 4, caps=False, mat=MATTE, col='#0c2b1b', flat=.45)
         # frame posts and cages
         kw = dict(mat=GLOSS, col=GR); k.tube([(.600, .33, -.06), (.620, .92, -.06), (.600, 1.50, -.09)], .016, q(7, 4, 3), **kw); k.bar((.640, .34, .425), (.625, 1.52, .425), .016, q(7, 4, 3), **kw)
-        cage(k, .645, -.03, .405, .37, 1.47, 5, col=GR); cage(k, .600, -.545, -.10, .42, .98, 4, col=GR, cross=1)
+        with k.on(part=14): cage(k, .645, -.03, .405, .37, 1.47, 5, col=GR); k.lod == 0 and k.box((.662, .93, .36), (.018, .10, .035), .004, MATTE, '#20302a') # passenger doors, hinged at the middle post
+        with k.on(part=10): cage(k, .600, -.545, -.10, .42, .98, 4, col=GR, cross=1); k.lod == 0 and k.box((.618, .90, -.135), (.018, .035, .08), .004, MATTE, '#20302a')
         k.quad((.56, .32, -.04), (.56, .32, .10), (.56, .33, .10), (.56, .33, -.04), GLOSS, GR) if False else None
         if k.lod < 2: k.tube(fillet([(.44, .33, -.86), (.60, .33, -.50), (.655, .335, -.05), (.655, .335, .70)], .1, q(3, 1)), .017, q(6, 3), mat=GLOSS, col=GR)
         if k.lod == 0: mirror_car(k, (.70, 1.24, -.86), (.13, .10, .045), '#151515', MATTE, (.50, 1.12, -.80)); k.bent([(0, .36, 1.47), (.30, .36, 1.47), (.56, .36, 1.44), (.60, .36, 1.28)], .08, .017, 7, 2, mat=GLOSS, col=GR); k.bent([(0, .47, 1.47), (.24, .47, 1.47), (.26, .36, 1.47)], .05, .013, 6, 2, mat=GLOSS, col=GR); k.bent([(0, .34, -1.21), (.26, .34, -1.19), (.42, .34, -1.05), (.46, .34, -.90)], .1, .016, 7, 2, mat=GLOSS, col=GR)
@@ -255,6 +256,7 @@ def cng(k):
             for i in range(q(11, 4)): x = -.55 + i * 1.10 / (q(11, 4) - 1); k.bar((x, 1.06, .01), (x, 1.60, .01), .006, q(4, 3), caps=False, mat=GLOSS, col=GR)
         plate(k, 0, .87, 1.408, green=True, w=.34, h=.09); 
         if k.lod < 2: k.quad((-.42, 1.40, 1.366), (.42, 1.40, 1.366), (.42, 1.585, 1.338), (-.42, 1.585, 1.338), PAINT, '#ffffff', 'cngtext') if False else None; k.quad((-.33, .58, 1.412), (.33, .58, 1.412), (.33, .80, 1.408), (-.33, .80, 1.408), PAINT, '#ffffff', 'cngtext')
+    k.doors = [dict(h=[.60, -.545, 1.25], l=.445, p=[.62, .90, -.14]), dict(h=[.645, -.03, 1.25], l=.435, p=[.665, .93, .36])]
     return dict(len=2.70, wid=1.32, hei=1.80, wheelbase=2.0, track=1.12, wheelR=R, mass=420, **{'class': 'cng'}, seats=[person_meta(0, .69, -.27, pose='drive'), person_meta(-.36, .72, .72), person_meta(.0, .72, .72), person_meta(.36, .72, .72)], doors=[dict(x=.75, z=-.32), dict(x=-.75, z=.18), dict(x=.75, z=.18)], head=[[0, .705, -1.2]], tail=[[.51, .70, 1.42], [-.51, .70, 1.42]], exhaust=[-.35, .27, 1.40], cam=dict(dist=4.6, h=1.75), horn='cng',
                 steer=dict(p=[0, hy, hz], a=[float(v) for v in ax]), grips=[[.26, hy + .03, hz + .10], [-.26, hy + .03, hz + .10]], vars=[PLV], paints=[0x0f7a42, 0x0f7a42, 0x116b3c, 0x0e8046, 0x146f41])
 

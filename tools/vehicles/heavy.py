@@ -149,33 +149,36 @@ def onebox(k, S):
     ar = unary_union([b.side(arch(z, R + .005, Ra, q(24, 9, 4), .2), .2) for z in arcs]) if arcs else Polygon(); soft = lambda a, d: b.grow(b.grow(a, -d), d) if lod == 0 else a; ws = b.front(rd(*S['ws']), st); rw = b.rear(rd(*S['rw']), st) if 'rw' in S else Polygon(); sw = [b.side(rd(*w), st) for w in (S['wins'] if lod < 2 else S.get('wins2', S['wins']))]; swu = unary_union(sw); lamp = soft(b.mix(S['lamp']), .012); tail = soft(b.mix(S['tail']), .010) if 'tail' in S else Polygon()
     gr = b.front(rd(*S['grille'][:2]), st) if 'grille' in S else Polygon(); low = b.front(rd(*S['low']), st) if 'low' in S and lod < 2 else Polygon(); plr = b.rear(rd(*S['plr']), st) if 'plr' in S and lod == 0 else Polygon(); full = b.band(); regs = [ws, rw, swu, lamp, tail, gr, low, plr]; gaps = unary_union([b.sline(p, w) for p, w in S.get('lines', [])] + [b.rline(p, w) for p, w in S.get('rlines', [])] + [b.fline(p, w) for p, w in S.get('flines', [])]).difference(unary_union(regs + [ar])) if lod == 0 else Polygon()
     body = full.difference(unary_union(regs + [ar, gaps])) if lod < 2 else full; two = S.get('two'); dg = None
-    if lod == 0 and 'door' in S: dg = b.side(S['door'], .05); hz = S['door'][0][0] + .02; k.hinge = [round(float(b.S(*b.sz(hz, S.get('yref', .8))[0][:, None])[0][0]) - .03, 3), round(hz, 3), 1.1, 0]
+    if lod == 0 and 'door' in S: # front doors on both sides, and a sliding one on the left for the vans
+        dg = [(b.side(S['door'], .05), 10)]; leaf(k, b, 0, (min(z for z, y in S['door'][:3]), max(z for z, y in S['door'])), S.get('handles', []), S.get('yref', .8))
+        if 'slide' in S: z0, z1, y0, y1 = S['slide']; dg.append((b.side([(z0, y0), (z1, y0), (z1, y1), (z0, y1)], .05), 15)); k.doors.append(dict(s=[.10, round(z1 - z0, 3)], z=round((z0 + z1) / 2, 3), p=[round(-float(b.W(.95)), 3), .95, round(z0 + .15, 3)]))
     with k.mirror():
         rim = [(ar, .055, PAINT, '#ffffff')] if lod == 0 and arcs else None
         if two and lod < 2: lowp = b.side([(-9, two[0]), (9, two[0]), (9, -1), (-9, -1)], 99).union(b.band(-.1, hy(two[0]))); b.fill(k, body.difference(lowp), us, vs, rim=rim); b.fill(k, body.intersection(lowp), us, vs, two[2], two[1], off=.003, rim=rim)
         else: skin(k, b, body, us, vs, door=dg, jamb=.045, rim=rim)
         for y0, y1, cl, m in S.get('bands', []): skin(k, b, (body if lod < 2 else full).intersection(b.band(hy(y0), hy(y1))), us, vs, m, cl, door=dg, off=q(.003, .003, .02))
-        if lod == 0: b.fill(k, gaps, us, vs, MATTE, '#050505', off=-.007, ao=.5)
+        if lod == 0: skin(k, b, gaps, us, vs, MATTE, '#050505', door=dg, off=-.007, ao=.5)
         ov = q(-.004, -.004, .025); b.fill(k, lamp, us, vs, HEAD, off=ov, uvf=boxuv(k, S.get('lamptex', 'lampcar'), lamp)); b.fill(k, tail, us, vs, TAIL, off=q(.004, .004, .025), uvf=boxuv(k, 'tailbus', tail)); b.fill(k, gr, us, vs, TEX, off=q(-.012, -.004, .02), uvf=boxuv(k, S['grille'][2], gr)) if 'grille' in S else None; b.fill(k, low, us, vs, MATTE, '#060606', off=q(-.04, -.01)); b.fill(k, plr, us, vs, PAINT, '#e0e0e0', off=-.018)
         if lod == 0:
             for reg, w, dep, cl, m in ((gr, .010, .022, S.get('grcol', '#ffffff'), CHROME), (low, .006, .05, '#141414', MATTE), (plr, .004, .025, '#ffffff', PAINT), (lamp, .008, .014, '#111111', MATTE), (tail, .006, .012, '#111111', MATTE)):
                 if not reg.is_empty: b.fill(k, b.grow(reg, w).difference(reg), us, vs, m, cl, off=.004, rim=(reg, dep, m, cl))
-        for i, w in enumerate(sw): skin(k, b, w, us, vs, GLASS if i not in S.get('blind', ()) else TEX, '#ffffff' if i not in S.get('blind', ()) else '#cfd8da', door=dg if i == 0 else None, off=q(-.006, -.004, .025))
+        for i, w in enumerate(sw): skin(k, b, w, us, vs, GLASS if i not in S.get('blind', ()) else TEX, '#ffffff' if i not in S.get('blind', ()) else '#cfd8da', door=dg, off=q(-.006, -.004, .025))
         for w in (ws, rw): b.fill(k, w, us, vs, GLASS, off=q(-.006, -.004, .025))
         if lod == 0: skin(k, b, unary_union([b.grow(w, .014).difference(w) for w in [ws, rw] + sw if not w.is_empty]).difference(swu), us, vs, MATTE, '#0b0b0c', door=dg, off=.003, rim=[(w, .010, MATTE, '#0b0b0c') for w in [ws, rw] + sw if not w.is_empty])
         if lod == 0 or (lod == 1 and not k.cabin): 
-            ln = b.band(hy(S['ylines'][0]), 1.5).difference(unary_union([ws, rw, swu])); a_ = (us[::2], [0, hy(S['belt']), 1, 1.5], INNER, S.get('incol', '#8b867b')); b.fill(k, ln if dg is None else ln.difference(dg), *a_, off=-.045, flip=True)
-            if dg is not None:
-                b.fill(k, ln.intersection(dg), *a_, off=-.045, flip=True, side=-1)
-                with k.on(part=10): b.fill(k, ln.intersection(dg), *a_, off=-.03, flip=True, side=1)
+            ln = b.band(hy(S['ylines'][0]), 1.5).difference(unary_union([ws, rw, swu])); a_ = (us[::2], [0, hy(S['belt']), 1, 1.5], INNER, S.get('incol', '#8b867b')); ds = [d for d, p in dg or []]; b.fill(k, ln.difference(unary_union(ds[:1])), *a_, off=-.045, flip=True, side=1 if len(ds) > 1 else 0); len(ds) > 1 and b.fill(k, ln.difference(unary_union(ds)), *a_, off=-.045, flip=True, side=-1)
+            for d, p in dg or []:
+                with k.on(part=p): b.fill(k, ln.intersection(d), *a_, off=-.03, flip=True, side=-1 if p == 15 else 0)
         for z in arcs: well(k, b, z, R + .005, Ra, S.get('inner', .50))
         if lod == 0:
             for z, y in S.get('handles', []):
                 hd = dict(mat=S.get('hmat', MATTE), col=S.get('hcol', '#17181a'))
-                if dg is not None and dg.contains(Point(*b.sz(z, y)[0])):
-                    with k.on(part=10): handle(k, b, z, y, side=1, **hd)
-                    with k.at((0, 0, 0), R=np.diag([-1., 1, 1])): handle(k, b, z, y, side=1, **hd)
-                else: handle(k, b, z, y, **hd)
+                p = in_door(dg, b, z, y)
+                if p == 15: # only the left one slides
+                    handle(k, b, z, y, side=1, **hd)
+                    with k.at((0, 0, 0), R=np.diag([-1., 1, 1])), k.on(part=15): handle(k, b, z, y, side=1, **hd)
+                else:
+                    with k.on(part=p): handle(k, b, z, y, **hd)
         if 'mirror' in S: mirror_car(k, *S['mirror'], door=dg is not None)
         z0, z1 = float(b.zf(9.)), float(b.zr(9.)); H = crown(b, np.linspace(0, b.U, 120), S.get('roof', .05)); xs = q(lines((0, .9, 5)), [0, .5, .9], [0, .9]); zs = q(lines((z0 - .4, z1 + .3, S.get('nroof', 8))), lines((z0 - .4, z1 + .3, 3)), [-9, 9]); lid(k, b.ring(np.linspace(0, b.U, q(60, 24, 8))), H, xs, zs)
         if lod == 0: lid(k, b.ring(np.linspace(0, b.U, 26)), H, [0, .5, .9], [z0 - .4, (z0 + z1) / 2, z1 + .3], INNER, '#a29d90', flip=True, off=-.04)
@@ -195,7 +198,7 @@ def van_spec():
         b=dict(rf=.32, rr=.16, bowf=.15, bowr=.05, roll=.10, depth=.8), disp=bump_lines((.90, .0, .010), (.62, .12, .008), [(zF, R), (zR, R)], .385, .014, (-1.6, -1.2, 2.2, 2.4)), ylines=[.42, .66, .88, 1.04, 1.36, 1.70], nside=11, ws=([(-.001, 1.075), (.735, 1.09), (.635, 1.74), (-.001, 1.765)], [0, .07, .07, 0]), rw=([(-.001, 1.12), (.64, 1.12), (.59, 1.68), (-.001, 1.70)], [0, .07, .07, 0]), wins=[([(-1.42, 1.085), (-1.05, 1.42), (-.80, 1.66), (-.52, 1.695), (-.52, 1.085)], [.03, .1, .08, .04, .04]), (w1, .05), (w2, .05), (w3, .06)], wins2=[([(-1.40, 1.09), (-.80, 1.66), (2.18, 1.66), (2.26, 1.09)], 0)],
         lamp=[('f', .43, .665), ('f', .44, .845), ('s', -1.83, .905), ('s', -1.79, .73)], tail=[('r', .665, .72), ('r', .665, 1.04), ('s', 2.385, 1.04), ('s', 2.385, .72)], grille=([(-.001, .70), (.38, .70), (.38, .82), (-.001, .83)], [0, .02, .02, 0], 'grille'), low=([(-.001, .34), (.52, .34), (.56, .46), (-.001, .47)], [0, .03, .03, 0]), plr=([(-.001, .74), (.27, .74), (.27, .90), (-.001, .90)], [0, .02, .02, 0]),
         lines=[([(-1.46, .92), (-1.40, 1.06)], .004), ([(-.88, .50), (-.92, .30), (-.50, .29), (-.48, 1.07), (-.48, 1.73)], .004), ([(.59, .28), (.59, 1.74)], .004), ([(-.48, .98), (1.75, .98)], .004), ([(-.48, .29), (.59, .29)], .004), ([(-1.70, .56), (-2.0, .57)], .003)], rlines=[([(.655, .54), (.655, 1.70)], .004), ([(.655, .545), (0, .545)], .004)],
-        handles=[(-.62, .95), (-.33, .95)], door=[(-1.43, .56), (-1.46, .92), (-1.44, 1.05), (-1.14, 1.42), (-.86, 1.78), (-.48, 1.78), (-.48, .29), (-.50, .29), (-.92, .30), (-.90, .50), (-1.0, .62), (-1.2, .73), (-1.35, .72)], mirror=((1.00, 1.22, -1.38), (.17, .26, .09), '#17181a', MATTE, (.80, 1.08, -1.46)), dash=(0, 1.05, -1.18, .74), floor=(.46, -1.5, 2.3, .74), wipers=[((.52, 1.045, -1.90), ((.64, 1.10, -1.76), (.05, 1.09, -1.925))), ((-.08, 1.05, -1.955), ((.0, 1.09, -1.93), (-.58, 1.10, -1.80)))], plates=[((0, .82, 2.462), dict(w=.42, h=.12)), ((0, .56, -2.172), dict(back=False, w=.42, h=.12))], roof=.045)
+        handles=[(-.62, .95), (-.33, .95)], slide=(-.48, .59, .29, 1.74), door=[(-1.43, .56), (-1.46, .92), (-1.44, 1.05), (-1.14, 1.42), (-.86, 1.78), (-.48, 1.78), (-.48, .29), (-.50, .29), (-.92, .30), (-.90, .50), (-1.0, .62), (-1.2, .73), (-1.35, .72)], mirror=((1.00, 1.22, -1.38), (.17, .26, .09), '#17181a', MATTE, (.80, 1.08, -1.46)), dash=(0, 1.05, -1.18, .74), floor=(.46, -1.5, 2.3, .74), wipers=[((.52, 1.045, -1.90), ((.64, 1.10, -1.76), (.05, 1.09, -1.925))), ((-.08, 1.05, -1.955), ((.0, 1.09, -1.93), (-.58, 1.10, -1.80)))], plates=[((0, .82, 2.462), dict(w=.42, h=.12)), ((0, .56, -2.172), dict(back=False, w=.42, h=.12))], roof=.045)
 
 
 def van_common(k, S):

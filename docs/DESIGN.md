@@ -83,9 +83,11 @@ mesh.userData.depth = d;                                           // the shadow
 const fleet = await createFleet({ scene, Q });
 const h = fleet.add('sedan', { paint: 0x8a1f1f, seed: 7 });     // plain object, write its fields every step
 // h.x h.y h.z h.yaw h.pitch h.roll h.steer(rad) h.wheel(spin, rad) h.susp[4] h.brake h.reverse h.head h.indL h.indR h.siren h.damage 0..1 h.rider(bool)
+// h.dr[4]: doors 0 shut .. 1 open (front right, front left, rear right, rear left). Only the full model has them. Move them with g.jack.swing(b, i, to, speed, wait)
 fleet.remove(h); fleet.update(camera, dt, sunOnly);
 fleet.meta.sedan // { len, wid, hei, wheelbase, track, wheelR, mass, class, seats:[{x,y,z,yaw,pose}], doors:[{x,z}], head:[[x,y,z]], tail:[[..]], exhaust, cam:{dist,h}, horn }
 ```
+meta.leaves = [front, rear]: { h: [x, z, angle] hinge, l: length, p: handle } or { s: [x, z] } for a sliding door on the left; the left doors are the mirrored right ones (parts 10, 14 in tools/vehicles, 13, 15 made while loading).
 Origin: centre of the wheelbase on the ground. All vehicles of one type and LOD draw in one instanced call.
 
 ### People (`src/actors/people.js`)

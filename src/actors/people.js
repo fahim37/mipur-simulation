@@ -86,7 +86,7 @@ export class Hero {
   /** Look at a world point, or null. */
   lookAt(p) { this.looking = !!p; if (p) this.lookP.copy(p); }
   /** Hands on the controls of the thing the hero sits on. All in the space of the group (seat clip origin = seat surface).
-   *  { type: 'wheel', x, y, z, r, tilt(deg), turn(rad, left +) }  { type: 'bar', L: [x, y, z], R: [x, y, z] }  null lets go. pedal: crank angle in rad for the 'pedal' clip, pegs/feet stay as baked. */
+   *  { type: 'wheel', x, y, z, r, tilt(deg), turn(rad, left +) }  { type: 'bar', L: [x, y, z], R: [x, y, z] }  { type: 'at', L: [x, y, z, weight] or null, R } a wrist at a point, the rest from the clip; any other grip may have at: [x, y, z, weight, 0 right | 1 left] for one hand that is elsewhere.  null lets go. pedal: crank angle in rad for the 'pedal' clip, pegs/feet stay as baked. */
   hold(g) { this.grip = g; }
   get playing() { return this.act ? this.act.c.name : this.v > .1 ? 'locomotion' : 'idle'; }
   loco(o, dt) {
@@ -119,7 +119,7 @@ export class Hero {
     this.yawL += (yw - this.yawL) * k; this.pitL += (pt - this.pitL) * k; const w = this.lookW; if (w < .01) return; P[13] += (this.yawL - P[13]) * w; P[12] += (-this.pitL - P[6] - P[9] - P[3] - P[12]) * w * .9; P[14] *= 1 - w * .6; R.trunk(P); R.fk(3, 5);
   }
   hands(P) {
-    const a = this.grip, R = this.rig; if (!a) return; for (let s = 0; s < 2; s++) { const g = s ? -1 : 1; let x, y, z, tx, ty, tz, nx, ny, nz; // t: along the bar towards the thumb, n: the way the palm faces
+    const a = this.grip, R = this.rig; if (!a) return; for (let s = 0; s < 2; s++) { const g = s ? -1 : 1, far = a.type === 'at' ? (s ? a.L : a.R) : a.at && a.at[4] === s ? a.at : null; if (far) { if (far[3] > .01) R.armTo(s, far[0], far[1], far[2], g * .6, -1, .35, null, far[3]); continue; } if (a.type === 'at') continue; let x, y, z, tx, ty, tz, nx, ny, nz; // t: along the bar towards the thumb, n: the way the palm faces
       if (a.type === 'gun') { const p = s ? a.L : a.R, c = Math.cos(a.a), n = Math.sin(a.a); x = p[0]; y = p[1]; z = p[2]; if (s && a.long) { tx = 0; ty = n; tz = -c; nx = .35; ny = c * .94; nz = n * .94; } else { tx = 0; ty = c; tz = n; nx = -g; ny = 0; nz = 0; } /* the grip stands in the fist, the palm lies against its side; under a long barrel the left hand is open upwards */ }
       else if (a.type === 'wheel') { const q = g * 1.05 - (a.turn || 0), t = (a.tilt || 25) * D, c = Math.cos(q), n = Math.sin(q); x = a.x + n * a.r; y = a.y + c * a.r * Math.cos(t); z = a.z - c * a.r * Math.sin(t); tx = -g * c; ty = g * n * Math.cos(t); tz = -g * n * Math.sin(t); nx = -n * .75; ny = -c * .75 * Math.cos(t) - .3 * Math.sin(t); nz = c * .75 * Math.sin(t) - .3; }
       else { const p = s ? a.L : a.R, o = s ? a.R : a.L; x = p[0]; y = p[1]; z = p[2]; tx = o[0] - x; ty = 0; tz = (o[2] - z) * .4; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; nx = 0; ny = -.72; nz = -.69; }

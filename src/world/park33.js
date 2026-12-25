@@ -35,7 +35,7 @@ export function redGate(u, w, hi) { for (const s of [-1, 1]) { const z = s * (w 
 /** What stands in the park: [x, metres from its middle line (+ to Road 33), turn, thing, half its length and width for the free ground]. */
 const THINGS = [
   [519, 1.6, 0, 'hut'], [534, 4.6, 0, 'planks'], [567, -4.4, Math.PI, 'cart'], [576, -4.6, Math.PI, 'cart'], [588.5, 1.0, 0.3, 'seesaw'], [594.5, -1.6, 1.4, 'slide'], [601, 1.6, 0.1, 'swing'], [591, -4.0, 0, 'line'], [603.5, -2.6, 1.2, 'seesaw'],
-  [613, 3.1, 1.4, 'rick'], [615, 3.2, 1.5, 'rick'], [617.2, 3.0, 1.6, 'rick'], [622, 1.5, 0, 'swingred'], [641, -1.6, -1.6, 'slide'], [646, -3.6, 0, 'bamboo'], [655, -2.4, 0, 'swing'], [668, 1.8, 1.7, 'slide'], [676, -3.4, 0.1, 'bamboo'], [686.5, 4.3, 0, 'bricks'],
+  [613, 3.1, 1.4, 'rick'], [615, 3.2, 1.5, 'rick'], [617.2, 3.0, 1.6, 'rick'], [619.4, -1.4, 0, 'swingred'], [641, -1.6, -1.6, 'slide'], [646, -3.6, 0, 'bamboo'], [655, -2.4, 0, 'swing'], [668, 1.8, 1.7, 'slide'], [676, -3.4, 0.1, 'bamboo'], [686.5, 4.3, 0, 'bricks'],
   [711.5, -2.2, 0, 'pump'], [716.5, 3.4, 0.08, 'bamboo'], [720.5, 3.0, -0.06, 'bamboo'], [726, -1.2, 0, 'swingred'], [733, -3.2, 1.5, 'slide'], [737.5, 5.0, 0, 'sacks'], [741, 5.0, 0, 'sacks'], [747, -3.4, 0.2, 'swing'], [760, 1.2, 0, 'seesaw'],
 ];
 /** Everything inside the fence. E as in street_ground.js: { C, u, ox, oz, hi, D, inside, stand, ground(x, z) = is it park ground there }. */
