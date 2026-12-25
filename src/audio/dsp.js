@@ -104,5 +104,12 @@ export function finish(chans, sr, level, { loop = false, fadeIn = .0008, ceil = 
   let g = db(level - (loop ? lufsLoop(chans, sr) : punchy(chans, sr))); const pk = peak(chans) * g; gain(chans, g); if (pk > ceil) { const over = Math.min(pk, ceil * 1.6), k = over / pk; gain(chans, k); for (const x of chans) for (let i = 0; i < x.length; i++) x[i] = soft(x[i] / ceil * .98) * ceil; } return chans;
 }
 export function lufsLoop(chans, sr) { const c = chans.map((x) => { const y = new Float32Array(x.length * 2); y.set(x); y.set(x, x.length); return kWeight(y, sr).subarray(x.length); }); let e = 0; for (const x of c) for (let i = 0; i < x.length; i++) e += x[i] * x[i]; return -.691 + 10 * Math.log10(Math.max(1e-12, e / c[0].length)); }
+/** For the small speaker of a phone, which gives nothing below 300 Hz: the low part of the sound is bent until it has overtones, and as much of them is added
+ *  that not more than `loss` dB of the loudness is lost there. The ear hears the low note again from its overtones. The loudness as a whole stays. */
+export function phoneBody(x, sr, loss, loop) {
+  const run = (y, fn) => { if (loop) return circular(y, fn); const z = Float32Array.from(y); fn(z); return z; }, two = (z, t, f) => { flt(z, sr, t, f, .54); flt(z, sr, t, f, 1.3); }, loud = (y) => loop ? lufsLoop([y], sr) : punchy([y], sr), hp = (y) => run(y, (z) => two(z, 'hp', 300)), pw = (d) => 10 ** (d / 10);
+  const L0 = loud(x), have = loud(hp(x)), want = L0 - loss; if (have >= want) return x; const lo = run(x, (z) => two(z, 'lp', 260)); let m = 0; if (loop) { for (const v of lo) m += v * v; m = 2 * Math.sqrt(m / lo.length); } else m = peak([lo]); if (!m) return x;
+  const h = run(lo.map((v) => Math.tanh(v / m * 2.6 + .5) - .4621), (z) => { two(z, 'hp', 330); two(z, 'lp', 1500); }), g = Math.sqrt((pw(want) - pw(have)) / pw(loud(hp(h)))), y = x.map((v, i) => v + h[i] * g); gain([y], db(L0 - loud(y))); const p = peak([y]); if (p > .89) gain([y], .89 / p); return y;
+}
 /** Runs fn on a doubled copy and keeps the second half, so a periodic input gives a seamless loop. */
 export function circular(x, fn) { const n = x.length, y = new Float32Array(n * 2); y.set(x); y.set(x, n); fn(y); return y.slice(n); }

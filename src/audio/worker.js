@@ -1,5 +1,5 @@
 // Audio worker: renders every sound once, then streams the radio. Bundled as text by "./worker.js?worker".
-import { SFX, BEDS, LOOPS, one, impulse } from './sfx.js';
+import { SFX, BEDS, LOOPS, SPEAKER, one, impulse } from './sfx.js'; import { phoneBody } from './dsp.js';
 import { ENGINES, ANCHORS, engineLoop } from './engines.js';
 import { Radio, tension } from './music.js';
 
@@ -20,6 +20,7 @@ function run(j) {
   else if (SFX[key]) { if (DULL.has(key)) rate = sr / 2; ch = [one(key, rate, v)]; }
   else if (BEDS[key]) { const sr0 = low ? 20000 : 32000, r = BEDS[key].make(sr0); r.pop(); ch = r; if (low) { const [a, b] = r; for (let i = 0; i < a.length; i++) a[i] = (a[i] + b[i]) * .707; ch = [a]; } /* phones: one channel, half the memory */ rate = Math.min(sr0, { traffic: 24000, crowd: 24000, bazaar: 24000, wind: 24000 }[key] || 32000); }
   else { const r = LOOPS[key].make(sr); meta = r.pop(); ch = r; rate = Math.min(sr, { tyre: 24000, run: 24000, stall: 24000, metro: 32000, metromotor: 32000, metrobrake: 32000 }[key] || sr); }
+  if (low && SPEAKER[key]) ch = ch.map((x) => phoneBody(x, rate, SPEAKER[key], key.startsWith('eng_')));
   send({ t: 'buf', key, v, sr: rate, ch, meta }, ch);
 }
 let on = false, T0 = 0; const loop = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) run(jobs.shift()); if (jobs.length) setTimeout(loop, low ? 8 : 0); else { on = false; send({ t: 'done', ms: performance.now() - T0 }); } };
