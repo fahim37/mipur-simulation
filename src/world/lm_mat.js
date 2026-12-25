@@ -1,5 +1,5 @@
 // Everything inside the metro stations and trains is drawn with one material: granite, panels, lights, escalator steps, and a sheet of signs painted at start.
-import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { T } from '../render/textures.js'; import { mat } from './geo.js'; import { loadFonts } from '../ui/fonts.js';
+import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { T } from '../render/textures.js'; import { mat } from './geo.js'; import { loadFonts, lastPaint } from '../ui/fonts.js';
 export const N = { granite: 0, plank: 1, enamel: 2, paint: 3, light: 4, tactile: 5, sheet: 6, steel: 7, esc: 8, sky: 9, rib: 10, stone: 11, rubber: 12 };
 /** Kind, colour, roughness 0..1, how much the room lights reach it 0..1, metal. */
 export const sm = (kind, c, rough = 0.5, room = 0.7, metal = 0, ao = 1) => mat(kind, c, { rough: rough * 2, metal, dirt: room, ao });
@@ -50,7 +50,7 @@ pic('lift', '#12466b', c => { box(c, 34, 44, 58, 64, 4, INK); c.fillStyle = '#12
 export const R = (n) => { const r = cells[n] || cells.white, e = 1.5; return [(r[0] + e) / W, 1 - (r[1] + r[3] - e) / H, (r[0] + r[2] - e) / W, 1 - (r[1] + e) / H]; }; export const aspect = (n) => cells[n][2] / cells[n][3];
 let made; export function metroMats(Q) {
   if (made) return made; const k = Q.low ? 0.5 : 1, cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const c = cv.getContext('2d'); c.fillStyle = GREEN; c.fillRect(0, 0, cv.width, cv.height); const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Q.aniso || 4; tex.colorSpace = THREE.SRGBColorSpace;
-  loadFonts().then(() => { c.setTransform(k, 0, 0, k, 0, 0); for (const [n, w, h, draw] of list) { const r = cells[n]; c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, w, h); c.clip(); draw(c); c.restore(); } tex.needsUpdate = true; });
+  loadFonts().then(() => { c.setTransform(k, 0, 0, k, 0, 0); for (const [n, w, h, draw] of list) { const r = cells[n]; c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, w, h); c.clip(); draw(c); c.restore(); } lastPaint(tex, cv); });
   // small screens: two departure boards and the one inside the train. line() is called only when a text changes
   const bc = document.createElement('canvas'); bc.width = 512; bc.height = 256; const b = bc.getContext('2d'), bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.generateMipmaps = false; bt.minFilter = THREE.LinearFilter; b.fillStyle = '#060a08'; b.fillRect(0, 0, 512, 256); const board = { tex: bt, line(i, a, e, r, r2) { const y = [0, 96, 192][i], h = [96, 96, 64][i]; b.fillStyle = '#060a08'; b.fillRect(0, y, 512, h); txt(b, a, 14, y + h * 0.34, h * 0.42, '#ffb52e', 700, 'left', 330); txt(b, e, 14, y + h * 0.78, h * 0.29, '#c9d8c4', 500, 'left', 330); txt(b, r, 498, y + h * 0.34, h * 0.44, '#7dff9a', 700, 'right', 160); txt(b, r2, 498, y + h * 0.78, h * 0.29, '#c9d8c4', 500, 'right', 160); bt.needsUpdate = true; } };
   const def = { uniforms: { uAtl: { value: tex }, uGrunge: T.uGrunge }, vertPars: VP, vert: VX, fragPars: FP, surf: SF };

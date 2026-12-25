@@ -105,6 +105,10 @@ const shout = (s, v, f, k) => { const o = { scale: k, breath: .13, rough: .02, o
   else if (v === 3) s.voice(0, .24, path([[0, f * 1.15], [.24, f * .75]]), path([[0, V.A], [.24, V.u]]), (t) => ahr(t, .012, .06, .16), { ...o, breath: .22 });                                              // grunt when hit
   else { h(0, .05); s.voice(.03, .5, path([[0, f], [.2, f * 1.1], [.5, f * 1.65]]), path([[0, V.E], [.5, V.E]]), (t) => ahr(t, .03, .28, .18), o); }                                                             // puzzled, going up
   s.filt('hp', f * 1.45, .7); s.filt('pk', 1700, .6, 7); s.filt('hs', 6000, .7, -4); };
+/** The hero: short, close, half breath. oof: a blow in the stomach, ah, ugh; huh: the air that goes with his own punch. */
+const OOF = [[.26, [V.o, V.u], 1.25, .72, .2], [.34, [V.A, V.a, V.A], 1.4, .95, .17], [.19, [V.E, V.A], 1.1, .8, .24], [.24, [V.u, V.o, V.u], 1.15, .7, .26], [.42, [V.a, V.A, V.E], 1.5, .8, .2], [.17, [V.A, V.u], 1.2, .78, .22]];
+def('oof', .55, -21, 6, 6, (s, v) => { const [d, F, a, b, br] = OOF[v % 6], f = 142 + s.rr(-6, 6); s.noise(0, .05, 'bp', 1100, 700, .8, .16, .03); s.voice(.012, d, path([[0, f * a], [d * .3, f * a * 1.06], [d, f * b]]), path(F.map((x, i) => [d * i / (F.length - 1), x])), (t) => ahr(t, .01, d * .3, d * .6), { scale: .97, breath: br, rough: .045, oq: .48, bw: 1.2 }); s.noise(d * .55, .16, 'bp', 1300, 800, .7, .07, .08); s.filt('hp', 120, .7); s.filt('hs', 5500, .7, -4); });
+def('huh', .3, -25, 6, 4, (s, v) => { const d = [.12, .15, .1, .17][v], f = 150 + v * 5; s.noise(0, d + .05, 'bp', 1500, 900, .7, .5, d * .6); s.voice(.006, d, path([[0, f * 1.2], [d, f * .85]]), path([[0, V.E], [d, v % 2 ? V.A : V.u]]), (t) => ahr(t, .008, d * .25, d * .6), { scale: .97, breath: .4, rough: .05, oq: .55, bw: 1.3 }); s.filt('hp', 140, .7); s.filt('hs', 5500, .7, -4); });
 def('shout_m', .8, -23, 6, 10, (s, v) => shout(s, v % 5, v < 5 ? 158 : 192, v < 5 ? 1 : 1.05));
 def('shout_f', .8, -23, 6, 10, (s, v) => shout(s, v % 5, v < 5 ? 272 : 312, v < 5 ? 1.16 : 1.21));
 /** Fright, heard from far: high, breathy, falling at the end. Only when people run. */

@@ -1,5 +1,5 @@
 // Cascaded sun shadows that follow the camera. Casters are meshes on layer 1; userData.depth overrides the depth material; userData.casc limits which cascades draw it.
-import * as THREE from 'three'; import { U, plainDepth, plainDepthI } from './shade.js'; import { aim, LOD } from '../world/meshes.js';
+import * as THREE from 'three'; import { U, plainDepth, plainDepthI } from './shade.js'; import { aim, LOD, SEEN } from '../world/meshes.js';
 export const CAST = 1, FAR_ONLY = 2; // layer 2: simple stand-ins drawn only into the farthest cascade
 /** The sun's picture axes: r to the right, u up, f the way the light goes. */
 const axes = (r, u, f) => { f.copy(U.uSunDir.value).negate(); if (Math.abs(f.y) > 0.98) r.set(0, 0, 1); else r.set(0, 1, 0); u.copy(r); r.crossVectors(f, u).normalize(); u.crossVectors(r, f).normalize(); };
@@ -21,14 +21,14 @@ export class Shadows {
     if (this.c.length < 3) { U.uSh2.value = this.c[1].rt.depthTexture; } this.b = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.r = new THREE.Vector3(); this.u = new THREE.Vector3(); this.f = new THREE.Vector3(); this.p = new THREE.Vector3(); this.m = new THREE.Matrix4(); this.saved = []; this.A = []; this.K = []; this.at = -1; this.s = new THREE.Scene(); this.s.matrixWorldAutoUpdate = false;
   }
   /** focus: camera position, fwd: view direction (flat). */
-  update(scene, focus, fwd, force = false) {
+  update(scene, focus, fwd, force = false, cam = null) {
     const S = U.uSunDir.value, f = this.f; axes(this.r, this.u, f); this.m.makeBasis(this.r, this.u, this.p.copy(f).negate()); this.q.setFromRotationMatrix(this.m); this.n++;
-    LOD.cut[0] = (this.cut ??= LOD.cut[0]) + (this.save > 1 ? 1 : 0); let drew = 0; for (const c of this.c) { const every = c.every * (c.i && this.save ? 2 : 1);
+    LOD.cut[0] = (this.cut ??= LOD.cut[0]) + (this.save > 1 ? 1 : 0); let drew = 0; for (const c of this.c) { const every = c.i ? c.every * (this.save ? 2 : 1) : this.Q.low && U.uNight.value > 0.9 ? 2 : c.every;
       const { x: cx, y: cy, z: cz } = middle(c.r, c.i, focus, fwd, this.p), mv = Math.hypot(c.last.x - cx, c.last.y - cy, c.last.z - cz), sun = c.sun.distanceTo(S);
       if (!force && !(every === 1 || (this.n % every === c.i % every && (mv > c.r * 0.04 || every < 4 || sun > 0.0015)) || mv > c.r * 0.3)) continue;
       c.last.set(cx, cy, cz); c.sun.copy(S); const a = cx * this.r.x + cy * this.r.y + cz * this.r.z, b = cx * this.u.x + cy * this.u.y + cz * this.u.z, d = cx * f.x + cy * f.y + cz * f.z, t = 2 * c.r / c.n, back = c.i === 2 ? 420 : 160;
       const A = Math.round(a / t) * t, B = Math.round(b / t) * t; c.cam.position.set(this.r.x * A + this.u.x * B + f.x * (d - back), this.r.y * A + this.u.y * B + f.y * (d - back), this.r.z * A + this.u.z * B + f.z * (d - back)); c.cam.quaternion.copy(this.q); c.cam.far = back + c.r * 2 + 60; c.cam.updateProjectionMatrix(); c.cam.updateMatrixWorld(true);
-      U.uShM.value[c.i].multiplyMatrices(this.b, this.m.multiplyMatrices(c.cam.projectionMatrix, c.cam.matrixWorldInverse)); this.draw(scene, c); drew++; }
+      U.uShM.value[c.i].multiplyMatrices(this.b, this.m.multiplyMatrices(c.cam.projectionMatrix, c.cam.matrixWorldInverse)); if (!c.i && every === 1) SEEN.aim(cam, f); /* cam: the picture this frame's maps are for, when it is the only one */ this.draw(scene, c); SEEN.on = false; drew++; }
     return drew;
   }
   /** Starts building the shaders of everything in the scene, shadow twins too, and waits until the graphics driver has them all: it works on many at once, while drawing would wait for one after the other. */

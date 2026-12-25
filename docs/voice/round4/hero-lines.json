@@ -1,0 +1,74 @@
+[
+ {
+  "id": "12_hero__9dc56a88",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[surprised]",
+  "text": "একটা গাড়ির জন্য এত পুলিশ?",
+  "say": "[surprised] একটা গাড়ির জন্য এত পুলিশ?",
+  "en": "So many police for one car?",
+  "place": "hero, police",
+  "cls": "A",
+  "round": 1
+ },
+ {
+  "id": "12_hero__f6ac1ef3",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[cheerfully]",
+  "text": "ধন্যবাদ ভাই! তেল আছে তো?",
+  "say": "[cheerfully] ধন্যবাদ ভাই! তেল আছে তো?",
+  "en": "Thanks, brother! There is petrol in it, right?",
+  "place": "hero, steal",
+  "cls": "A",
+  "round": 1
+ },
+ {
+  "id": "12_hero__fc904715",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[casually]",
+  "text": "একটু ঘুইরা আসি, ফেরত দিমু... হয়তো!",
+  "say": "[casually] একটু ঘুইরা আসি, ফেরত দিমু... হয়তো!",
+  "en": "Just a little drive, I will bring it back... maybe!",
+  "place": "hero, steal",
+  "cls": "A",
+  "round": 1
+ },
+ {
+  "id": "12_hero__9d1de54f",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[apologetic]",
+  "text": "সরি ভাই, আমার বাস মিস হইছে!",
+  "say": "[apologetic] সরি ভাই, আমার বাস মিস হইছে!",
+  "en": "Sorry, brother, I missed my bus!",
+  "place": "hero, steal",
+  "cls": "A",
+  "round": 1
+ },
+ {
+  "id": "12_hero__bbcaee91",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[mischievously]",
+  "text": "গাড়িটা সুন্দর। এখন আমার!",
+  "say": "[mischievously] গাড়িটা সুন্দর। এখন আমার!",
+  "en": "Nice car. Mine now!",
+  "place": "hero, steal",
+  "cls": "A",
+  "round": 1
+ },
+ {
+  "id": "12_hero__1bf1e67d",
+  "voice": "12_hero",
+  "who": "আমি",
+  "tag": "[excited]",
+  "text": "সিটবেল্ট বান্ধেন! ও, আপনে তো বাইরে!",
+  "say": "[excited] সিটবেল্ট বান্ধেন! ও, আপনে তো বাইরে!",
+  "en": "Seat belts on! Oh, you are outside!",
+  "place": "hero, steal",
+  "cls": "A",
+  "round": 1
+ }
+]

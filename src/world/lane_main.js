@@ -1,5 +1,5 @@
 // The page's half of E-Block: what you bump into (boundary walls, gate posts, the college) and lettering the shared sign sheet does not have. One extra draw call. Called once from landmarks.js.
-import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { loadFonts } from '../ui/fonts.js'; import { BAZAR, COLLEGE, laneGates, lotWalls, parkFence } from './lane_data.js'; import { front, YARD } from './lane_college.js'; import { layout, paintCircle, placeCircle } from './circle_signs.js'; const CI = layout(), NH = 1024 + CI.H; /* the boards of circle_names.js stand below on the same sheet */
+import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { loadFonts, lastPaint } from '../ui/fonts.js'; import { BAZAR, COLLEGE, laneGates, lotWalls, parkFence } from './lane_data.js'; import { front, YARD } from './lane_college.js'; import { layout, paintCircle, placeCircle } from './circle_signs.js'; const CI = layout(), NH = 1024 + CI.H; /* the boards of circle_names.js stand below on the same sheet */
 const N = 1024, SH = { // name: [x, y, w, h] in the 1024 sheet
   college: [0, 0, 1024, 118], p0: [0, 120, 340, 220], p1: [342, 120, 340, 220], p2: [684, 120, 340, 220], p3: [0, 342, 340, 220], graf: [342, 342, 682, 220], bazar: [0, 564, 1024, 150], lane: [0, 716, 340, 130], nopost: [342, 716, 340, 130], tolet: [684, 716, 340, 130], road3: [0, 848, 340, 100], road7: [342, 848, 340, 100], block: [684, 848, 340, 100] };
 function paint(c) {
@@ -16,7 +16,7 @@ function paint(c) {
 }
 /** The sign sheet and its material; made on the page, the builder itself may run in a worker. */
 export function laneSignMat() {
-  const c = document.createElement('canvas'); c.width = N; c.height = NH; const all = () => { paint(c); const g = c.getContext('2d'); g.save(); g.translate(0, N); paintCircle(g); g.restore(); }; all(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; loadFonts().then(() => { all(); t.needsUpdate = true; });
+  const c = document.createElement('canvas'); c.width = N; c.height = NH; const all = () => { paint(c); const g = c.getContext('2d'); g.save(); g.translate(0, N); paintCircle(g); g.restore(); }; all(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; loadFonts().then(() => { all(); lastPaint(t, c); });
   return worldMat({ name: 'lanesign', uniforms: { uT: { value: t } }, fragPars: 'uniform sampler2D uT;', surf: 'vec4 q = texture( uT, vUv ); if ( q.a < 0.4 ) discard; s.alb = q.rgb * 0.86; s.rough = 0.7; s.emis = s.alb * uNight * 0.16;' });
 }
 export function buildLanes(M, { map, scene }) {

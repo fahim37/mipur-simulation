@@ -29,7 +29,7 @@ On a phone the driving buttons are large, the others small so that the street st
 The full list is in the game under Controls. Hints come once, at the moment they are needed; Settings, "Hints" turns them off. The game speaks Bangla, English or both (Settings).
 
 ## Things to do
-- **Jobs:** the yellow marks, starting with Tea Mama near Kalshi More. New ones arrive as messages on the phone.
+- **Jobs:** the yellow marks. The first one finds you by itself: somebody pushes a bag into your hands. New ones arrive as messages on the phone.
 - **Finding things:** open the map and choose from "Where to?": jobs, weapon store, choto bhais, workshop, bank, shops, tea, clothes, metro. The nearest one is marked and the way is shown. Any mark or place on the map can be picked too.
 - **Passengers:** drive a rickshaw, CNG, easy bike, van or car and press E to carry people for money. Bus stands give work as a bus driver.
 - **Rides and metro:** stand next to a rickshaw, CNG or bike that has a driver and press E to be driven; Space skips the ride. Climb any of the six metro stations and ride along.

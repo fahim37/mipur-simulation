@@ -14,7 +14,7 @@ W.get = (i) => { let used = false; return { then(ok, no) { if (used) { no(new Er
 const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), wk = new Worker(url); let left = now.filter((j) => j.first).length, giveTo = null; const post = () => wk.postMessage({ base: document.baseURI, jobs: now });
 wk.onmessage = ({ data: m }) => {
   if (m.got) { part = m.got; show(); } else if (m.state) { state = m.state; show(); } else if (m.give) giveTo?.(m.give); else if (m.fail) fail(m.fail); else if (m.end) wk.terminate(); else if (m.all) { allAt = performance.now(); try { sessionStorage.removeItem('gj-new'); } catch { /* private window */ } /* only now: a file missing later must not start a circle of reloads */ }
-  else if (m.ok !== undefined) { if (m.ok === 'js') js.src = m.u; const j = size.get(m.ok); if (!j) { if (window.G?.voice) G.voice.bytes = m.d; } else if (j.first) { W.A[m.ok] = m.d; if (--left === 0) start().catch(() => fail('net')); } else bring(m.ok, m.d); }
+  else if (m.ok !== undefined) { if (m.ok === 'js') js.src = m.u; const j = size.get(m.ok); if (!j) { /* one of the two voice packs */ const f = jobs.find((q) => q.i === m.ok); if (window.G?.voice) G.voice[/story/.test(f.u) ? 'story' : 'bytes'] = m.d; } else if (j.first) { W.A[m.ok] = m.d; if (--left === 0) start().catch(() => fail('net')); } else bring(m.ok, m.d); }
 };
 /** Runs from the browser's cache, so that Chrome can keep it compiled for the next visit; without a cache from memory. */
 const tag = (src, sec) => new Promise((r) => { const s = document.createElement('script'), end = (v) => { clearTimeout(t); if (!v) s.remove(); r(v); }, t = setTimeout(() => end(false), sec * 1000); s.src = src; s.onload = () => end(!!W.go); s.onerror = () => end(false); document.head.append(s); });
@@ -22,7 +22,7 @@ async function start() {
   if (!W.go && !await tag(js.src || js.u, 12)) { const u = URL.createObjectURL(new Blob([await new Promise((r) => { giveTo = r; wk.postMessage({ give: 'js' }); })], { type: 'text/javascript' })); if (!await tag(u, 60)) throw new Error('script'); } wk.postMessage({ drop: 1 });
   { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(history.state, '', u); } }
   running = true; show(); await wait(30); const t = performance.now(); W.go(); W.go = null; while (!window.__ready && !window.__err) await wait(250); if (window.__err) return; if (allAt && allAt - t < 1500) store('gj-work', Math.round(Math.min(40000, performance.now() - t))); /* only a start that did not wait for the net tells how fast this device is */
-  await wait(2500); wk.postMessage({ late: jobs.filter((j) => j.late) }); W.A = {}; watch(W.v);
+  await wait(2500); wk.postMessage({ late: jobs.filter((j) => j.late).sort((a, b) => /story/.test(b.u) - /story/.test(a.u)) /* a new game soon needs the story's voices */ }); W.A = {}; watch(W.v);
 }
 function fail(why) {
   if (why === 'gone') { // an old page whose files have been replaced: fetch the page itself again, once by itself, then with the button

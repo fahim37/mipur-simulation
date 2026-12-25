@@ -66,6 +66,16 @@ export function foliage(C, x, y, z, rad, n, cell, R, { flat = 0.8, size = 0.9, s
     const q = V(-h, -h, r[0], r[1]); V(h, -h, r[2], r[1]); V(h, h, r[2], r[3]); V(-h, h, r[0], r[3]); g.tri(q, q + 1, q + 2); g.tri(q, q + 2, q + 3);
   }
 }
+const h01 = (k) => { const s = Math.sin(k) * 43758.5453; return s - Math.floor(s); };
+/** Clipped hedge of the medians, drawn with the closed leaf cell 15. N: points along its front edge [x, z, nx, nz, top], n = towards the road; wid metres deep, from y0 up. Loose twigs break the straight edge. A bay is 0.68 m (phones: 1 m and more), about ten triangles. */
+export function hedge(C, N, wid, y0, R, { D = 2, tint = [0.84, 0.86, 0.74] } = {}) {
+  const sc = D > 1 ? 0.68 : 1, g = C.l, c = LEAF(15), e = 0.018, r = [c[0] + e, c[1] - e, c[2] - e, c[3] + e], sw = g.sway; g.sway = 0; const V = (h) => r[1] + (r[3] - r[1]) * Math.min(1, Math.max(0.12, h / sc)), rows = D > 1 && wid > 0.85 ? 2 : 1, X = N.map(([x, z, nx, nz, t]) => { const h = h01(x * 3.1 + z * 7.7), k = h01(x * 5.3 - z * 2.9), o = 0.12 * (h - 0.5); return { fx: x + nx * o, fz: z + nz * o, bx: x - nx * wid, bz: z - nz * wid, nx, nz, t: t + 0.14 * (k - 0.5), k }; });
+  for (let i = 0; i < X.length - 1; i++) { const a = X[i], b = X[i + 1], s = 0.8 + 0.2 * a.k, u0 = a.k > 0.5 ? r[2] : r[0], u1 = a.k > 0.5 ? r[0] : r[2], M = (k, ao) => ({ ...W1, c: tint.map(v => v * s * k), ao }), lo = M(0.6, 0.4), hi = M(0.95, 0.95), top = M(1, 1), q = (p, f, y, u, v, nx, ny, nz, m) => { g.setMat(m); return g.v(p[f + 'x'], y, p[f + 'z'], nx, ny, nz, u, v); };
+    g.grow(4 + rows * 4, 6 + rows * 6); let j = q(a, 'f', y0, u0, r[1], a.nx * 0.78, 0.35, a.nz * 0.78, lo); q(b, 'f', y0, u1, r[1], b.nx * 0.78, 0.35, b.nz * 0.78, lo); q(b, 'f', b.t, u1, V(b.t - y0), b.nx * 0.7, 0.6, b.nz * 0.7, hi); q(a, 'f', a.t, u0, V(a.t - y0), a.nx * 0.7, 0.6, a.nz * 0.7, hi); g.tri(j, j + 1, j + 2); g.tri(j, j + 2, j + 3);
+    for (let k = 0; k < rows; k++) { const P = (p, t, y, u, v, n) => { g.setMat(top); return g.v(p.fx + (p.bx - p.fx) * t, y, p.fz + (p.bz - p.fz) * t, p.nx * n, 1 - n * 0.17, p.nz * n, u, v); }, t0 = k / rows, t1 = (k + 1) / rows, n0 = k ? 0 : 0.3, U0 = k ? u1 : u0, U1 = k ? u0 : u1, v1 = V(wid / rows), h0 = k ? 0.05 : 0, h1 = k + 1 < rows ? 0.05 : 0.03; j = P(a, t0, a.t + h0, U0, r[1], n0); P(b, t0, b.t + h0, U1, r[1], n0); P(b, t1, b.t + h1, U1, v1, 0); P(a, t1, a.t + h1, U0, v1, 0); g.tri(j, j + 1, j + 2); g.tri(j, j + 2, j + 3); }
+    if (D > 1 || i % 2) { const t = R(); foliage(C, a.fx + (b.fx - a.fx) * t - a.nx * 0.14, a.t + 0.02, a.fz + (b.fz - a.fz) * t - a.nz * 0.14, D > 1 ? 0.22 : 0.27, D > 1 ? 2 : 1, a.k < 0.6 ? 1 : a.k < 0.8 ? 8 : 11, R, { size: 1.4, flat: 0.45, sway: 0.5, tint }); } }
+  g.sway = sw;
+}
 /** Crossed upright cards: grass, small plants. */
 export function tuft(C, x, y, z, w, h, cell, R, n = 3, sway = 1) {
   const g = C.l, r = LEAF(cell); g.sway = sway; const t0 = R() * 3.14;

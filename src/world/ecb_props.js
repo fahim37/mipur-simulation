@@ -33,7 +33,7 @@ export function stripes(M, a, b, n, lo, k0 = 0) {
   u.small(0); return m;
 }
 /** New Jersey block, 2 m long. */
-export function jersey(M, x, z, yaw, c, lo) { const u = M.at(x, z, yaw).u; u.setMat(pm(c, 0.55, L.cast)); u.push().rotY(PI / 2); u.extrude([[-0.3, 0], [0.3, 0], [0.28, 0.1], [0.12, 0.35], [0.08, 0.85], [-0.08, 0.85], [-0.12, 0.35], [-0.28, 0.1]], -1, 1, { closed: true, caps: !lo }); u.pop(); M.wallL(-1, 0, 1, 0, 0, 0.9); }
+export function jersey(M, x, z, yaw, c, lo, y = 0) { const u = M.at(x, z, yaw, y).u; u.setMat(pm(c, 0.55, L.cast)); u.push().rotY(PI / 2); u.extrude([[-0.3, 0], [0.3, 0], [0.28, 0.1], [0.12, 0.35], [0.08, 0.85], [-0.08, 0.85], [-0.12, 0.35], [-0.28, 0.1]], -1, 1, { closed: true, caps: !lo }); u.pop(); M.wallL(-1, 0, 1, 0, 0, 0.9); }
 
 /** White Warren truss over the whole road on two concrete piers, blue panels between the diagonals, stairs along the footpaths. h: half the truss, st: [end -1|1 along z, side -1|1 along x, blue canopy]. */
 export function bridge(M, b, lo) {

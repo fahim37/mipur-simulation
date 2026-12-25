@@ -192,15 +192,15 @@ export class Geo {
   }
   _strip(a, b, seg) { for (let i = 0; i < seg; i++) { this.tri(a + i, b + i, b + i + 1); this.tri(a + i, b + i + 1, a + i + 1); } }
   /** Extrude a 2D polyline profile (x,y) along local Z from z0 to z1 (open or closed), outward = left of travel. */
-  extrude(pts, z0, z1, { closed = false, caps = false, smooth = false } = {}) {
+  extrude(pts, z0, z1, { closed = false, caps = false, smooth = false, under = null } = {}) { // under: material of the sides that look down
     const n = pts.length, m = closed ? n : n - 1; let u = 0; const nr = [];
     for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; nr.push([(b[1] - a[1]) / l, -(b[0] - a[0]) / l, l]); }
     for (let i = 0; i < m; i++) {
       const a = pts[i], b = pts[(i + 1) % n]; const [nx, ny, l] = nr[i]; let na = [nx, ny], nb = [nx, ny];
       if (smooth) { const p = nr[(i - 1 + m) % m], q = nr[(i + 1) % m]; if (i > 0 || closed) { const s = [nx + p[0], ny + p[1]], k = Math.hypot(...s) || 1; if (nx * p[0] + ny * p[1] > 0.4) na = [s[0] / k, s[1] / k]; } if (i < m - 1 || closed) { const s = [nx + q[0], ny + q[1]], k = Math.hypot(...s) || 1; if (nx * q[0] + ny * q[1] > 0.4) nb = [s[0] / k, s[1] / k]; } }
-      this.grow(4, 6);
+      const m0 = this.mt, a0 = this.ca, dn = under && ny < -0.5; if (dn) { this.setMat(under); this.ca = a0; } this.grow(4, 6);
       const k = this.v(a[0], a[1], z0, na[0], na[1], 0, z0, u); this.v(b[0], b[1], z0, nb[0], nb[1], 0, z0, u + l); this.v(b[0], b[1], z1, nb[0], nb[1], 0, z1, u + l); this.v(a[0], a[1], z1, na[0], na[1], 0, z1, u);
-      this.tri(k, k + 1, k + 2); this.tri(k, k + 2, k + 3); u += l;
+      this.tri(k, k + 1, k + 2); this.tri(k, k + 2, k + 3); u += l; if (dn) { this.setMat(m0); this.ca = a0; }
     }
     if (caps) for (const [z, s] of [[z0, -1], [z1, 1]]) {
       this.grow(n, n * 3); const k = this.n; for (const p of pts) this.v(p[0], p[1], z, 0, 0, s, p[0], p[1]);

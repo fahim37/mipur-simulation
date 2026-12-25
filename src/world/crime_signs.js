@@ -1,5 +1,5 @@
 // Lettering of the crime places. One sheet, painted on the page (the builder itself runs in a worker, see structs.js).
-import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { loadFonts } from '../ui/fonts.js';
+import * as THREE from 'three'; import { worldMat } from '../render/shade.js'; import { loadFonts, lastPaint } from '../ui/fonts.js';
 const N = 1024; export const SHEET = N, CS = { // name: [x, y, w, h]
   bank: [0, 0, 1024, 126], gun: [0, 128, 680, 120], garage: [0, 250, 680, 120], gold: [0, 372, 510, 96], sweet: [512, 372, 510, 96], phone: [0, 470, 510, 96], pharm: [512, 470, 510, 96], den: [0, 568, 680, 180],
   hours: [684, 128, 168, 240], line: [854, 128, 168, 118], atm: [854, 250, 168, 118], cctv: [684, 568, 168, 118], loan: [854, 568, 168, 180], vault: [684, 688, 168, 60], credit: [0, 750, 340, 130], good: [342, 750, 340, 130], paint: [684, 750, 338, 130], sale: [0, 882, 340, 130], tool: [342, 882, 340, 130], notes: [684, 882, 338, 130] };
@@ -21,6 +21,6 @@ function paint(c) {
   g.globalAlpha = 0.07; g.fillStyle = '#4a3b26'; for (let i = 0; i < 300; i++) g.fillRect((i * 389) % N, (i * 251) % 566, 2 + i % 4, 10 + (i * 13) % 44); g.globalAlpha = 1;
 }
 export function crimeSignMat() {
-  const c = document.createElement('canvas'); c.width = c.height = N; paint(c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; loadFonts().then(() => { paint(c); t.needsUpdate = true; });
+  const c = document.createElement('canvas'); c.width = c.height = N; paint(c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; loadFonts().then(() => { paint(c); lastPaint(t, c); });
   return worldMat({ name: 'crimesign', uniforms: { uT: { value: t } }, fragPars: 'uniform sampler2D uT;', surf: 's.alb = texture( uT, vUv ).rgb * 0.86; s.rough = 0.6; s.emis = s.alb * mix( 0.06, 0.55, uNight );' });
 }

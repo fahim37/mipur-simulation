@@ -1,6 +1,8 @@
 // Shared by the landmark builders: collects meshes, things you can stand on and things you bump into.
 import { Cells } from './cells.js'; import { mat } from './geo.js'; import { K } from './kit.js'; import { LAYER as L } from './layers.js';
 export { mat, K, L };
+/** Concrete of the metro, linear: plain and warm grey, as cast in steel forms. Not L.cast, whose board marks look like wooden planks from below. Always with rough: 2 (see FLYCON in flyover.js). */
+export const METROCON = [0.43, 0.41, 0.37], metroCon = (dirt = 0.4, k = 1) => mat(L.smooth, METROCON.map(v => v * k), { dirt, rough: 2 }), metroDown = mat(L.smooth, [0.32, 0.36, 0.41], { dirt: 0.15, rough: 2 }); /* faces that look down: the light from the ground is brown, so the colour is cool */
 export class Lm {
   constructor(out, names) { this.out = out; this.names = names; this.cells = new Cells(); this.V = []; this.I = []; this.lampP = []; }
   /** Local frame at a world point: x right, y up, -z forward along yaw. */

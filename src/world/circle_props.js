@@ -40,12 +40,14 @@ const THING = {
   pipes: [0.2, (C, u, r, hi, o) => { for (let i = 0, n = hi ? 9 : 4; i < n; i++) { u.setMat(pm(['#d6d4cb', '#8f979c', '#c97a3c', '#d6d4cb', '#4a7fb0'][i % 5], L.smooth, 0.3)); const x = (i / n - 0.5) * (o.w || 0.9); u.rod([x, 0, 0.12], [x + (r() - 0.5) * 0.1, 2.2 + r() * 0.5, -0.12], 0.03, hi ? 6 : 4); } return []; }],
   brooms: [0.16, (C, u, r, hi, o) => { for (let i = 0; i < (hi ? 7 : 3); i++) { const x = (i - 3) * 0.13; u.setMat(BAM); u.rod([x, 0.35, 0], [x + 0.05, 1.45, -0.1], 0.012, 3); u.setMat(pm('#a88a52', L.fabric, 0.4)); u.lathe(x, 0, 0.02, [[0.07, 0], [0.04, 0.3], [0.015, 0.42]], 5); } return []; }],
   shed: [0, (C, u, r, hi, o) => { /* posts and a rough roof of tin or cloth over the wall side of the footpath */ const w = o.w || 3, d = o.d || 1.0, h = o.h || 2.35; u.setMat(BAM); for (let i = 0, n = hi ? 3 : 2; i < n; i++) { const x = -w / 2 + 0.1 + i * (w - 0.2) / (n - 1); u.rod([x, 0, d], [x + (r() - 0.5) * 0.14, h, d], 0.036, hi ? 5 : 3); if (hi) u.rod([x, h - 0.03, d + 0.1], [x, h + 0.32, -0.02], 0.028, 4); } u.rod([-w / 2 - 0.1, h - 0.02, d], [w / 2 + 0.1, h + 0.02, d], 0.032, hi ? 5 : 3); u.setMat(o.tin ? pm(o.c || '#8f8578', L.tin, 0.85) : pm(o.c || '#3f6fa8', L.fabric, 0.65)); sheet(u, [-w / 2 - 0.15, h + 0.03, d + 0.18], [w / 2 + 0.15, h + 0.03, d + 0.18], [w / 2 + 0.15, h + 0.36, 0], [-w / 2 - 0.15, h + 0.36, 0], o.tin ? 0 : 0.1, o.tin ? 1 : hi ? 4 : 2); return []; }],
-  tarp: [0.1, (C, u, r, hi, o) => { /* cloth hanging down before an opening */ const w = (o.w || 2) / 2, h = o.h || 2.3; u.setMat(pm(o.c || TARPS[0], L.fabric, 0.65)); sheet(u, [-w, o.y ?? 0.25, 0.08], [w, (o.y ?? 0.25) + 0.12, 0.08], [w, h, 0], [-w, h, 0], 0.07, hi ? 4 : 2); return []; }],
+  tarp: [0.1, (C, u, r, hi, o) => { /* cloth hanging down before an opening */ const w = (o.w || 2) / 2, h = o.h || 2.3; u.setMat(pm(o.c || TARPS[0], L.fabric, 0.65)); sheet(u, [-w, o.y ?? 0.25, 0.08], [w, (o.y ?? 0.25) + 0.12, 0.08], [w, h, 0], [-w, h, 0], 0.07, hi ? 4 : 2); if (o.fl) { /* pale flowers printed on it */ u.setMat(pm(o.fl, L.fabric, 0.3)); u.small(hi ? 2 : 1); const st = hi ? 0.42 : 0.8; for (let y = (o.y ?? 0.25) + 0.3, k = 0; y < h - 0.2; y += st, k++) for (let x = -w + 0.2 + (k & 1) * st / 2; x < w - 0.15; x += st) { const q = 0.05 + r() * 0.05, z = 0.08 * (h - y) / (h - 0.25) + 0.055; for (const t of hi ? [0, 0.785] : [0]) { const c = Math.cos(t) * q, d = Math.sin(t) * q; u.quad([x - c - d, y + c - d, z], [x + d - c, y - c - d, z], [x + c + d, y - c + d, z], [x - d + c, y + c + d, z], [0, 0, 1], [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]); } } u.small(0); } return []; }],
   bats: [0.3, (C, u, r, hi, o) => { const w = o.w || 2; u.setMat(BATS); for (let i = 0, n = hi ? 14 : 5; i < n; i++) u.cbox((r() - 0.5) * w, 0.04, (r() - 0.5) * 0.4, 0.1 + r() * 0.14, 0.05 + r() * 0.06, 0.1, 'xXYzZ'); return []; }],
   cage: ['k', (C, u, r, hi, o) => { /* green wire fence round a bed of plants */ const w = (o.w || 2) / 2, h = o.h || 1.3, n = hi ? 9 : 4; u.setMat(BATS); u.box(-w, 0, -0.24, w, 0.16, 0.24, 'xXYzZ'); u.setMat(WIRE); u.small(hi ? 2 : 0); for (let i = 0; i <= n; i++) for (const z of [-0.23, 0.23]) { const x = -w + i * 2 * w / n; u.rod([x, 0.1, z], [x, h, z], 0.011, 3); } u.small(0); for (const y of [0.55, h]) for (const z of [-0.23, 0.23]) u.rod([-w, y, z], [w, y, z], 0.013, 3); for (let i = 0, m = Math.round(w * 3); i < m; i++) foliage(C, -w + 0.3 + i * (2 * w - 0.6) / Math.max(1, m - 1), 0.5 + r() * 0.5, 0, 0.34, hi ? 9 : 4, r.pick(LEAFY), r, { size: 1.25 }); return [[-w / 2, 0, 0.3, 1.3], [w / 2, 0, 0.3, 1.3]]; }],
   post: [1.1, (C, u, r, hi, o) => { u.setMat(POLE); u.cyl(0, 0, 0, 0.17, 0.16, (o.h || 3.1), hi ? 10 : 6, ''); return [[0, 0, 0.2, 3]]; }],
   stair: [0.45, (C, u, r, hi, o) => { /* iron stair up to a door on the first floor */ const l = o.l || 2.4, h = o.h || 3.0; u.setMat(K.rust); for (const z of [-0.3, 0.3]) u.rod([0, 0, z], [l, h, z], 0.035, hi ? 4 : 3); for (const y of [0.9]) u.rod([0, y, 0.3], [l, h + y, 0.3], 0.018, 3); for (let i = 1, n = hi ? 12 : 6; i < n; i++) { const q = i / n; u.box(l * q - 0.11, h * q - 0.02, -0.3, l * q + 0.11, h * q + 0.02, 0.3, 'YZz'); if (hi && i % 3 === 0) u.rod([l * q, h * q, 0.3], [l * q, h * q + 0.9, 0.3], 0.012, 3); } return []; }],
   railing: ['k', (C, u, r, hi, o) => { /* low iron fence with points on a brick foot */ const w = (o.w || 1.6) / 2, y0 = o.foot ?? 0.28, h = o.h || 0.95; u.setMat(o.brick === 0 ? CON : BATS); u.box(-w, 0, -0.1, w, y0, 0.1, 'xXYzZ'); u.setMat(pm('#5a3a30', L.metal, 0.5)); for (const y of [y0 + 0.12, h - 0.16]) u.box(-w, y, -0.015, w, y + 0.03, 0.015, 'YzZ'); u.small(hi ? 1 : 0); for (let x = -w + 0.06, d = hi ? 0.15 : 0.4; x < w; x += d) { u.rod([x, y0, 0], [x, h - 0.04, 0], 0.012, 3); if (hi) u.rod([x, h - 0.06, 0], [x, h + 0.06, 0], 0.026, 3, 0.002); } u.small(0); return [[-w * 0.5, 0, 0.22, 1], [w * 0.5, 0, 0.22, 1]]; }],
+  sackwall: [0, (C, u, r, hi, o) => { /* filled sacks piled to a wall of three or four rows */ const w = o.w || 5, nx = Math.round(w / (hi ? 0.62 : 1.0)), st = w / nx, B = []; for (let j = 0; j < 4; j++) for (let i = 0; i < nx - (j & 1); i++) { if (j === 3 && (i % 7 < 3 || r.chance(0.2))) continue; const c = r.pick(['#b9b3a4', '#a9a596', '#9aa892', '#b08a7c', '#c2bcae']), x = -w / 2 + (i + 0.5 + (j & 1) * 0.5) * st + (r() - 0.5) * 0.06, y = j * 0.4, z = -j * 0.05 + (r() - 0.5) * 0.08, a = st * 0.52; u.setMat(pm(c, L.fabric, 0.7)); if (hi) { /* a sack lying flat, its long side to the street */ const h2 = 0.42, e = 0.07, q = (r() - 0.5) * 0.05; u.quad([x - a, y + e, z + 0.3], [x + a, y + e + q, z + 0.3], [x + a, y + h2 - e, z + 0.3], [x - a, y + h2 - e + q, z + 0.3], [0, 0, 1], [0, 0], [0.6, 0], [0.6, 0.3], [0, 0.3]); u.quad([x - a, y + h2 - e + q, z + 0.3], [x + a, y + h2 - e, z + 0.3], [x + a - e, y + h2, z + 0.16], [x - a + e, y + h2, z + 0.16], [0, 0.7, 0.7], [0, 0], [0.6, 0], [0.6, 0.1], [0, 0.1]); u.quad([x - a + e, y + h2, z + 0.16], [x + a - e, y + h2, z + 0.16], [x + a - e, y + h2, z - 0.28], [x - a + e, y + h2, z - 0.28], [0, 1, 0], [0, 0], [0.6, 0], [0.6, 0.4], [0, 0.4]); u.quad([x - a + 0.03, y, z + 0.2], [x + a - 0.03, y, z + 0.2], [x + a, y + e + q, z + 0.3], [x - a, y + e, z + 0.3], [0, -0.5, 0.8], [0, 0], [0.6, 0], [0.6, 0.1], [0, 0.1]); u.box(x - a, y, z - 0.3, x + a, y + h2 - 0.04, z + 0.28, 'xXz'); if (r.chance(0.4)) { u.setMat(pm('#a8504a', L.fabric, 0.5)); u.quad([x - a * 0.5, y + 0.13, z + 0.306], [x + a * 0.5, y + 0.13, z + 0.306], [x + a * 0.5, y + 0.28, z + 0.306], [x - a * 0.5, y + 0.28, z + 0.306], [0, 0, 1], [0, 0], [0.3, 0], [0.3, 0.2], [0, 0.2]); } } else u.box(x - a, y, z - 0.28, x + a, y + 0.4, z + 0.28, 'xXYzZ'); } for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) B.push([x, 0, 0.33, 1.5]); return B; }],
+  canopy: [0, (C, u, r, hi, o) => { /* tin roof on thin posts over a roof terrace, standing out a little over the street */ const w = (o.w || 5) / 2, y = o.y || 6.4, h = o.h || 1.9, A = [-w, y + h, 0.75], B = [w, y + h + 0.05, 0.75], E = [w, y + h + 0.45, -3.2], F = [-w, y + h + 0.4, -3.2], t = [[0, 0], [w * 2, 0], [w * 2, 4], [0, 4]]; u.setMat(K.rust); for (const x of [-w + 0.3, 0, w - 0.3]) { u.rod([x, y, -0.15], [x, y + h + 0.08, -0.15], 0.035, hi ? 5 : 3); u.rod([x, y, -3], [x, y + h + 0.36, -3], 0.035, 3); } u.setMat(TIN[1]); u.quad(A, B, E, F, [0, 0.99, 0.1], ...t); u.quad(F, E, B, A, [0, -0.99, -0.1], t[3], t[2], t[1], t[0]); return []; }],
   fence: [0, (C, u, r, hi, o) => { /* sheets of grey tin on rusty pipes, closing a gap between two houses */ const l = o.l || 4.8, h = o.h || 2.25, n = Math.round(l / 0.8), B = []; for (let i = 0; i < n; i++) { const x = i * l / n, t = (r() - 0.5) * 0.05, y = h + (r() - 0.5) * 0.16, X = x + l / n + 0.03; u.setMat(o.rust ? pm(['#8f7a68', '#7a6a5c', '#94806c', '#86705c'][r.i(4)], L.tin, 0.85) : TIN[r.i(4)]); u.quad([x, 0, t], [X, 0, -t], [X, y, 0], [x, y, 0], [0, 0, 1], [0, 0], [0.8, 0], [0.8, h], [0, h]); u.quad([X, 0, -t - 0.02], [x, 0, t - 0.02], [x, y, -0.02], [X, y, -0.02], [0, 0, -1], [0, 0], [0.8, 0], [0.8, h], [0, h]); } u.setMat(K.rust); for (const y of [0.45, 1.5]) u.rod([0, y, 0.06], [l, y + 0.05, 0.06], 0.03, hi ? 6 : 3); for (const x of [0.06, l / 2, l - 0.06]) u.rod([x, 0, 0.05], [x, o.posts || h + 0.1, 0.05], 0.045, hi ? 6 : 4); if (o.posts) u.rod([0, h + 0.12, 0.06], [l, h + 0.12, 0.06], 0.05, hi ? 6 : 4); if (hi) { u.setMat(pm('#c9a29c', L.smooth, 0.5)); for (const x of [0.5, 1.4]) u.quad([x, 0.95, 0.045], [x + 0.6, 0.95, 0.045], [x + 0.6, 1.3, 0.045], [x, 1.3, 0.045], [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1]); } for (let x = 0.2; x < l; x += 0.45) B.push([x, 0, 0.26, 2.3]); return B; }],
 };
 /** Draws a list of things in the frame that is set. f = { mg: metres to the kerb, fy: height of the footpath }. */
@@ -59,6 +61,9 @@ export const LOOSE = [
   [674.2, -2004.7, [0.2, 0.98], 1.5, [['fence', 0, { l: 4.4, h: 2.1, z: -0.5, rust: 1 }], ['shed', 2.2, { w: 4.2, d: 1.0, z: -0.3, tin: 1, c: '#8f7a62' }], ['sand', 0.9, { R: 0.6, h: 0.46, z: 0.3 }], ['pile', 3.0, { l: 2.6, z: 0.0 }], ['bamboo', 2.4, { l: 4.4 }], ['lean', 4.0, { n: 4, w: 0.5, h: 2, z: 0.1 }]]],
   [740.45, -2017.1, [0.22, 0.976], 1.5, [['fence', 0, { l: 5.05, posts: 4.3 }]]],
   [720.95, -2013.75, [0.18, 0.984], 1.5, [['fence', 0, { l: 2.5, h: 2.6 }]]],
+  // piles behind the fence of the park, on the side of Road 33 and of Road 12
+  [737.0, -2053.1, [0.17, 0.985], 1.5, [['sackwall', 0, { w: 5 }]]], [744.6, -2054.4, [0.17, 0.985], 1.5, [['sackwall', 0, { w: 6 }]]], [709.2, -2048.3, [0.17, 0.985], 1.5, [['bricks', 0, { w: 3.4, h: 1.5, z: -0.2 }]]],
+  [653.4, -2048.2, [-0.17, -0.985], 1.5, [['sand', 0, { c: '#b8502f', R: 1.5, h: 1.15, z: -0.75 }], ['sand', 1.5, { c: '#c9b8a0', R: 0.8, h: 0.75, z: -0.3 }], ['sackwall', 3.6, { w: 1.9 }], ['pile', 6.6, { l: 3.0, z: 0 }]]],
 ];
 /** The loose ones of one chunk. */
 export function looseThings(E) { const { C, u, ox, oz, inside, ground, seed } = E; for (const [X, Z, [nx, nz], mg, list] of LOOSE) { if (!inside(X - ox, Z - oz)) continue; C.frame(X - ox, 0, Z - oz, Math.atan2(nx, nz)); C.u = u; things(E, list, { mg, fy: ground(X - ox + nx * 0.5, Z - oz + nz * 0.5) === 3 ? 0.16 : 0.02 }, seed((X * 31 + Z * 7) | 0)); } C.frame(0, 0, 0); C.u = u; }
@@ -133,6 +138,50 @@ export const STAND = {
   '765.4,-1988.3 s': [['sacks', 4.8, { n: 5 }], ['bench', 1.0]],
   '770.8,-1989.3 s': [['sacks', 2.4, { n: 1, c: ['#4a7fb8'] }]],
   // Road 7, south side (left = east)
+  '609.4,-1959.6 s': [['sand', 0.9, { m: 'grey', z: 0.55, R: 0.5, h: 0.3 }], ['drum', 3.0, { z: 0.36, c: '#6f7d88', tall: 1 }], ['sacks', 4.4, { n: 2, c: ['#d9d6ce'] }], ['planter', 5.9, { w: 1.1, tree: 1.2 }]],
+  '777.1,-2030.7 s': [['bats', 2.6, { w: 2.6, z: 0.3 }], ['sand', 3.6, { m: 'bats', z: 0.35, R: 0.45, h: 0.35 }]],
+  '777.1,-2030.7 e': [['tree', 2.0, { h: 2.6 }], ['drum', 7.0, { z: 0.35 }]],
+  // east road between Road 6 and Road 5
+  '712.5,-1913.5 e': [['drum', 4.4, { z: 0.36, c: '#3a3d42', tall: 1 }]],
+  '714.4,-1897.3 e': [['bench', 1.2, { w: 1.2 }], ['sacks', 14.6, { n: 4 }], ['tree', 9.4, { h: 2.4 }]],
+  '733.2,-1879.9 w': [['bench', 5.4, { w: 1.6 }], ['bike', 9.6, { z: 0.5 }], ['bats', 1.0, { w: 1.6 }]],
+  // middle road between Road 6 and Road 5
+  '642,-1884.6 e': [['bench', 5.6, { w: 1.6 }], ['bike', 10.6, { z: 0.5 }], ['chairs', 1.6, { n: 1, z: 0.45, c: '#7a4a40' }]],
+  '657.1,-1888.3 w': [['tarp', 4.6, { w: 3.1, h: 2.25, c: '#a3262e', z: 0.42, fl: '#d9b8ae' }], ['chest', 9.9, { z: 0.36, c2: '#2f8a5a' }], ['drum', 0.5, { z: 0.36, c: '#3a3d42' }]],
+  '658.6,-1904.3 w': [['drum', 8.4, { z: 0.4, c: '#2f7fb8', tall: 1 }], ['sacks', 6.4, { n: 6 }], ['crates', 9.6]],
+  // west road from Road 33 to Road 6
+  '546.1,-1948.6 e': [['bench', 11.4, { w: 1.3 }], ['tree', 6.0, { h: 2.4 }]],
+  '555.7,-1910 e': [['pots', 6.4, { n: 4, z: 0.2 }], ['pots', 8.6, { n: 4, z: 0.2 }]],
+  // western ends of Roads 7 and 8
+  '597.5,-1933.3 n': [['bricks', 5.2, { w: 2.6, h: 1.2, z: 0.05 }]],
+  '587.3,-1996.7 s': [['planter', 5.4, { w: 2.0, c: '#c8702c', off: 1.0 }]],
+  '576.4,-1969.6 n': [['planter', 6.3, { w: 1.7, c: '#c8702c' }]],
+  '601.5,-1959.1 s': [['bike', 1.6, { z: 0.55, c: '#2f5f9c' }], ['lean', 4.6, { m: 'wood', n: 6, w: 1.4, h: 1.3, tilt: 0.3 }]],
+  // Road 6, south side (left = east)
+  '658.6,-1904.3 n': [['drum', 0.5, { z: 0.38, c: '#2f6fae', tall: 1 }]],
+  '668.1,-1905.6 n': [['bike', 6.0, { z: 0.45 }]],
+  '680.1,-1907.7 n': [['planter', 6.5, { w: 1.5, c: '#c8602c' }], ['sand', 8.6, { m: 'grey', z: 0.6, R: 0.6, h: 0.28 }], ['tree', 0.5, { h: 1.7 }]],
+  '698.1,-1910.9 n': [['tree', 3.9, { h: 1.9 }]],
+  '706.3,-1912.3 n': [['planter', 5.6, { w: 1.4, c: '#c8602c', tree: 1.0 }]],
+  '729.7,-1921.3 n': [['chairs', 2.9, { n: 1, z: 0.5, c: '#a8323a' }]],
+  '743.2,-1918.8 n': [['planter', 1.6, { w: 1.4, c: '#a8603c', tree: 0.9 }], ['cart', 5.2, { load: 'tarp' }]],
+  '752.4,-1920.7 n': [['drum', 3.0, { z: 0.36, c: '#3a3d42', tall: 1 }], ['planter', 1.0, { w: 1.7, c: '#b0683c' }]],
+  '759.2,-1924.4 n': [['planter', 1.0, { w: 1.6, c: '#b0683c', tree: 0.8 }]],
+  '766.4,-1925.3 n': [['planter', 8.2, { w: 1.2, h: 0.5, c: '#b0683c', tree: 1.2 }], ['planter', 1.8, { w: 1.6, c: '#c8702c', tree: 1.0 }], ['rick', 6.2]],
+  // Road 6, north side
+  '670,-1930.6 s': [['planter', 0.6, { w: 1.6, c: '#c86a2c', tree: 0.8 }], ['line', 2.6, { w: 2.4, y: 1.75, z: 0.5, n: 4 }], ['drum', 1.9, { z: 0.35, c: '#8a4a40' }], ['sacks', 6.2, { n: 5 }]],
+  '677.4,-1931.9 s': [['sacks', 1.2, { n: 4 }], ['tree', 0.4, { h: 1.9 }], ['drum', 6.8, { z: 0.36, c: '#5f7f98', tall: 1 }]],
+  '684.9,-1933.2 s': [['drum', 0.7, { z: 0.36, c: '#3f7fae', tall: 1 }]],
+  '696.3,-1935.4 s': [['planter', 7.0, { z: 0.32, w: 2.4, h: 0.62, c: '#a8a49c', tree: 0.9 }]],
+  '707.5,-1937.3 s': [['planter', 0.8, { z: 0.34, w: 1.2, c: '#a86a4c', tree: 0.8 }], ['tree', 5.4, { h: 2.2 }]],
+  '724.7,-1940.2 s': [['chest', 5.0, { z: 0.36, c: '#a8323a', c2: '#c9c2b4' }]],
+  '731.5,-1941.7 s': [['planter', 0.3, { z: 0.36, w: 0.7, c: '#8a6a50', tree: 1.0 }]],
+  '748.2,-1944.6 s': [['sacks', 0.4, { n: 2, c: ['#c9c2b4'] }]],
+  '754.1,-1945.9 s': [['lean', 3.0, { n: 5, w: 0.8, h: 2.5 }], ['sacks', 4.6, { n: 6 }]],
+  '761.7,-1947.1 s': [['sand', 2.2, { z: 0.5, R: 0.72, h: 0.66 }], ['sand', 3.7, { z: 0.45, R: 0.62, h: 0.5 }], ['lean', 0.6, { n: 3, w: 0.5, h: 2.4 }]],
+  '605.8,-1935.1 n': [['fence', 0.05, { l: 3.1, h: 2.5, z: 0.06 }], ['fence', 4.15, { l: 3.2, h: 2.35, z: 0.06, rust: 1 }], ['bricks', 1.5, { w: 2.2, h: 0.75, z: 0.3 }], ['lean', 3.5, { n: 4, w: 0.6, h: 2.4 }], ['planks', 4.4]],
+  '613.6,-1936 n': [['cart', 1.8, { flip: 1 }], ['drum', 3.7, { z: 0.4, tall: 1, c: '#2f5f9c' }], ['planter', 6.3, { z: 0.3, w: 2.6, h: 0.32, c: '#c8602c' }], ['canopy', 4.9, { w: 6, y: 6.5 }], ['drum', 7.6, { z: 0.45, tall: 1, c: '#2f3236' }]],
+  '620.2,-1940.4 n': [['sacks', 1.4, { n: 2, c: ['#d9d6ce'] }], ['bats', 4.0, { w: 1.6, z: 0.2 }]],
   '628,-1938.6 n': [['planter', 1.0, { w: 1.5, c: '#a8582c', tree: 0.7 }], ['sacks', 2.4, { n: 3 }], ['cart', 4.6, { load: 'greens' }]],
   '636.2,-1940 n': [['tree', 0.6, { h: 2.6 }], ['tree', 3.7, { h: 3.0, guard: 'bam' }], ['chest', 6.0, { z: 0.36, c2: '#3f5a8a' }], ['drum', 7.0, { z: 0.45, tall: 1, c: '#2f3236' }]],
   '636.2,-1940 e': [['slab', 4.8], ['bench', 8.4, { m: 'con' }]],

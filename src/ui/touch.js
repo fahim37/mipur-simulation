@@ -37,7 +37,7 @@ export class Touch {
   side() { const s = this.x.set; this.left = this.mode === 'drive' || this.mode === 'fly' && s.steer === 'buttons' ? s.swap === 'r' : !!s.lefty; this.x.root.classList.toggle('lefty', this.left); applyPads(this, s); }
   setMode(m) { if (m === this.mode) return; this.mode = m; this.side(); this.r.dataset.mode = m === 'drive' ? 'drive' : m === 'ride' || m === 'metro' || m === 'fly' ? m : m === 'cut' ? 'cut' : 'foot'; this.release(); }
   /** Offers that are up: the picture of each, or ''. The hand button shows what it will do. */
-  hints(enter, action) { this.r.classList.toggle('w-enter', !!enter); this.r.classList.toggle('w-action', !!action); this.x.root.classList.toggle('act', !!action); /* the offers make room for the hand */ if (action && action !== this.actIc) { this.actIc = action; for (const b of this.r.querySelectorAll('.tb.action')) b.innerHTML = svg(action); } }
+  hints(enter, action, quiet) { this.r.classList.toggle('w-quiet', !!quiet); this.r.classList.toggle('w-enter', !!enter); this.r.classList.toggle('w-action', !!action); this.x.root.classList.toggle('act', !!action); /* the offers make room for the hand */ if (action && action !== this.actIc) { this.actIc = action; for (const b of this.r.querySelectorAll('.tb.action')) b.innerHTML = svg(action); } }
   /** What is in the hand, how many rounds, aiming or not: only changes reach the page. */
   arms(s) {
     if (this.auto && (this.mode === 'foot' ? s.aiming : this.brk && Math.abs(s.speed || 0) < 4)) this.setAuto(false); /* aiming, or braked to a stop: he wants to stay here */

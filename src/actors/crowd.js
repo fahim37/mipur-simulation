@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { worldMat, depthMat } from '../render/shade.js';
 import { cast, CAST } from '../render/shadows.js';
-import { NB, bakeClips, IDLES } from './anim.js'; import { OCC } from '../render/occlude.js';
+import { NB, BI, bakeClips, IDLES, PHONE, HD, PALM, RADIAL } from './anim.js'; import { OCC } from '../render/occlude.js';
 
 export const SLOT = { skin: 0, hair: 1, top: 2, bot: 3, scarf: 4, shoe: 5, alt: 6, par: 7 }; // columns of the colour texture; par = pattern of top, bottom, scarf and a random number
 export const PAT = { plain: 0, check: 1, stripe: 2, gamcha: 3, print: 4, denim: 5, dots: 6, pin: 7 };
@@ -97,15 +97,30 @@ function animTexture(B) {
 }
 
 const GONE = { type: 'dispose' }; /* what three.js listens to; its own dispose() of an instanced mesh does not know shared buffers */
-const PROP = { phone: 1, film: 1, tea: 2, vend: 2, sitstool: 2 }, _pl = new Float32Array(24), _m = new THREE.Matrix4(), BLEND = .22, STRIDE = 26; // floats a person: matrix 16, aA 4, aB 4, aId 2
+const PROP = { tea: 2, vend: 2, sitstool: 2 }, _pl = new Float32Array(24), _m = new THREE.Matrix4(), BLEND = .22, STRIDE = 26; // floats a person: matrix 16, aA 4, aB 4, aId 2
+/** A phone, 7.4 x 15.6 x 0.9 cm: x across, y along, z out of the screen. uv: 0..1 the screen side, +2 the back with its lenses, +4 the rim. */
+const WRIST = [.518, .966, -.016], MOST = 16;
+function phoneMesh() {
+  const pos = [], nor = [], uv = [], idx = [], W = .037, H = .078, T = .0045, r = .009, P = []; for (let q = 0; q < 4; q++) for (let i = 0; i < 3; i++) { const a = (q + i / 2) * Math.PI / 2; P.push([(W - r) * (q === 0 || q === 3 ? 1 : -1) + r * Math.cos(a), (H - r) * (q < 2 ? 1 : -1) + r * Math.sin(a)]); }
+  const face = (L, z, s, o) => { const n = pos.length / 3; for (const [x, y] of L) { pos.push(x, y, z); nor.push(0, 0, s); uv.push(x / W / 2 + .5 + o, y / H / 2 + .5); } for (let i = 2; i < L.length; i++) s > 0 ? idx.push(n, n + i - 1, n + i) : idx.push(n, n + i, n + i - 1); }, rim = (L, z0, z1, o) => L.forEach(([x, y], i) => { const [u, v] = L[(i + 1) % L.length], l = Math.hypot(u - x, v - y), n = pos.length / 3; pos.push(x, y, z0, u, v, z0, u, v, z1, x, y, z1); for (let k = 0; k < 4; k++) { nor.push((v - y) / l, (x - u) / l, 0); uv.push(o + .5, .5); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); });
+  face(P, T, 1, 0); face(P, -T, -1, 2); rim(P, -T, T, 4); const C = [[-.004, .036], [.030, .036], [.030, .070], [-.004, .070]]; face(C, -T - .002, -1, 2); rim(C, -T - .002, -T, 4);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const mat = worldMat({ name: 'phones', side: THREE.DoubleSide, surf: `s.rough = 0.35; s.alb = vec3( 0.018, 0.020, 0.026 );
+if ( vUv.x < 1.5 ) { vec2 p = vUv; float in1 = step( abs( p.x - 0.5 ), 0.455 ) * step( abs( p.y - 0.5 ), 0.475 ); vec3 sky = mix( vec3( 0.55, 0.60, 0.58 ), vec3( 0.42, 0.62, 0.86 ), smoothstep( 0.45, 0.80, p.y ) ), c = mix( vec3( 0.30, 0.28, 0.25 ), sky, step( 0.42, p.y ) ); c = mix( c, vec3( 0.16, 0.12, 0.11 ), smoothstep( 0.02, -0.02, length( ( p - vec2( 0.48, 0.44 ) ) * vec2( 1.0, 0.62 ) ) - 0.12 ) ); c = mix( c, vec3( 0.05 ), step( p.y, 0.15 ) ); c = mix( c, vec3( 0.9, 0.08, 0.06 ), step( length( ( p - vec2( 0.5, 0.085 ) ) * vec2( 1.0, 2.1 ) ), 0.085 ) ); s.emis = c * in1 * mix( 0.75, 0.42, uNight ); s.rough = 0.15; }
+else if ( vUv.x < 3.5 ) { vec2 q = vUv - vec2( 2.0, 0.0 ); s.alb = vec3( 0.05, 0.075, 0.12 ); float l = min( length( ( q - vec2( 0.56, 0.88 ) ) * vec2( 1.0, 2.1 ) ), length( ( q - vec2( 0.78, 0.78 ) ) * vec2( 1.0, 2.1 ) ) ); s.alb = mix( s.alb, vec3( 0.32 ), smoothstep( 0.115, 0.105, l ) ); s.alb = mix( s.alb, vec3( 0.004 ), smoothstep( 0.085, 0.075, l ) ); }
+else s.alb = vec3( 0.20, 0.21, 0.23 );` }), m = new THREE.InstancedMesh(g, mat, MOST); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'phones'; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m;
+}
+/** Phone to hand bone in the bind pose, for each clip that holds one. */
+const GRIP = {}; for (const k in PHONE) { const [d, a, b, c] = PHONE[k], u = Math.cos(d * Math.PI / 180), v = Math.sin(d * Math.PI / 180), U = HD.map((x, i) => x * u + RADIAL[i] * v), N = PALM, X = [U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]], C = WRIST.map((x, i) => x + HD[i] * a + PALM[i] * b + RADIAL[i] * c); GRIP[k] = [...X, 0, ...U, 0, ...N, 0, ...C, 1]; }
+const _h = new Float32Array(12), _q = new THREE.Matrix4();
 export class Crowd {
   /** lib: { models: { name: { lods: [geometry, ...] } }, texA, texN, metre }, dress(name, seed) gives the colours. */
   constructor({ scene, Q, lib, dress, max = Q.low ? 256 : 360 }) {
     this.Q = Q; this.lib = lib; this.dress = dress; this.max = max; this.list = []; this.free = Array.from({ length: max }, (_, i) => max - 1 - i); this.clips = bakeClips().byName; this.group = new THREE.Group(); this.group.name = 'crowd'; scene.add(this.group);
     this.tint = new Uint8Array(8 * max * 4); this.tintTex = new THREE.DataTexture(this.tint, 8, max); this.tintTex.minFilter = this.tintTex.magFilter = THREE.NearestFilter; this.tintTex.needsUpdate = true;
     const uniforms = { uAnim: { value: lib.anim ??= animTexture(bakeClips()) }, uTint: { value: this.tintTex }, uTexA: { value: lib.texA }, uTexN: { value: lib.texN }, uMetre: { value: lib.metre }, uFace: { value: lib.face }, uFaceS: { value: lib.faceS } };
-    const V = [{ NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { NW: 2, PARTS: 1 } : { NW: 2, SMOOTH: 1, PARTS: 1 }, { NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [12, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
-    this.sets = {}; this.order = []; for (const name in lib.models) if (lib.models[name].crowd !== false) this.sets[name] = lib.models[name].lods.slice(0, 3).map((g, l) => this.batch(name, g, l)); this.info = { drawn: 0, lod: [0, 0, 0], tris: 0, calls: 0 };
+    const V = [{ NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { NW: 2, PARTS: 1, LOOK: 1 } : { NW: 2, SMOOTH: 1, PARTS: 1, LOOK: 1 }, { NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [12, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
+    this.phones = phoneMesh(); this.group.add(this.phones); this.tex = bakeClips().tex; this.sets = {}; this.order = []; for (const name in lib.models) if (lib.models[name].crowd !== false) this.sets[name] = lib.models[name].lods.slice(0, 3).map((g, l) => this.batch(name, g, l)); this.info = { drawn: 0, lod: [0, 0, 0], tris: 0, calls: 0 };
   }
   batch(name, geo, l, cap = 24) {
     const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const { mat, depth } = this.mats[l], m = new THREE.InstancedMesh(g, mat, 0), D = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE, 1); /* everything about a person in one buffer: one upload a mesh instead of four */
@@ -123,7 +138,15 @@ export class Crowd {
     if (!this.sets[model]) throw new Error('no person called ' + model); if (!this.free.length) return null; const look = this.dress(model, seed), c = { model, seed, id: this.free.pop(), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, clip: 'idle', phase: (seed * .618) % 1, speed: 1.3, rate: 1, scale: look.scale, look: 0, visible: true, done: false, prop: 0, lod: -1, _c: '', _p: '', _pp: 0, _b: 0, _q: 0, _set: this.sets[model], _idle: ((l) => l[Math.floor(((seed * 7919) >>> 3) % l.length)])(IDLES[model.startsWith('woman') ? 'woman' : model === 'old_man' ? 'old' : 'man']), _k: this.list.length }; this.list.push(c); this.paint(c, look); return c;
   }
   remove(c) { if (c._k < 0 || this.list[c._k] !== c) return; const l = this.list.pop(); if (l !== c) { this.list[c._k] = l; l._k = c._k; } c._k = -1; this.free.push(c.id); }
+  /** The bone of the right hand in row a (four numbers of the clip's place), added to _h with weight w. */
+  handRow(M, a, w) { const T = this.tex, n = NB * 12, o = BI.handR * 12, i = M[a] * n + o, j = M[a + 1] * n + o, t = M[a + 2]; for (let k = 0; k < 12; k++) _h[k] += (T[i + k] + (T[j + k] - T[i + k]) * t) * w; }
+  /** Puts a phone into the hand of the person whose numbers start at m. It comes and goes with the change of clip. */
+  phone(p, M, m) {
+    const on = GRIP[p.clip], G = on || GRIP[p._p], f = M[m + 19], s = on ? 1 - f : f, n = this.phones.count; if (!G || s < .15 || n >= MOST) return; _h.fill(0); this.handRow(M, m + 16, 1 - f); if (f > 0) this.handRow(M, m + 20, f); const e = _q.elements, h = _h;
+    for (let c = 0; c < 4; c++) { const x = G[c * 4], y = G[c * 4 + 1], z = G[c * 4 + 2], w = c === 3 ? 1 : 0, k = c < 3 ? s : 1, a = (h[0] * x + h[1] * y + h[2] * z + h[3] * w) * k, b = (h[4] * x + h[5] * y + h[6] * z + h[7] * w) * k, d = (h[8] * x + h[9] * y + h[10] * z + h[11] * w) * k; for (let r = 0; r < 3; r++) e[c * 4 + r] = M[m + r] * a + M[m + 4 + r] * b + M[m + 8 + r] * d + w * M[m + 12 + r]; e[c * 4 + 3] = w; } this.phones.setMatrixAt(n, _q); this.phones.count = n + 1;
+  }
   update(camera, dt = 0) {
+    this.phones.count = 0;
     const C = this.clips, pl = _pl, e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, [d0, d1, d2] = this.dist, k = Math.tan(camera.fov * Math.PI / 360) / .45, cx = camera.matrixWorld.elements[12], cy = camera.matrixWorld.elements[13], cz = camera.matrixWorld.elements[14], inf = this.info; inf.lod[0] = inf.lod[1] = inf.lod[2] = 0;
     for (let i = 0, n = 0; i < 3; i++) for (let s = -1; s < 2; s += 2) { const a = e[3] + s * e[i], b = e[7] + s * e[4 + i], c = e[11] + s * e[8 + i], d = e[15] + s * e[12 + i], l = Math.hypot(a, b, c); pl[n++] = a / l; pl[n++] = b / l; pl[n++] = c / l; pl[n++] = d / l; }
     for (let i = 0; i < this.order.length; i++) this.order[i].n = 0;
@@ -134,9 +157,9 @@ export class Crowd {
       const L = d < d0 ? 0 : d < d1 ? 1 : 2; p.lod = L; let b = p._set[L] || p._set[p._set.length - 1]; if (b.n >= b.cap) b = this.grow(b); const q = b.n++, M = b.D.array, m = q * STRIDE, s = p.scale, c = Math.cos(p.yaw) * s, sn = Math.sin(p.yaw) * s; inf.lod[L]++;
       if (p.pitch || p.roll) { const cp = Math.cos(p.pitch), sp = Math.sin(p.pitch), cr = Math.cos(p.roll), sr = Math.sin(p.roll); M[m] = c * cr + sn * sp * sr; M[m + 1] = cp * sr * s; M[m + 2] = -sn * cr + c * sp * sr; M[m + 4] = -c * sr + sn * sp * cr; M[m + 5] = cp * cr * s; M[m + 6] = sn * sr + c * sp * cr; M[m + 8] = sn * cp; M[m + 9] = -sp * s; M[m + 10] = c * cp; }
       else { M[m] = c; M[m + 1] = 0; M[m + 2] = -sn; M[m + 4] = 0; M[m + 5] = s; M[m + 6] = 0; M[m + 8] = sn; M[m + 9] = 0; M[m + 10] = c; } M[m + 3] = M[m + 7] = M[m + 11] = 0; M[m + 12] = p.x; M[m + 13] = p.y; M[m + 14] = p.z; M[m + 15] = 1;
-      row(M, m + 16, cl, p.phase); M[m + 19] = p._b > 0 ? p._b * p._b * (3 - 2 * p._b) : 0; if (p._b > 0) row(M, m + 20, C[p._p], p._pp); M[m + 23] = p.look; M[m + 24] = p.id; M[m + 25] = p.prop || PROP[p.clip] || 0;
+      row(M, m + 16, cl, p.phase); M[m + 19] = p._b > 0 ? p._b * p._b * (3 - 2 * p._b) : 0; if (p._b > 0) row(M, m + 20, C[p._p], p._pp); M[m + 23] = p.look; M[m + 24] = p.id; { const u = p.prop || PROP[p.clip] || 0; M[m + 25] = u === 1 ? 0 : u; } /* 1: the old phone in the model, stays hidden */ if (d < 45 && (PHONE[p.clip] || (p._b > 0 && PHONE[p._p]))) this.phone(p, M, m);
     }
-    inf.drawn = inf.tris = inf.calls = 0; for (let i = 0; i < this.order.length; i++) { const b = this.order[i], n = b.n; b.m.count = n; b.m.visible = n > 0; if (b.sh) { b.sh.count = n; b.sh.visible = n > 0; } if (!n) continue; inf.drawn += n; inf.tris += n * b.tris; inf.calls++; up(b.D, b.rg, n * STRIDE); }
+    if ((this.phones.visible = this.phones.count > 0)) this.phones.instanceMatrix.needsUpdate = true; inf.drawn = inf.tris = inf.calls = 0; for (let i = 0; i < this.order.length; i++) { const b = this.order[i], n = b.n; b.m.count = n; b.m.visible = n > 0; if (b.sh) { b.sh.count = n; b.sh.visible = n > 0; } if (!n) continue; inf.drawn += n; inf.tris += n * b.tris; inf.calls++; up(b.D, b.rg, n * STRIDE); }
   }
 }
 function row(o, a, c, ph) { const x = ph * (c.loop ? c.n : c.n - 1), i = Math.min(Math.floor(x), c.n - 1), j = c.loop ? (i + 1) % c.n : Math.min(i + 1, c.n - 1); o[a] = c.row + i; o[a + 1] = c.row + j; o[a + 2] = Math.min(1, x - i); }

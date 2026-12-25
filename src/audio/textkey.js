@@ -1,0 +1,2 @@
+/** Short key of a spoken text, so that a recording is found by what is written on the screen. The same in the game and in tools/voice/pack.mjs. */
+export const textKey = (s) => { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b); b ^= b >>> 13; } return ((a >>> 0) * 1048576 + ((b >>> 0) & 1048575)).toString(36); };

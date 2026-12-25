@@ -4,3 +4,5 @@ const LAT = 'U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2
 let done; export function loadFonts() {
   return done ||= Promise.all([[b5, '500', BEN], [l5, '500', LAT], [FONTS['anek-bangla-bengali-700'], '700', BEN], [FONTS['anek-bangla-latin-700'], '700', LAT], [FONTS['anek-bangla-bengali-800'], '800', BEN], [FONTS['anek-bangla-latin-800'], '800', LAT]].map(([d, weight, unicodeRange]) => { const f = new FontFace('Anek Bangla', d, { weight, unicodeRange }); document.fonts.add(f); return f.load().catch(() => null); }));
 }
+/** The lettering is painted and nobody paints on canvas c again: once texture t is on the graphics card, the copy in memory goes (a sheet of 1024 x 2400 is 9 MB). */
+export function lastPaint(t, c) { t.onUpdate = () => { t.onUpdate = null; t.image = { width: 1, height: 1 }; c.width = c.height = 0; }; t.needsUpdate = true; }
