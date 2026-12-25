@@ -17,7 +17,10 @@ PAIRS = [dict(a=E13, b=(W13,), box=(240, -80, 1815, 960), apart=lambda x: 11.0 i
          dict(a=(MAZ,), b=(24448074,), box=(-2000, 940, -1590, 1190), mode='set', apart=lambda x: 10.2, w={MAZ: 8.6, 24448074: 8.6}),
          dict(a=(155988499,), b=(372968131,), box=(-1770, 130, -1375, 750), mode='set', apart=lambda x: 11.5, w={155988499: 9.0, 372968131: 9.0}),
          dict(a=(344960257,), b=(349875112,), box=(-870, 190, -535, 440), mode='set', apart=lambda x: 13.0, w={}),
-         dict(a=(297729345,), b=(349876612,), box=(-1660, 990, -1480, 2420), mode='max', apart=lambda x: 13.2, w={})]
+         dict(a=(297729345,), b=(349876612,), box=(-1660, 990, -1480, 2420), mode='max', apart=lambda x: 13.2, w={}),
+         dict(a=(367724452, 1071432952, 967449476, 1108271151), b=(678088752, 678088753, 678089343, 700096560, 678089344, 678090169, 1108271150, 678090170), box=(-800, 470, 300, 2660), apart=lambda x: float(np.interp(x, (-380, -330, -160, -110), (10.1, 9.2, 9.2, 8.5))), w={}),
+         dict(a=(24402705,), b=(MAZB,), box=(-2215, 1540, -2020, 2650), apart=lambda x: 7.4, w={24402705: 6.2, MAZB: 6.2}),
+         dict(a=(141697292,), b=(711271206,), box=(-2790, 2560, -800, 3230), apart=lambda x: 13.6, w={141697292: 11.4, 711271206: 11.4})]  # the last three: 60 Feet Road, Mazar Road south, Mirpur Road at Technical
 OPEN = [(-9, -22, 62), (1890, 935, 48), (2519, -1736, 45)]       # crossings: no median there
 METRO = LineString(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'metro_line.json'))))  # as the game draws it (lm_align.js)
 
