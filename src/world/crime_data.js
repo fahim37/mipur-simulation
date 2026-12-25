@@ -1,8 +1,8 @@
 // Where the crime places stand: found from the map (kerb of the nearest main road), so the builder in the worker and the game on the page agree. No three.js here.
 /** [x, z of the open plot, what it is, metres from the kerb to the front (null: as deep as the plot asks), half width, depth] */
 export const PLOT = { bank: [-190, -600, 'bank', 9.5, 8, 17], gun1: [-334, -1231, 'gun', null, 3.5, 6.2], gun2: [-1376, 819, 'gun', null, 3.5, 6.2], garage: [721, -1634, 'garage', 10.5, 8, 12], den: [100, -2520, 'den', 6, 12, 32], gold: [-288, 33, 'shop', null, 3, 5], sweet: [367, 869, 'shop', null, 3, 5], phone: [721.8, 1784.4, 'shop', null, 3, 5], pharm: [640, 131, 'shop', null, 3, 5] };
-/** What the player can reach. Half-done parts stay out of the game until their test driver plays them through. */
-export const OPEN = { bank: true, story: false, van: false };
+/** What the player can reach: one word here takes the story or the money van out of the game. */
+export const OPEN = { story: true, van: true };
 let was = null, wasMap = null;
 /** name -> { x, z, yaw, s, c } of the middle of the front: local +z looks at the road, -z goes in. k: the kerb straight before it. */
 export function crimeSpots(map, graph) {

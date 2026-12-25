@@ -1,0 +1,36 @@
+// How people answer to what happens to them and round them, and whom they remember. Mixed into Peds.
+// p.mem: what he thinks of the player, -1 afraid or angry, 1 a friend, 0 nothing; until p.memT.
+const wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), R = Math.random, MIND = 240;
+export const REACTS = {
+  remember(p, m) { p.mem = m; p.memT = this.t + MIND; },
+  /** The player did it, if he stands there or it was his vehicle. */
+  mine(p) { const P = this.g.player, r = P.car ? 7 : 2.6; return (p.c.x - P.x) ** 2 + (p.c.z - P.z) ** 2 < r * r; },
+  /** Turns to something and shows what he thinks of it. how: film, watch, angry, cheer, dance, call. */
+  stare(p, x, z, how, t, src, far = 3.5) { if (p.job) this.quit(p); const C = this.clips; p.st = 'gawk'; p.how = how; p.src = src || null; p.gx = x; p.gz = z; p.dl = 0.15 + R() * 0.5; p.t = p.dl + t; p.far = far; p.c.clip = 'idle'; p.c.speed = 1; p.gc = how === 'call' ? 'phone' : C[how] ? how : 'idle2'; p.rcT = this.t + 8 + R() * 6; },
+  calm(p) { return (p.st === 'walk' || p.st === 'idle') && !p.cr && !p.keep && !p.cop && !p.sells && !p.fg && !p.en && p.job !== 'talk' && p.job !== 'follow'; },
+  /** Once a second: what lies about, who needs help, whom he knows, loud music. */
+  notice(P) {
+    const g = this.g, L = this.list, dead = g.brawl?.dead, q = g.player, loud = q.st === 'drive' && q.car && Math.abs(q.speed || 0) < 2 && g.audio?.radio?.current >= 0; let films = 0; for (const p of L) if (p.st === 'gawk' && p.how === 'film') films++; const most = g.Q.low ? 3 : 6;
+    for (const p of L) {
+      if (p.st === 'down' && !p.dead && p.hp > 0 && !p.hl && !p.en && !p.cop && !p.keep && (p.c.x - P.x) ** 2 + (p.c.z - P.z) ** 2 < 3600) this.callHelp(p); if (!this.calm(p) || (p.rcT || 0) > this.t) continue; const c = p.c, d2 = (c.x - P.x) ** 2 + (c.z - P.z) ** 2; if (d2 > 4900) continue;
+      if (p.mem && p.memT > this.t && P.onFoot && d2 < 130 && !q.dead && !g.police.stars) { p.rcT = this.t + 14 + R() * 10; if (p.mem > 0) { if (p.job) continue; p.job = 'hail'; p.jp = 1; p.jt = 0; p.js = -1; p.jo = null; p.st = 'idle'; } else if (!p.woman && p.model !== 'old_man' && p.nt * 13 % 1 < 0.2 && !p.told) { p.told = true; this.stare(p, P.x, P.z, 'call', 2.4, q, 50); g.after(2.6, () => this.friends(p)); } else { if (p.job) this.quit(p); p.st = 'flee'; p.t = 2.5 + R() * 2; p.fx = P.x; p.fz = P.z; c.clip = 'flee'; } continue; }
+      if (loud && d2 < 170 && !p.road) { p.rcT = this.t + 9 + R() * 6; if (p.nt < 0.3) this.stare(p, P.x, P.z, 'dance', 4 + R() * 5, null, 5); else if (p.nt > 0.8) this.stare(p, P.x, P.z, 'angry', 2.4, null, 5); continue; }
+      if (dead) for (const o of dead) { const e = (o.c.x - c.x) ** 2 + (o.c.z - c.z) ** 2; if (o.gone || e > 120 || R() < 0.25) continue; const h = p.nt < 0.25 ? 'flee' : p.nt < 0.5 && films < most ? 'film' : p.nt < 0.66 ? 'call' : 'watch'; if (h === 'flee') { if (p.job) this.quit(p); p.st = 'flee'; p.t = 3; p.fx = o.c.x; p.fz = o.c.z; c.clip = 'flee'; p.rcT = this.t + 20; } else { if (h === 'film') films++; this.stare(p, o.c.x, o.c.z, h, 7 + R() * 9, null, 2.2 + p.nt * 2.4); p.rcT = this.t + 25; } break; } }
+  },
+  /** Two or three of his mates come over to talk about it. */
+  friends(p) { const B = this.g.brawl; if (p.gone || p.st === 'down' || p.st === 'flee' || this.g.player.dead || !B) return; let n = 0; for (const o of this.list) { if (n > 1 || o === p || !this.calm(o) || o.woman || o.model === 'old_man' || (o.c.x - p.c.x) ** 2 + (o.c.z - p.c.z) ** 2 > 400) continue; if (o.job) this.quit(o); if (B.start(o, true)) n++; } if (n) { if (p.st === 'gawk') { p.src = null; p.st = 'idle'; p.t = 1; } B.start(p, true); this.g.toast?.('ওর বন্ধুরা আইতাছে!', 'He has called his friends'); } },
+  // ---------------------------------------------------------------- somebody is down
+  callHelp(p) { let b = null, m = 196; for (const o of this.list) { if (!this.calm(o) || o.job || o.nt < 0.35 || o.mem < 0) continue; const d = (o.c.x - p.c.x) ** 2 + (o.c.z - p.c.z) ** 2; if (d < m) { m = d; b = o; } } if (!b) return; const dx = b.c.x - p.c.x, dz = b.c.z - p.c.z, l = Math.hypot(dx, dz) || 1; if (!this.send(b, 'help', p.c.x + dx / l * 0.8, p.c.z + dz / l * 0.8, Math.atan2(dx, dz), p, 2)) return; p.hl = b; p.t = Math.max(p.t, Math.min(7, 1.2 + l / 2.4)); },
+  helpStep(p, c) { const o = p.jo; if (!o || o.gone || o.dead) return this.quit(p); if (o.st === 'down') { c.clip = 'help'; if (p.jt > 0.6) o.t = Math.min(o.t, 0); if (p.jt > 5) this.quit(p); return; } if (o.st === 'up') { c.clip = 'help'; return; } if (p.js < 0) { p.js = 1; p.jt = 0; c.clip = 'talk'; c.phase = 0; } if (p.jt > 2.2) this.quit(p); },
+  /** On his feet again with somebody's help: thanks him, limps on. */
+  thank(p) { const h = p.hl; p.hl = null; p.limp = this.t + 14; if (h && h.jo === p && !h.gone) { p.job = 'thank'; p.jp = 1; p.jt = 0; p.js = -1; p.jo = null; p.st = 'idle'; p.ey = Math.atan2(-(h.c.x - p.c.x), -(h.c.z - p.c.z)); p.c.clip = 'idle'; return true; } return false; },
+  // ---------------------------------------------------------------- shots
+  /** Behind the nearest standing vehicle, away from x, z. */
+  hide(p, x, z) { const c = p.c; let b = null, m = 120; for (const q of this.g.cars.list) { if (q === this.g.player.car || Math.abs(q.speed) > 0.5 || q.dead) continue; const d = (q.x - c.x) ** 2 + (q.z - c.z) ** 2; if (d < m && d > 1) { m = d; b = q; } } if (!b) return false; const dx = b.x - x, dz = b.z - z, l = Math.hypot(dx, dz) || 1, r = b.M.wid / 2 + 0.6, s = Math.sin(b.yaw), k = Math.cos(b.yaw), e = dx / l * k - dz / l * s, f = dx / l * s + dz / l * k; if (l < 3) return false; const side = Math.abs(e) > 0.35, lx = side ? Math.sign(e) * r : 0, lz = side ? 0 : Math.sign(f) * (b.M.len / 2 + 0.6); if (p.job) this.quit(p); return this.send(p, 'hide', b.x + lx * k + lz * s, b.z - lx * s + lz * k, Math.atan2(dx, dz), null, 3); },
+  /** A vehicle hoots: whoever is on the road in front of it steps to the nearer side. */
+  hoot(b) { const s = Math.sin(b.yaw), k = Math.cos(b.yaw); for (const p of this.list) { if (!p.road || p.keep || p.cop || (p.st !== 'walk' && p.st !== 'idle')) continue; const dx = p.c.x - b.x, dz = p.c.z - b.z, f = -dx * s - dz * k, r = dx * k - dz * s; if (f < 0 || f > 12 || Math.abs(r) > b.M.wid / 2 + 0.8) continue; if (p.cr === 2) p.hur = 1.9; else { if (p.job) this.quit(p); const e = r < 0 ? -1 : 1; p.st = 'flee'; p.t = 0.8; p.fx = p.c.x - k * e * 3; p.fz = p.c.z + s * e * 3; p.c.clip = 'flee'; } } },
+  /** Missed by a hair: shakes his fist after it. */
+  close(p) { const b = p.missed; p.missed = null; if (!b || b.dead || p.nt < 0.35 || p.road || (b.x - p.c.x) ** 2 + (b.z - p.c.z) ** 2 > 1600) return false; this.stare(p, b.x, b.z, 'angry', 2.2, b, 60); return true; },
+  /** Short things on the spot. */
+  spotStep(p, c, dt) { const j = p.job; if (j === 'hail') { const P = this.g.player; c.yaw += wrap(Math.atan2(-(P.x - c.x), -(P.z - c.z)) - c.yaw) * Math.min(1, dt * 7); if (p.js < 0 && p.jt > 0.35) { p.js = 1; c.clip = 'salam'; c.phase = 0; } if (p.jt > 2) this.quit(p); } else if (j === 'thank') { if (p.js < 0) { p.js = 1; c.clip = 'salam'; c.phase = 0; } if (p.jt > 1.8) this.quit(p); } else if (j === 'hide') { if (c.clip !== 'duck') c.clip = 'duck'; if (p.jt > 5 + p.nt * 6) this.quit(p); } },
+};

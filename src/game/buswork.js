@@ -1,5 +1,5 @@
 // Bus driver's work: a line with real stops, people who walk in and out by the door, fares, comfort, a helper who hangs out of the door and a rival bus that takes your passengers.
-import { Follow, steerTo, lookAhead } from './follow.js'; import { stepBody } from '../vehicles/drive.js'; import { dig, el } from '../ui/text.js';
+import { Follow, steerTo, lookAhead } from './follow.js'; import { stepBody } from '../vehicles/drive.js'; import { dig, el, two } from '../ui/text.js';
 const L = (bn, en) => ({ bn, en }), R = Math.random, cl = (x, a, b) => (x < a ? a : x > b ? b : x), O = {}, D = {}, P0 = { x: 0, z: 0 }, gold = 0xffb400, STOP = { gas: 0, brake: 1, steer: 0, hand: false, hold: true };
 export const isBus = (t) => t === 'bus' || t === 'doubledecker';
 /** The lines. Stops are rough places; kerb() finds the bay at the kerb on the side the bus comes along. */
@@ -32,7 +32,7 @@ export class BusWork {
   /** A traffic bus has come to rest in the bay. */
   arrive(q, b) { const a = b.ai; if (q.main) { a.did = q.main; a.dwell = 5 + R() * 5; q.b = b; return; } a.did = q; a.dwell = q.alt ? 6 + R() * 5 : 8 + R() * 9; q.b = b; q.t = 0.8; q.off = (R() * 3) | 0; q.on = 1 + ((R() * 3) | 0); q.out = q.out || []; const P = this.g.player; if (Math.hypot(b.x - P.x, b.z - P.z) < 60) this.g.sfx('door_open', b, 0.5); }
   /** The small panel under the objective: seats taken and how the passengers feel. */
-  panel(on, seats, word) { if (!this.box) return; const c = Math.round(this.comf / 4), k = on ? seats + word + c : ''; if (k === this.shown) return; this.shown = k; this.box.classList.toggle('off', !on); if (!on) return; this.bt.textContent = seats; this.bi.textContent = word; this.bs.style.transform = `scaleX(${c / 25})`; this.bs.className = c < 8 ? 'bad' : c < 15 ? 'mid' : ''; }
+  panel(on, seats, word) { if (!this.box) return; const c = Math.round(this.comf / 4), k = on ? (seats.bn || seats) + (word.bn || word) + c : ''; if (k === this.shown) return; this.shown = k; this.box.classList.toggle('off', !on); if (!on) return; this.bt.innerHTML = two(seats); this.bi.innerHTML = two(word); this.bs.style.transform = `scaleX(${c / 25})`; this.bs.className = c < 8 ? 'bad' : c < 15 ? 'mid' : ''; }
   // ---------------------------------------------------------------- how the ride feels
   /** Comfort 0..100: hard braking, sharp corners, knocks and jumps cost, a quiet stretch heals. Returns how much was lost in this step. */
   feel(b, dt) {

@@ -1,29 +1,41 @@
 # আবার ঝামেলা (Abar Jhamela): Jam City
 
-An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle, hire a rickshaw, ride the metro, outrun the police, do odd jobs.
+An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and sell it, hire a rickshaw, ride the metro, do odd jobs, rob a bank, outrun the police.
 
 **Play:** https://fahimstack.tech/mirpur (Chrome or Edge is best; hold a phone sideways).
 **Offline:** `npm install`, `npm run build`, then double-click `dist/index.html`. It is one file.
 **On a phone:** serve `dist/index.html` from any web address and open that. Graphics choose themselves; force them with `?q=high` or `?q=low`.
 
 ## Controls
-| | Keyboard and mouse | Phone |
-|---|---|---|
-| Move, look | W A S D, mouse | left stick, drag on the right |
-| Run, jump, hit | Shift, Space, left click | buttons |
-| Get in or out | F | wheel button |
-| Talk, buy, hire, pick up fares | E | hand button |
-| Handbrake, horn, lights, radio | Space, H, L, R | buttons |
-| Map, phone, camera, pause | M, T, C, Esc | buttons at the top |
+| | Keyboard and mouse | Gamepad | Phone |
+|---|---|---|---|
+| Move, look | W A S D, mouse | sticks | drag on the left, drag on the right |
+| Run, jump | Shift, Space | A, X | runner (tap to keep running), arrow |
+| Get in or out | F | Y | red wheel button, beside a vehicle |
+| Talk, buy, sell, hire, take a job | E | B | red button; its picture shows what it does |
+| Hit | left click | RT | fist |
+| Aim | hold right click | LT | target button, tap again to lower |
+| Fire | left click | RT | gun button; keep the finger on it and drag to move the aim |
+| Change weapon | Q or mouse wheel | LB, RB | button with the weapon and the rounds |
+| Reload | R | left on the cross | round arrow, while aiming (by itself when empty) |
+| Gas, brake, steer | W, S, A D | RT, LT, left stick | pedals; stick, arrows or tilt (Settings) |
+| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | buttons |
+| Look back, change camera | X, C | R3, down | drag |
+| Map, phone, pause | M, T, Esc | View, up, Menu | small map or button, buttons at the top |
 
-A gamepad works too. The full list is in the game under Controls.
+The full list is in the game under Controls. Hints come once, at the moment they are needed; Settings, "Hints" turns them off. The game speaks Bangla, English or both (Settings).
 
 ## Things to do
-- Nine jobs, starting with Tea Mama near Kalshi More (yellow marks on the map).
-- Drive a rickshaw, CNG, easy bike, van or car and press E to carry passengers for money.
-- Stand next to a rickshaw, CNG or bike that has a driver and press E to be driven. Pick a place on the map; Space skips the ride.
-- Climb any of the six metro stations, wait for a train, ride along, walk through the carriages.
-- Tea stalls heal you. Clothes shops sell outfits, a helmet and a cricket bat.
+- **Jobs:** the yellow marks, starting with Tea Mama near Kalshi More. New ones arrive as messages on the phone.
+- **Finding things:** open the map and choose from "Where to?": jobs, weapon store, workshop, bank, shops, tea, clothes, metro. The nearest one is marked and the way is shown. Any mark or place on the map can be picked too.
+- **Passengers:** drive a rickshaw, CNG, easy bike, van or car and press E to carry people for money. Bus stands give work as a bus driver.
+- **Rides and metro:** stand next to a rickshaw, CNG or bike that has a driver and press E to be driven; Space skips the ride. Climb any of the six metro stations and ride along.
+- **Fights:** people hit back. Whoever goes down leaves his money floating above him; walk over it. Tea brings your health back, clothes shops sell outfits, a helmet and a bat.
+- **Weapon store** (red mark, Mirpur 11 and Mirpur 1): knife, bat, pistol, shotgun, SMG, rounds and a vest, in the back room of the hardware shop. No service while the police are after you, and the SMG only after your first robbery. Police and other armed people drop their guns when beaten. Pistol and SMG also work from a vehicle.
+- **Robberies:** aim at a shopkeeper and keep the gun on him while he fills the bag. Some have a stick or a gun under the counter. People in the street put their hands up too.
+- **Workshop** (blue mark, Kalshi Road): drive a stolen vehicle into the left bay to sell it, into the right bay for new paint, which also shakes off the police when nobody is looking. After the first sale orders for special vehicles come by phone; dents cost money.
+- **Bank** (green mark, between Mirpur 10 and 11): walk in, draw a gun, make the manager open the vault and get away with the bag.
+- **Police:** the red lamps at the top right are how badly they want you. Leave the blue circle on the small map and stay out of sight. From three lamps on they shoot.
 
 ## Changing it
 `npm install`, `node tools/gen-assets.mjs`, then `npm run build`. Everything else, including how the map is made, is in `docs/DESIGN.md`.

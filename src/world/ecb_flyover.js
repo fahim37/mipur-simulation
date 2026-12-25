@@ -1,7 +1,7 @@
 // The Mirpur-Banani flyover from its foot at Matikata to the edge of the map, the road beside and under it, the wall round the closed ground. Called from ecb_places.js.
 // Deck, slab sides, girders and piers come from flyover.js; what stands on the slab at x > OWN (parapets, rails, their walls, lamps) is drawn here, because it looks different from Kalshi. Notes: docs/streetview/10-ecb-matikata.md.
 import { K, L, mat } from './lm_kit.js'; import { tree } from './kit.js'; import { pm, pick } from './ecb_kit.js';
-const PI = Math.PI, X0 = 2650, con = mat(L.cast, [1.0, 0.96, 0.88], { dirt: 0.75 }), conD = mat(L.cast, [0.78, 0.75, 0.7], { dirt: 0.95 }), red = mat(L.metal, '#7d302c', { rough: 1.2, dirt: 0.6 }), white = mat(L.metal, '#d8d4c8', { rough: 1, dirt: 0.5 }), steel = mat(L.metal, '#aeb4b6', { rough: 0.9, metal: 0.4, dirt: 0.25 }), cream = mat(L.plaster, '#d6c493', { dirt: 0.8 });
+const PI = Math.PI, X0 = 2650, con = mat(L.cast, [1.7, 1.58, 1.4], { dirt: 0.4 }), conD = mat(L.cast, [1.3, 1.22, 1.1], { dirt: 0.6 }), red = mat(L.metal, '#7d302c', { rough: 1.2, dirt: 0.6 }), white = mat(L.metal, '#d8d4c8', { rough: 1, dirt: 0.5 }), steel = mat(L.metal, '#aeb4b6', { rough: 0.9, metal: 0.4, dirt: 0.25 }), cream = mat(L.plaster, '#d6c493', { dirt: 0.8 });
 export function buildFlyoverSide(M, H) {
   const { graph, map, r, low, kind, E, inc, lap, where } = H, A = map.A, F = A.fS; if (!E.some(q => q.fly && q.x > X0)) return false;
   // ---- outer parapets: a low concrete kerb wall, slanted red posts, one thick rail in red and white lengths; lamps

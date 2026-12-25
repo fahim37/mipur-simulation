@@ -16,6 +16,8 @@ export const ICONS = {
   sprint: [['f', dot(15.8, 4.2, 2.3)], ['s', 'M13.4 8.6l-3 5 3.7 2.8-1.3 5.4M10.2 13.8l-2.8 5.2-4.4.2M13.4 8.6L8.6 9l-2.4 3.6M13.6 8.7l2.9 3.4 3.9-.6', 2.6]],
   gun: [['f', 'M2 6.600h19.600v4.200h-2l-1 1h-5.400l-1 2.400H9.600L8 19.600H3.400l2-8.800H2z'], ['s', 'M10 10.800v3.200', 1.600]],
   knife: [['f', 'M3 20.600l6.400-6.400 2 2L5 22.200zM10.600 12.800L20.800 2.600c.6 4-1.400 8.400-7.400 13z']],
+  reload: [['s', 'M19.800 12a7.800 7.800 0 1 1-2.500-5.700', 2.400], ['f', 'M21.600 2.400v7.200h-7.200z'], ['f', 'M10 15.800v-4.300c0-1.500.9-2.800 2-3.800 1.100 1 2 2.300 2 3.800v4.300z']],
+  bank: [['f', 'M12 1.800L22 7.600v2H2v-2zM2.400 19h19.200v2.800H2.400z'], ['s', 'M5.600 11v7M12 11v7M18.400 11v7', 2.800]],
   swap: [['s', 'M4 9h14l-3.600-3.600M20 15H6l3.600 3.600', 2.600]],
   fist: [['s', 'M6 6.6v3.4M9.9 5.6V10M13.8 5.6V10M17.6 6.6v3.4M5.9 14.2h7.4', 3.1], ['f', 'M15.8 12.4h3.4v3.4c0 3.2-2.2 5.6-5.2 5.6H9.6c-2.8 0-4.8-1.5-5.2-3.8h9.4a2 2 0 0 0 2-2z']],
   bat: [['s', 'M4 20l4.4-4.4', 2.4], ['f', 'M7.9 13.6L17.6 3.4a2.2 2.2 0 0 1 3.1 3.1L10.4 16.1z']],
@@ -74,6 +76,9 @@ export function drawIcon(g, name, x, y, size, col) {
   let p = paths.get(name); if (!p) paths.set(name, p = (ICONS[name] || ICONS.flag).map(([k, d, w]) => [k, new Path2D(d), w || 2.2]));
   g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24); g.fillStyle = g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; for (const [k, q, w] of p) { if (k === 's') { g.lineWidth = w; g.stroke(q); } else g.fill(q, k === 'e' ? 'evenodd' : 'nonzero'); } g.restore();
 }
+/** What the hand button stands for right now, guessed from the English words of the offer. */
+const ACT = [[/^take the job|order|try again/i, 'job'], [/back room/i, 'gun'], [/sell|yard is full/i, 'cash'], [/paint/i, 'wrench'], [/tea/i, 'tea'], [/clothes/i, 'shirt'], [/talk|cashier|anybody|ask|help/i, 'message'], [/hire/i, 'rickshaw'], [/bus/i, 'bus'], [/fare/i, 'person'], [/station|train|metro/i, 'metro'], [/ticket|pay/i, 'cash']];
+export const actIcon = (t) => (ACT.find(([r]) => r.test(t?.en || t || '')) || [0, 'hand'])[1];
 // Map marks: colour and symbol by blip kind.
 export const BLIPS = {
   job: ['#ffb524', 'job'], mission: ['#ffb524', 'flag'], objective: ['#ffb524', 'flag'], shop: ['#2fa8b8', 'shop'], food: ['#2fa8b8', 'food'], tea: ['#2fa8b8', 'tea'], clothes: ['#2fa8b8', 'shirt'], hospital: ['#fff6e0', 'medic', '#d8302a'], garage: ['#8f7be0', 'wrench'], fuel: ['#8f7be0', 'fuel'], home: ['#fff6e0', 'home', '#14201f'],

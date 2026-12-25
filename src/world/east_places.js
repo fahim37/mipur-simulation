@@ -9,7 +9,7 @@ export function buildEast(M, g) {
   const T = {}; T.road13 = road13(M, g, low); T.kalshi = kalshi(M, g, low); if (low && !own) delete M.at; return T;
 }
 /** helpers() of the ECB area for another box, plus what both roads need: runs of bays along a kerb, trees, goods. */
-function kit(M, g, box, seed) {
+export function kit(M, g, box, seed) {
   const H0 = helpers(M, g, box, seed), fits = (x, z, ...a) => !inMouth(x, z) && H0.fits(x, z, ...a), H = { ...H0, fits }, { r, low, kind, near, mark, kerb, each, bin, inc, inBox, BUILT } = H;
   for (const w of M.out.walls) { if (!inBox(w[0], w[1]) || w[4] > 2) continue; const l = Math.hypot(w[2] - w[0], w[3] - w[1]); if (l > 14) continue; const n = Math.max(1, Math.ceil(l / 1.6)); for (let i = 0; i <= n; i++) bin([w[0] + (w[2] - w[0]) * i / n, w[1] + (w[3] - w[1]) * i / n, 0.8]); }
   for (const q of plotRounds()) if (inBox(q[0], q[1])) bin(q); // houses of the missions; inMouth: their way in from the kerb
