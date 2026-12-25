@@ -16,7 +16,7 @@ export class Minimap {
   size(w, h, dpr) { const W = Math.round(w * dpr), H = Math.round(h * dpr); if (W === this.c.width && H === this.c.height) return; this.c.width = W; this.c.height = H; this.w = w; this.h = h; this.d = dpr; this.lag = 1; }
   draw(st, dt) {
     this.lag += dt; if (this.lag < .0125 || !this.w) return; const el = Math.min(this.lag, .1); this.lag = 0; const t0 = performance.now();
-    const g = this.g, d = this.d, W = this.c.width, H = this.c.height, wheels = st.mode === 'drive' || st.mode === 'ride' || st.mode === 'metro', v = Math.abs(st.speed || 0), k = wheels ? clamp((v - 12) / 78, 0, 1) : 0, unit = this.w / 232, e = 1 - Math.exp(-el * 1.6);
+    const g = this.g, d = this.d, W = this.c.width, H = this.c.height, wheels = st.mode === 'fly' || st.mode === 'drive' || st.mode === 'ride' || st.mode === 'metro', v = Math.abs(st.speed || 0), k = wheels ? clamp((v - 12) / 78, 0, 1) : 0, unit = this.w / 232, e = 1 - Math.exp(-el * 1.6);
     this.ppm += ((wheels ? .98 - k * .56 : 1.3) - this.ppm) * e; this.ay += ((wheels ? .60 + k * .1 : .5) - this.ay) * e;
     const s = this.ppm * unit * d, x = st.x, z = st.z, a = st.camYaw, ox = W / 2, oy = H * this.ay, c = Math.cos(a), q = Math.sin(a), want = Math.log2(s); if (want > this.L + .12 || want < this.L - 1.1) this.L = clamp(Math.ceil(want - .1), -1, 1);
     const L = this.L, TW = T / 2 ** L, R = Math.hypot(ox, Math.max(oy, H - oy)) / s, half = TW * .7072 * s;

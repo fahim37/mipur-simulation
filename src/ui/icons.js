@@ -25,6 +25,9 @@ export const ICONS = {
   stick: [['s', dot(12, 12, 6.6), 1.8], ['f', dot(12, 12, 3.2) + 'M12 .8l2.600 3H9.400zM12 23.200l2.600-3H9.400zM.8 12l3-2.600v5.200zM23.200 12l-3-2.600v5.200z']],
   swipe: [['f', 'M9 9.500a1.500 1.500 0 0 1 3 0V14l5.400 1.200a2 2 0 0 1 1.500 2.300l-.7 3.300a2 2 0 0 1-2 1.600h-5a2.500 2.500 0 0 1-2-1L5.600 16.400c-.9-1.300.8-2.600 1.900-1.600L9 16z'], ['s', 'M4 5h16M7 2L4 5l3 3M17 2l3 3-3 3', 1.900]],
   more: [['f', 'M5 9.8a2.200 2.200 0 1 0 0 4.400a2.200 2.200 0 0 0 0-4.400zM12 9.800a2.200 2.200 0 1 0 0 4.400a2.200 2.200 0 0 0 0-4.400zM19 9.800a2.200 2.200 0 1 0 0 4.400a2.200 2.200 0 0 0 0-4.400z']],
+  heli: [['e', 'M8.6 8.400h4.600c3.200 0 5.200 2.200 5.600 5.200h-4.200v3.600H10c-2.600 0-4.400-1.800-4.800-4.400L1.600 11.200V7.600l1.600 1.800zM11 10.200v3.200h5.600c-.4-1.900-1.700-3.200-3.700-3.200z'], ['s', 'M3.600 4.600h17M11.800 4.800v3.200M6.600 20.600h10.800M9.400 17.400v3M14.800 17.400v3', 1.900]],
+  fwd: [['s', 'M4.500 13L12 5.500l7.500 7.500M4.500 20L12 12.500l7.500 7.500', 3.200]],
+  sink: [['s', 'M12 7.600v12.200M6 13.800l6 6 6-6', 3], ['s', 'M5 3.200h14', 2.600]],
   exit: [['s', 'M13 3.6h6.4v16.8H13', 2.6], ['s', 'M15 12H3.4M8.4 6.8L3.2 12l5.2 5.2', 2.8]],
   hand: [['f', 'M8.8 11V4.4a1.8 1.8 0 0 1 3.6 0v5.4l5.2 1.2c1.2.3 1.9 1.3 1.8 2.5l-.5 4.2a4.5 4.5 0 0 1-4.4 4.1h-2.3a4.7 4.7 0 0 1-3.7-1.8l-4-5.3c-1.2-1.7.9-3.5 2.4-2.2z']],
   horn: [['f', dot(5.9, 16.2, 4.2) + 'M12.4 9.6L20 1.8c2.6 2.8 3.2 7.2 1.1 10.9z'], ['s', 'M8.8 13.4l5.8-4.4', 2.8]],
@@ -83,6 +86,6 @@ export const actIcon = (t) => (ACT.find(([r]) => r.test(t?.en || t || '')) || [0
 // Map marks: colour and symbol by blip kind.
 export const BLIPS = {
   job: ['#ffb524', 'job'], mission: ['#ffb524', 'flag'], objective: ['#ffb524', 'flag'], shop: ['#2fa8b8', 'shop'], food: ['#2fa8b8', 'food'], tea: ['#2fa8b8', 'tea'], clothes: ['#2fa8b8', 'shirt'], hospital: ['#fff6e0', 'medic', '#d8302a'], garage: ['#8f7be0', 'wrench'], fuel: ['#8f7be0', 'fuel'], home: ['#fff6e0', 'home', '#14201f'],
-  metro: ['#18b877', 'metro'], police: ['#3d6df2', 'cop'], cop: ['#3d6df2', 'cop'], enemy: ['#d8302a', 'fist'], friend: ['#37b45a', 'person'], person: ['#fff6e0', 'person', '#14201f'], car: ['#fff6e0', 'car', '#14201f'], vehicle: ['#fff6e0', 'car', '#14201f'], cng: ['#37b45a', 'cng'], rickshaw: ['#ee2a7b', 'rickshaw'], bus: ['#d8302a', 'bus'], bike: ['#fff6e0', 'bike', '#14201f'], truck: ['#fff6e0', 'truck', '#14201f'],
+  heli: ['#f2b21c', 'heli', '#14201f'], metro: ['#18b877', 'metro'], police: ['#3d6df2', 'cop'], cop: ['#3d6df2', 'cop'], enemy: ['#d8302a', 'fist'], friend: ['#37b45a', 'person'], person: ['#fff6e0', 'person', '#14201f'], car: ['#fff6e0', 'car', '#14201f'], vehicle: ['#fff6e0', 'car', '#14201f'], cng: ['#37b45a', 'cng'], rickshaw: ['#ee2a7b', 'rickshaw'], bus: ['#d8302a', 'bus'], bike: ['#fff6e0', 'bike', '#14201f'], truck: ['#fff6e0', 'truck', '#14201f'],
   cash: ['#37b45a', 'cash'], pickup: ['#37b45a', 'bag'], phone: ['#fff6e0', 'phone', '#14201f'], radio: ['#8f7be0', 'radio'], waypoint: ['#ff2f8e', 'pin'], cricket: ['#37b45a', 'bat'], fun: ['#ff7a1a', 'star'], stunt: ['#ff7a1a', 'ramp'], goat: ['#ff7a1a', 'goat'], race: ['#ff7a1a', 'race'], eggs: ['#ff7a1a', 'egg'], dot: ['#fff6e0', null],
 };

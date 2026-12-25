@@ -28,7 +28,7 @@ export class Fun {
   }
   // ---------------------------------------------------------------- street events
   get clock() { return this.ev?.clock ?? null; }
-  get busy() { const g = this.g, J = this.jobs; return !g.started || J.crime?.busy || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.title !== undefined; }
+  get busy() { const g = this.g, J = this.jobs; return !g.started || J.crime?.busy || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.player.st === 'fly' || g.player.st === 'chute' || g.title !== undefined; }
   step(dt, inp) {
     this.near = null; this.jumps(dt); const g = this.g, e = this.ev; if (e) { const G = GAMES[e.k], P = g.player; if (this.jobs.cur || P.dead || P.st === 'metro' || g.rides.cur || (!e.goal && this.busy && Math.hypot((e.x ?? P.x) - P.x, (e.z ?? P.z) - P.z) > 60)) return this.end(); e.t += dt; if ((G ? G.step(this, e, dt, inp) : this['e_' + e.k](e, dt, inp)) === false) this.end(); if (this.near && (this.jobs.near || this.jobs.shop || this.jobs.bus.near) && !e.goal) this.near = null; return; }
     if (this.busy || (this.evT -= dt) > 0) return; if (fight(g)) { this.evT = 8; return; } const k = this.pick(); this.evT = k && this.begin(k) ? 45 + R() * 45 : 5;
