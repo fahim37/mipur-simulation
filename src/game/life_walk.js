@@ -6,13 +6,13 @@ const STEP = 4, TRY_BIG = [1.3, 1.7, 1.0, 2.2, 0.7, 2.8], TRY = [0.65, 0.9, 0.45
 export const isRoad = lane;
 export const WALK = {
   /** Metres from the rim of the carriageway to the line where people walk beside road e at s; below zero there is no footpath and they keep to the rim. Looked up once per 4 m, remembered. */
-  room(e, sd, s) {
+  breadth(e, sd, s) {
     const G = this.graph, k = e * 2 + (sd > 0 ? 1 : 0), n = Math.ceil(G.len[e] / STEP) + 1, i = cl(Math.round(s / STEP), 0, n - 1); let T = this.ways.get(k); if (!T) this.ways.set(k, T = new Int8Array(n).fill(-128)); let v = T[i]; if (v !== -128) return v / 10;
     const W = this.world, big = this.map.A.eF[e] & 16, w = G.width(e) / 2, q = Math.min(G.len[e], i * STEP); G.pos(e * 2, q, 0, O); const x = O.x, z = O.z, rx = -O.dz * sd, rz = O.dx * sd; if (!W.city?.ch.get(this.map.idx(Math.floor(x / 256), Math.floor(z / 256)))?.grid) return big ? 1.35 : 0.5;
     v = -5; const L = big ? TRY_BIG : TRY; for (let j = 0; j < L.length; j++) { const px = x + rx * (w + L[j]), pz = z + rz * (w + L[j]), g = W.kind(px, pz); if (lane(g) || g === 15 || g === 6 || g === 4) continue; P0.x = px; P0.z = pz; W.push(P0, 0.27, 0.1, 1.4); if (Math.abs(P0.x - px) + Math.abs(P0.z - pz) > 0.05) continue; v = Math.round(L[j] * 10); break; }
     T[i] = v; return v / 10;
   },
-  side(e, dir, sd, s = 0) { return sd * (this.graph.width(e) / 2 + this.room(e, sd, s)); },
+  side(e, dir, sd, s = 0) { return sd * (this.graph.width(e) / 2 + this.breadth(e, sd, s)); },
   /** What comes at the end of his road: the next road round the corner on his side. Sets p.nf (road, -1 none), p.ns side, p.nt0 where he starts on it, p.end where he leaves this one. */
   corner(p) {
     const a = p.path, G = this.graph, A = this.map.A, e = a.e, L = G.len[e], n = a.dir > 0 ? A.eB[e] : A.eA[e], out = a.dir > 0 ? e * 2 + 1 : e * 2; p.ck = e * 4 + (a.dir > 0 ? 2 : 0) + (a.sd > 0 ? 1 : 0); p.nf = -1; p.go = -1;
@@ -28,7 +28,7 @@ export const WALK = {
   /** Over the road from where he is on his path. back: afterwards he goes the other way along it (straight on over a side street). False when there is no way over here. */
   over(p, back) {
     const a = p.path, c = p.c, G = this.graph, W = this.world, A = this.map.A, e = a.e, sd = a.sd; p.xs = undefined; G.pos(e * 2, a.s, 0, O); const ux = O.dz * sd, uz = -O.dx * sd, w = G.width(e), rim = (c.x - O.x) * -ux + (c.z - O.z) * -uz - w / 2; if (rim > 6 || rim < -2.5) return false; let l = 0, to = null; const X = c.x, Z = c.z;
-    if (!(A.eF[e] & 16)) { l = rim + w + Math.max(0.3, this.room(e, -sd, a.s)); if (lane(W.kind(X + ux * l, Z + uz * l)) && this.room(e, -sd, a.s) > 0) return false; }
+    if (!(A.eF[e] & 16)) { l = rim + w + Math.max(0.3, this.breadth(e, -sd, a.s)); if (lane(W.kind(X + ux * l, Z + uz * l)) && this.breadth(e, -sd, a.s) > 0) return false; }
     else { let run = 0, seen = 0; for (let q = 0.5; q < 46; q += 0.5) { const k = W.kind(X + ux * q, Z + uz * q); if (lane(k)) { seen = q; run = 0; } else if (k === 15) return false; else if (seen > 3 && k !== 4 && k !== 10 && (run += 0.5) >= 1.5) { l = q - 0.4; break; } } if (!l) return false; }
     if (W.ray(X, Z, ux, uz, l, 0.8) < l) return false; const tx = X + ux * l, tz = Z + uz * l; P0.x = tx; P0.z = tz; W.push(P0, 0.25, 0.1, 1.4); if (Math.abs(P0.x - tx) + Math.abs(P0.z - tz) > 0.6) return false;
     if (A.eF[e] & 16) { to = G.nearest(tx, tz, 22, (q) => !(A.eF[q] & 2) && A.eK[q] < 9); if (!to) return false; G.pos(to.e * 2, to.s, 0, O); const s2 = Math.sign((tx - O.x) * -O.dz + (tz - O.z) * O.dx) || 1; if (A.eF[to.e] & 16 && A.eF[to.e] & 1 && s2 > 0) return false; const same = O.dx * uz - O.dz * ux; a.e = to.e; a.s = to.s; a.sd = s2; void same; }
