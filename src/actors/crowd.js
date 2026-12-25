@@ -67,6 +67,9 @@ if ( aM.y > 1.5 && aM.y < 2.5 && pos.y < 1.5 ) { pos += nrm * vec3( 1.0, 0.2, 1.
 if ( aF > 0.5 ) { int q = int( aF + 0.5 ) - 1, ra = int( texelFetch( uTint, ivec2( 0, me ), 0 ).a * 255.0 + 0.5 ), rb = int( texelFetch( uTint, ivec2( 1, me ), 0 ).a * 255.0 + 0.5 ), k = int( uFaceS.x + 0.5 ); float fm = texelFetch( uTint, ivec2( 2, me ), 0 ).a; ivec2 t = ivec2( ( q % 1024 ) * 2, q / 1024 ), u = ivec2( 1, 0 );
   pos += ( mix( texelFetch( uFace, t + ivec2( 0, ra * k ), 0 ).xyz, texelFetch( uFace, t + ivec2( 0, rb * k ), 0 ).xyz, fm ) * 255.0 - 128.0 ) * uFaceS.y; nrm = normalize( nrm + ( mix( texelFetch( uFace, t + u + ivec2( 0, ra * k ), 0 ).xyz, texelFetch( uFace, t + u + ivec2( 0, rb * k ), 0 ).xyz, fm ) * 255.0 - 128.0 ) / 127.0 ); }
 #endif
+#ifdef PARTS
+if ( aM.y < 0.5 && pos.y > 1.55 && ( int( texelFetch( uTint, ivec2( 6, me ), 0 ).a * 255.0 + 0.5 ) & 1 ) == 1 ) { float up = smoothstep( 1.648, 1.668, pos.y ), ear = smoothstep( 0.060, 0.070, abs( pos.x ) ); pos.xz *= 1.0 - 0.10 * up; pos.y -= 0.012 * up; pos.x *= 1.0 - 0.13 * ear; } // under a hijab: every forehead and ear fits
+#endif
 r0 = r1 = r2 = vec4( 0.0 );
 #ifdef SMOOTH
 addF( aA.x, ( 1.0 - aA.z ) * ( 1.0 - aA.w ) ); if ( aA.z > 0.0 ) addF( aA.y, aA.z * ( 1.0 - aA.w ) ); if ( aA.w > 0.0 ) { addF( aB.x, ( 1.0 - aB.z ) * aA.w ); if ( aB.z > 0.0 ) addF( aB.y, aB.z * aA.w ); }
@@ -100,7 +103,7 @@ export class Crowd {
     this.Q = Q; this.lib = lib; this.dress = dress; this.max = max; this.list = []; this.free = Array.from({ length: max }, (_, i) => max - 1 - i); this.clips = bakeClips().byName; this.group = new THREE.Group(); this.group.name = 'crowd'; scene.add(this.group);
     this.tint = new Uint8Array(8 * max * 4); this.tintTex = new THREE.DataTexture(this.tint, 8, max); this.tintTex.minFilter = this.tintTex.magFilter = THREE.NearestFilter; this.tintTex.needsUpdate = true;
     const uniforms = { uAnim: { value: lib.anim ??= animTexture(bakeClips()) }, uTint: { value: this.tintTex }, uTexA: { value: lib.texA }, uTexN: { value: lib.texN }, uMetre: { value: lib.metre }, uFace: { value: lib.face }, uFaceS: { value: lib.faceS } };
-    const V = [{ NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { NW: 2, PARTS: 1 } : { NW: 2, SMOOTH: 1, PARTS: 1 }, { NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [16, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
+    const V = [{ NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { NW: 2, PARTS: 1 } : { NW: 2, SMOOTH: 1, PARTS: 1 }, { NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [12, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
     this.sets = {}; this.order = []; for (const name in lib.models) if (lib.models[name].crowd !== false) this.sets[name] = lib.models[name].lods.slice(0, 3).map((g, l) => this.batch(name, g, l)); this.info = { drawn: 0, lod: [0, 0, 0], tris: 0, calls: 0 };
   }
   batch(name, geo, l, cap = 24) {

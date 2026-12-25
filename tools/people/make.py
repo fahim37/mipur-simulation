@@ -65,6 +65,7 @@ def charts_of(g, dens):
     R, y1, y0, sl, kind, opt, mode, slot = GAR[g]; half = g not in ('h_tee', 'h_shirt', 'h_panjabi', 'h_hoodie', 'pallu')
     if mode == 'legs': return [ch_leg(g, dens, R, y0, y1)], None
     if mode in ('torso', 'vest') and g not in ('orna', 'pallu', 'gamcha', 'h_gamcha'): c = [ch_flat(g, dens, R, y0, y1, half, 0), ch_flat(g + '_b', dens, R, y0, y1, half, 1)]; pk = lambda p, n: (p[:, 2] > SEAM).astype(int)
+    elif g == 'orna': c = [Chart(g, .44, 2.34, dens * .55, lambda p, n: (np.clip(p[:, 0], 0, .44), np.clip(p[:, 1], 0, 2.34)), None, .004)]; pk = None
     elif 'gamcha' in g: c = [Chart(g + e, .15, .66, dens, lambda p, n: (np.clip(p[:, 0] + .015, 0, .15), np.clip(1.53 - p[:, 1], 0, .66)), None, .004) for e in ('', '_u')]; pk = lambda p, n: (p[:, 2] > .5).astype(int)
     else: c = [ch_tube(g, dens, R, y0, y1, half=half)]; pk = None
     if sl: c.append(ch_sleeve(g + '_s', dens, .062 if sl > 1 else .068, slvL(sl) + .05)); k = len(c) - 1; return c, lambda p, n: np.where(on_arm(p), k, pk(p, n) if pk else 0)
@@ -75,6 +76,7 @@ def ch_flat(name, dens, R, y0, y1, half, back):
     W = R * 1.62
     def fn(p, n): ax, z = np.abs(p[:, 0]), p[:, 2]; s = ax + .72 * np.maximum((.095 - z) if back else (z + .105), 0) * sst(.06, .16, ax); s = np.minimum(s, W); return (s if half else W + np.sign(p[:, 0]) * s), np.clip(y1 - p[:, 1], 0, y1 - y0)
     return Chart(name, W if half else 2 * W, y1 - y0, dens, fn, None, .004)
+def ends2(R): y = np.minimum(R[:, 1], 2.331 - R[:, 1]); u = np.minimum(R[:, 0], .42 - R[:, 0]); return np.maximum(sst(.004, 0, np.abs(y - .035) - .016), np.maximum(sst(.003, 0, np.abs(y - .072) - .004), sst(.003, 0, np.abs(u - .008) - .005)))
 def ends(R): # contrast border of scarves
     y = R[:, 1]; return np.maximum(sst(.004, 0, np.abs(y - (y.min() + .035)) - .016), sst(.003, 0, np.abs(y - (y.min() + .072)) - .004))
 
@@ -103,7 +105,8 @@ class Shop:
             else: nn = vnormals(p, t)
             q = part(p, t, SLOT[slot], KIND['cloth'], mode, ch, rest=r, pick=pick, n=nn); q['c'] = c; return q
         q = finish(s.at, lay(P, T, r, cc), fld, .9)
-        if g not in s.baked: s.baked.add(g); G = G0; hi = finish(s.at, lay(G['p'], G['t'], G['r'], G.get('c', G['r'])), fld, 0.); o = dict(opt, hem=HEM.get(g, 0), slv=slvL(sl) if sl else 9); o.update(edge=(lambda R: 0 * R[:, 0]) if g == 'hijab' else ends); bake(s.at, ch, q, None, cloth(kind, **o), hi=hi)
+        if 'j' in G0: i = cKDTree(G0['p']).query(q['p'])[1]; q['j'], q['w'] = G0['j'][i], G0['w'][i]
+        if g not in s.baked: s.baked.add(g); G = G0; hi = finish(s.at, lay(G['p'], G['t'], G['r'], G.get('c', G['r'])), fld, 0.); o = dict(opt, hem=HEM.get(g, 0), slv=slvL(sl) if sl else 9); o.update(edge=(lambda R: 0 * R[:, 0]) if g == 'hijab' else ends2 if g == 'orna' else ends); bake(s.at, ch, q, None, cloth(kind, **o), hi=hi)
         return s.twin(q) if half else q
     def twin(s, q):
         """The left half of a mirrored part."""
@@ -122,6 +125,7 @@ class Shop:
         i, T, px = s.memo[key]; return dict(p=P[i], n=N[i], t=T, uv=px / [s.at.W, s.at.H], slot=0, kind=0, prop=0, ao=np.ones(len(i)) if ao is None else ao[i], j=JW[0][i], w=JW[1][i], ids=i)
     def head(s, kind, n, lod, paintkind=None):
         R = ref(); Q = mean(kind); P = Q[:mh.NBODY]; N = vnormals(P, R['T']); B = body('fem' if kind == 'fem' else 'hero' if kind == 'hero' else 'man'); c = R['P'][R['t']].mean(1); sel = (c[:, 1] > 1.36) & (np.hypot(c[:, 0], c[:, 2] - .02) < np.where(c[:, 1] > 1.49, .3, .086 + .25 * np.maximum(-c[:, 2], 0))) ; pk = paintkind or kind
+        sel &= (c[:, 1] > 1.462) | (c[:, 2] < .02) # nothing under the collar at the back
         if lod: v = s.seen(); sel &= v[R['t']].any(1)
         q = s.skin('head', sel, P, N, (B.j, B.w), n, [s.isl['head_' + pk], s.isl['ear_' + pk]], imp=head_imp, lock=np.False_ if lod else None, ao=ao_fields([(B.A, B.G)], P, N, k=.9) * sst(1.60, 1.50, P[:, 1]) + sst(1.50, 1.60, P[:, 1])); return q
     def seen(s): # vertices somebody can see from outside: not the inside of nose, lids and ears
@@ -278,11 +282,11 @@ def person(s, face, bk, gs, shoe_, ex, B, lod, hero=False):
         if 'mous' in opt: b = beard(max(24, B[4] // 4), full=False); b['uv'] = b['uv'] * [.5, 1] + [.5, 0]; q.append(s.hairpart(b, kind, 'beard', PARTS['mous']))
     if 'glasses' in opt and not lod: q.append(s.solid(f_glass, (-.085, 1.590, -.125), (.085, 1.640, .020), .0022, 210, 'hair', 'plain', 'head', prop=PARTS['glasses'], attach=kind))
     if 'cap' in opt and lod < 2: q.append(s.solid(f_cap, (-.11, 1.64, -.13), (.11, 1.78, .13), .0045, B[11], 'white', 'cloth', 'head', prop=PARTS['cap'], attach=kind))
-    if 'hijab' in opt and lod < 2: h = s.garment('hijab', 'fem', int(B[8] * 1.5)); h['prop'] = PARTS['hijab']; q.append(h)
+    if 'hijab' in opt and lod < 2: h = s.garment('hijab', 'fem', int(B[8] * 1.5)); h['p'] = h['p'] + h['n'] * (.006 * sst(1.60, 1.63, h['p'][:, 1]))[:, None]; h['prop'] = PARTS['hijab']; q.append(h) # room for every forehead
     q += s.arms(bk, B[5], sl, lod)
     hem = max([HEM[g] for g in gs if GAR[g][7] == 'top' and 'fshirt' not in g and GAR[g][6] in ('torso', 'vest') and g in HEM and HEM[g] > .3] + [0]); under = hem + .075 if hem else 9.
     for g in gs:
-        q.append(s.garment(g, bk, B[ORDER.get(GAR[g][7], 6)] if g != 'pallu' else B[8] * 2, under if GAR[g][7] == 'bot' else 9.))
+        q.append(s.garment(g, bk, B[ORDER.get(GAR[g][7], 6)] if g not in ('pallu', 'orna') else B[8] * 2, under if GAR[g][7] == 'bot' else 9.))
         if g == 'orna' and lod < 2: q[-1]['prop'] = PARTS['bare'] # not together with a hijab
     if shoe_ == 'sandal' and B[9]: q.append(s.feet(bk, B[9], lod))
     q.append(s.shoe(shoe_, B[10]))

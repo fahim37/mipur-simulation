@@ -2,7 +2,7 @@
 import { Follow } from './follow.js'; import { Cells } from '../world/cells.js'; import { K, mat } from '../world/kit.js'; import { dig } from '../ui/text.js'; import { pose, toBox } from './bodies.js'; import { GAMES, clip } from './games.js'; import { garland } from './props.js';
 const L = (bn, en) => ({ bn, en }), R = Math.random, O = {}, P0 = { x: 0, z: 0 };
 /** Ramps: x, z of the foot, heading in sixteenths of a turn. Found by a search over the whole map for open ground; most of them jump over a canal. */
-export const RAMPS = [[714, -1630, 11], [1542, -838, 12], [120, -3568, 0], [-600, -3382, 14], [-1566, -142, 0], [1506, -1654, 12], [-2382, -2188, 13], [1620, -112, 12], [-2886, 1004, 12], [1200, -1894, 4]], RL = 8, RH = 1.9, RW = 1.7;
+export const RAMPS = [[724, -1605, 12], [1542, -838, 12], [120, -3568, 0], [-600, -3382, 14], [-1566, -142, 0], [1506, -1654, 12], [-2382, -2188, 13], [1620, -112, 12], [-2886, 1004, 12], [1200, -1894, 4]], RL = 8, RH = 1.9, RW = 1.7;
 export class Fun {
   constructor(g, jobs) { this.g = g; this.jobs = jobs; this.near = null; this.ev = null; this.evT = 40; this.old = []; this.fly = null; this.on = -1; this.onT = 0; this.mask = g.stats2?.ramps || 0; this.build(); GAMES.bet.menu(this); }
   // ---------------------------------------------------------------- ramps
@@ -27,7 +27,7 @@ export class Fun {
   }
   // ---------------------------------------------------------------- street events
   get clock() { return this.ev?.clock ?? null; }
-  get busy() { const g = this.g, J = this.jobs; return !g.started || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.title !== undefined; }
+  get busy() { const g = this.g, J = this.jobs; return !g.started || J.crime?.busy || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.title !== undefined; }
   step(dt, inp) {
     this.near = null; this.jumps(dt); const g = this.g, e = this.ev; if (e) { const G = GAMES[e.k], P = g.player; if (this.jobs.cur || P.dead || P.st === 'metro' || g.rides.cur || (!e.goal && this.busy && Math.hypot((e.x ?? P.x) - P.x, (e.z ?? P.z) - P.z) > 60)) return this.end(); e.t += dt; if ((G ? G.step(this, e, dt, inp) : this['e_' + e.k](e, dt, inp)) === false) this.end(); if (this.near && (this.jobs.near || this.jobs.shop || this.jobs.bus.near) && !e.goal) this.near = null; return; }
     if (this.busy || (this.evT -= dt) > 0) return; const k = this.pick(); this.evT = k && this.begin(k) ? 45 + R() * 45 : 5;
@@ -44,7 +44,7 @@ export class Fun {
   // ---- the bag snatcher
   s_snatch() {
     const g = this.g, P = g.player, k = this.spot(15, 34); if (!k) return false; const G = g.graph, sd = R() < 0.5 ? 1 : -1; G.pos(k.e * 2, k.s, sd * (G.width(k.e) / 2 - 0.4), O); const v = this.actor(O.x, O.z, ['woman_salwar', 'woman_kurti'][(R() * 2) | 0], 'cheer', 0), a = Math.atan2(O.z - P.z, O.x - P.x); let r = null; for (let i = 0; i < 6 && !r; i++) { const q = a + (R() - 0.5) * 2.2, d = 330 + R() * 200; r = G.route(O.x, O.z, O.x + Math.cos(q) * d, O.z + Math.sin(q) * d); if (r && r.length < 8) r = null; } const t = r && this.actor(O.x + O.dx * 1.2, O.z + O.dz * 1.2, 'man_tee', 'sprint', 0); if (!t || !v) { if (v) this.free(v); return false; }
-    t.thief = true; t.hp = 60; this.ev = { k: 'snatch', t: 0, th: t, v, folk: [v, t], f: new Follow(r, 1.4), wind: 9, far: 0, goal: true }; g.sfx('shout_f', v.c, 1); g.after(0.3, () => g.say('bag', v)); g.toast('ছিনতাই! চোরটারে ধরো!', 'A snatcher! Run him down: tackle him, hit him or bump him'); return true;
+    t.thief = true; t.hp = 60; this.ev = { k: 'snatch', t: 0, th: t, v, folk: [v, t], f: new Follow(r, 1.4), wind: 9, far: 0, goal: true }; g.sfx('shout_f', v.c, 1); g.toast('ছিনতাই! চোরটারে ধরো!', 'A snatcher! Run him down: tackle him, hit him or bump him'); return true;
   }
   e_snatch(e, dt) {
     const g = this.g, P = g.player, p = e.th, c = p.c, d = Math.hypot(c.x - P.x, c.z - P.z); if (this.busy && !e.got) return false; if (p.gone) return false; if (e.v && !e.v.gone && e.v.st === 'act') e.v.c.yaw = Math.atan2(-(c.x - e.v.c.x), -(c.z - e.v.c.z));

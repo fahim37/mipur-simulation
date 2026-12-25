@@ -17,7 +17,7 @@ No automatic steering. Always something to do, never just standing around.
 ## Content rules
 - Invented shop names only. Bangla first, English second. No real logos, no party politics, no real people, nothing that mocks religion.
 - Adults only on the streets: no children anywhere, because anybody can be hit by a car.
-- Violence stays light: people get knocked over and get up or limp away. No blood, no gore.
+- Fights and guns are part of the game: people hit back, and somebody beaten or shot badly enough stays down and leaves his money. No blood, no gore, and most missions can be done without killing.
 - The game must say "Map data © OpenStreetMap contributors" (ODbL).
 
 ## World
@@ -148,5 +148,5 @@ Input action names (keyboard, pad and touch all map to these): move, look, sprin
 - In progress then: main roads (Mirpur 10 and Rokeya Avenue; Mirpur 11, 12 and Kalshi Road in `src/world/road_*.js`), and a test and controls pass. E-Block in `src/world/lane_*.js` too. Later: the other inner lanes.
 - 2026-12-24 22:15: Mirpur 10 and Rokeya Avenue pass done (`kerb.js`, `clutter.js`). `HUBS` in `peds.js` marks the packed junctions: 45 % more people, more buses and rickshaws, ranks at the kerb (`cars.rank`). Traffic no longer locks up: `cars.unjam` (pass what is parked, one of a ring of waiting vehicles goes first), and nobody enters a junction whose way out is full. After 150 s at Mirpur 10 and 11 about 30 % still move (1 to 9 % before).
 - 2026-12-24 22:28: Mirpur 11, 12 and Kalshi Road done (`road_places.js`, `road_props.js`, `road_dress.js`). Job and shop markers step out of solid things (`jobs.free`). The car radio comes on in the first car; the host speaks every 55 to 90 s with the music lowered. Open: E-Block (`lane_*.js`), test and camera pass, triangles on phones above 350 k at Mirpur 10 and 11.
-- 2026-12-24 22:37: the game is called **গ্যাঞ্জাম (Gyanjam)**; all twelve voices are recorded and in (101 lines). `dist/voices.html` (from `tools/voice/listen.py`) plays every line, original and fixed.
+- 2026-12-24 22:37: the game is called গ্যাঞ্জাম (since 2026-12-25: **আবার ঝামেলা**, Abar Jhamela, with JAM CITY below); all twelve voices are recorded and in (101 lines). `dist/voices.html` (from `tools/voice/listen.py`) plays every line, original and fixed.
 - 2026-12-24 22:52: E-Block done (`lane_*.js`; bazaar sellers are `peds.seller`), control and camera pass done, police cut a fast driver off from the front, hired rides cannot get stuck. Running: phone triangles, Mirpur 1/2 and stadium (`west_*.js`). To do: per-frame garbage (about 200 KB on desktop: `shadows.js`, `cars.look/ai/seat`, `peds.step`), long frames of 144 to 192 ms seen on desktop.

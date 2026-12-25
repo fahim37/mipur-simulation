@@ -1,4 +1,4 @@
-# গ্যাঞ্জাম (Gyanjam): Mirpur
+# আবার ঝামেলা (Abar Jhamela): Jam City
 
 An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle, hire a rickshaw, ride the metro, outrun the police, do odd jobs.
 

@@ -7,6 +7,7 @@ from body import *
 from shoes import f_sneaker, f_loafer
 from human import *
 import mh
+from scipy.spatial import cKDTree
 CACHE = sys.argv[1] if len(sys.argv) > 1 else '.'; T0 = time.time(); FORCE = '-f' in sys.argv
 def say(*a): print(f'{time.time() - T0:6.1f}s', *a, flush=True)
 def cache(name, fn=None):
@@ -30,7 +31,7 @@ def sims(which):
     want = lambda n: not which or n in which or n.split('@')[0] in which or '@' + n.split('@')[1] in which
     def add(n, fn):
         if want(n): cache('g_' + n, lambda: fn(n.split('@')[1], body(n.split('@')[1])))
-    g = lambda n: cache('g_' + n)
+    g = g_ = lambda n: cache('g_' + n)
     def on(k, foot, *gs):
         f = shod(k, SHOE[foot])
         for q in gs: f = layer(f, g(q + '@' + k))
@@ -65,7 +66,15 @@ def sims(which):
         def keep(p):
             ax, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; f = np.minimum(y - 1.185 - 3.0 * ax ** 2, 1.330 + 3.4 * np.maximum(ax - .022, 0) - y); r = np.minimum(np.minimum(ax - .050, .160 - ax), y - .80); s = sst(-.02, .035, z); return np.minimum(np.minimum(f * (1 - s) + np.minimum(ax - .050, .160 - ax) * s, np.where(z > .0, r, 1)), .158 - ax)
         return sheet(base, keep, (-.24, .74, -.26), (.24, 1.56, .24), b, on(k, 'sandal', 'kameez'), sh=1.26, sv=1.03, half=True, pin=lambda p: (p[:, 1] > 1.44), h=.0085)
-    add('orna@fem', orna)
+    def from_blender(name, over):
+        """A scarf that Blender has draped over the clothed body (drape_blender.py), brought back to the bind pose together with the garment it lies on."""
+        def f(k, b):
+            z = np.load(os.path.dirname(os.path.abspath(__file__)) + f'/drape_{name}.npz'); nv, nu = z['n']; x = z['x'].astype(float); q = np.arange(nv * nu).reshape(nv, nu); t = np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[:-1, :-1], q[1:, 1:], q[1:, :-1]], 2).reshape(-1, 3); x = smooth(x, t, 4, .5); g = mirror(g_(over + '@' + k)) if g_(over + '@' + k)['half'] else g_(over + '@' + k)
+            j, w = weights(g['r'], 'torso', rest=g['r']); d, i = cKDTree(g['x']).query(x, k=6); a = 1 / (d + .01) ** 2; a /= a.sum(1, keepdims=True); M = np.zeros((len(x), NB)); [np.add.at(M, (np.arange(len(x))[:, None], j[i[:, e]].astype(int)), w[i[:, e]] * a[:, e:e + 1]) for e in range(6)]; M[:, [BI[a + sd] for a in ('arm', 'fore', 'twist', 'hand') for sd in 'RL']] = 0; M[:, 2] += 1e-3; M /= M.sum(1, keepdims=True); jj, ww = top4(M); # it hangs from the shoulders, not from the arms
+            p = unpose(x, jj, ww, b.pal)
+            u, v = np.meshgrid(np.linspace(0, z['size'][0], nu), np.linspace(0, z['size'][1], nv)); return dict(r=p, p=p, x=x, t=t, half=False, c=np.stack([u.ravel(), v.ravel(), 0 * u.ravel()], 1), j=jj, w=ww)
+        return f
+    add('orna@fem', from_blender('orna', 'kameez'))
     def pallu(k, b):
         base = lambda P: np.maximum(b.trunk(P), P[1] - 1.50) - .024
         def keep(p):

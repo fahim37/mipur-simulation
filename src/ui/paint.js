@@ -38,9 +38,10 @@ export function leaf(g, x, y, l, a, w = .3, c = ['#0b5a3a', '#49b45a']) {
   g.save(); g.translate(x, y); g.rotate(a); petal(g, l, l * w); g.fillStyle = c[0]; g.fill(); g.save(); g.clip(); g.fillStyle = c[1]; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .06, -l * .5, 0, -l); g.lineTo(l, -l); g.lineTo(l, 0); g.fill(); g.restore(); petal(g, l, l * w); g.strokeStyle = INK; g.lineWidth = Math.max(1, l * .035); g.stroke();
   g.strokeStyle = 'rgba(255,250,200,.75)'; g.lineWidth = l * .022; g.beginPath(); g.moveTo(0, -l * .06); g.quadraticCurveTo(l * .05, -l * .5, 0, -l * .88); for (let i = 1; i < 5; i++) { const t = -l * (.12 + i * .16); g.moveTo(l * .02, t); g.lineTo(l * w * .55, t - l * .1); g.moveTo(l * .02, t); g.lineTo(-l * w * .5, t - l * .1); } g.stroke(); g.restore();
 }
-/** The title: গ্যাঞ্জাম (chaos, a street scrap) with lotuses and a ribbon that says MIRPUR. width in CSS pixels. */
+/** The title: আবার ঝামেলা (trouble, again) with lotuses and a ribbon that says JAM CITY. width in CSS pixels. */
+const TITLE = 'আবার ঝামেলা';
 export function wordmark(width, dpr = 1) {
-  const W = width * dpr, probe = signText('গ্যাঞ্জাম', { size: 100, dpr: 1, depth: .12 }), size = W * .83 / probe.width * 100, t = signText('গ্যাঞ্জাম', { size, dpr: 1, depth: .12 }), H = t.height + W * .16, c = canvas(W, H), g = c.getContext('2d'), tx = (W - t.width) / 2, ty = W * .012, u = W / 100;
+  const W = width * dpr, probe = signText(TITLE, { size: 100, dpr: 1, depth: .12 }), size = W * .94 / probe.width * 100, t = signText(TITLE, { size, dpr: 1, depth: .12 }), H = t.height + W * .16, c = canvas(W, H), g = c.getContext('2d'), tx = (W - t.width) / 2, ty = W * .012, u = W / 100;
   const by = ty + t.height + u * .9; // ribbon centre
   for (const s of [-1, 1]) { const x = W / 2 + s * W * .335, y = by + u * 1.2; for (const [a, l] of [[1.75, 14], [1.35, 15.500], [.95, 14.500], [2.150, 11.500], [.5, 11]]) leaf(g, x, y, l * u, s * a, .27); }
   // ribbon, then the letters so their feet lie over it
@@ -49,7 +50,7 @@ export function wordmark(width, dpr = 1) {
   g.beginPath(); for (let i = -20; i <= 20; i++) g.lineTo(W / 2 + bw * i / 20, arc(bw * i / 20) - bh); for (let i = 20; i >= -20; i--) g.lineTo(W / 2 + bw * i / 20, arc(bw * i / 20) + bh); g.closePath(); let q = g.createLinearGradient(0, by - bh, 0, by + bh); q.addColorStop(0, '#f04a34'); q.addColorStop(1, '#c01c2a'); g.fillStyle = q; g.fill(); g.strokeStyle = INK; g.lineWidth = u * .6; g.stroke();
   for (const o of [-.76, .76]) { g.beginPath(); for (let i = -20; i <= 20; i++) g.lineTo(W / 2 + bw * i / 20, arc(bw * i / 20) + bh * o); g.strokeStyle = '#ffd35a'; g.lineWidth = u * .38; g.stroke(); }
   g.drawImage(t, tx, ty);
-  const word = 'MIRPUR', fs = u * 6.100; g.font = `800 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const ws = [...word].map((l) => g.measureText(l).width), gap = u * 1.900, tot = ws.reduce((a, b) => a + b, 0) + gap * 5; let x = -tot / 2; [...word].forEach((l, i) => { const m = x + ws[i] / 2, y = arc(m) + fs * .335; g.save(); g.translate(W / 2 + m, y); g.rotate(Math.atan(-2 * bend * m / (bw * bw))); g.fillStyle = 'rgba(40,0,10,.75)'; g.fillText(l, -u * .28, u * .36); g.fillStyle = CREAM; g.fillText(l, 0, 0); g.restore(); x += ws[i] + gap; });
+  const word = 'JAM CITY', fs = u * 5.900; g.font = `800 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const ws = [...word].map((l) => g.measureText(l).width), gap = u * 1.250, tot = ws.reduce((a, b) => a + b, 0) + gap * (word.length - 1); let x = -tot / 2; [...word].forEach((l, i) => { const m = x + ws[i] / 2, y = arc(m) + fs * .335; g.save(); g.translate(W / 2 + m, y); g.rotate(Math.atan(-2 * bend * m / (bw * bw))); g.fillStyle = 'rgba(40,0,10,.75)'; g.fillText(l, -u * .28, u * .36); g.fillStyle = CREAM; g.fillText(l, 0, 0); g.restore(); x += ws[i] + gap; });
   for (const s of [-1, 1]) { lotus(g, W / 2 + s * W * .345, by + u * 4.200, u * 8.600, undefined, s * .16); lotus(g, W / 2 + s * W * .435, by + u * 3.400, u * 5, ['#fffbe6', '#ffd75e', '#f08a1c'], s * .5); }
   c.cssW = width; c.cssH = H / dpr; return c;
 }

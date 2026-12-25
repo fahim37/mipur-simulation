@@ -1,0 +1,46 @@
+// Tools shared by the crime games (crime.js, garage.js, heist.js, story.js): people put in their places, lines spoken one after the other, vehicles that drive a route or hunt the player, things that move.
+import { Follow, steerTo, lookAhead } from './follow.js'; import { stepBody } from '../vehicles/drive.js'; import { piece, Prop } from './props.js'; import { K, mat } from '../world/kit.js'; import { at, into } from '../world/crime_data.js';
+export { at, into, piece, Prop }; export const L = (bn, en) => ({ bn, en }), R = Math.random, wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), cl = (x, a, b) => (x < a ? a : x > b ? b : x), hyp = Math.hypot, pick = (a) => a[(R() * a.length) | 0], P0 = { x: 0, z: 0 }, O = {}, STAY = { gas: 0, brake: 1, steer: 0, hand: false, hold: true };
+/** What people say, one line after the other. A line: [who, Bangla, English]. */
+export class Talk {
+  constructor(g) { this.g = g; this.q = []; this.t = 0; }
+  /** Lines to come. now: throws away what was still waiting. */
+  say(lines, now) { if (now) { this.q.length = 0; this.t = 0; } for (const l of lines) this.q.push(l); }
+  get busy() { return this.q.length > 0 || this.t > 0; }
+  step(dt) { if ((this.t -= dt) > 0) return; this.t = 0; const l = this.q.shift(); if (!l) return; const d = cl(1.5 + l[1].length * 0.052, 2.2, 5.2); this.t = d; this.g.ui?.subtitle?.(typeof l[0] === 'string' ? L(l[0], l[0]) : l[0], L(l[1], l[2]), d); }
+}
+/** Puts somebody at local x z of a place, looking along local turn (0 = to the road). He stays until released. */
+export function man(g, q, x, z, model, clip = 'idle', turn = 0, y = 0) { at(q, x, z, P0); const p = g.jobs.fun.actor(P0.x, P0.z, model, clip, q.yaw + Math.PI + turn); if (!p) return null; at(q, x, z, P0); p.c.x = P0.x; p.c.z = P0.z; p.c.y = y; p.ox = P0.x; p.oz = P0.z; p.hp = 100; p.c.phase = R(); return p; }
+export const ok = (p) => !!p && !p.gone && !p.dead && p.st !== 'down', face = (p, x, z, k = 1) => { const c = p.c; c.yaw += wrap(Math.atan2(-(x - c.x), -(z - c.z)) - c.yaw) * k; };
+export const clip = (p, n, speed = 1) => { const c = p.c; if (c.clip !== n) { c.clip = n; c.phase = 0; c.done = false; } c.speed = speed; c.rate = 1; };
+/** An actor walks towards a point. Returns the distance left. */
+export function walk(g, p, x, z, v, dt, run) { const c = p.c, dx = x - c.x, dz = z - c.z, d = hyp(dx, dz); if (d < 0.08) return d; const m = Math.min(d, v * dt); P0.x = c.x + dx / d * m; P0.z = c.z + dz / d * m; g.world.push(P0, 0.24, c.y + 0.1, 1.3); c.x = P0.x; c.z = P0.z; c.yaw += wrap(Math.atan2(-dx, -dz) - c.yaw) * Math.min(1, dt * 9); clip(p, run || (v > 3 ? 'run' : p.woman ? 'walkF' : 'walk'), v); return d; }
+/** Does the player hold a gun at this point: aimed, near enough, nothing in between. */
+export function pointed(g, c, r = 7, w = 0.24, open = false) { const A = g.arms, P = g.player; if (!A?.aiming || !A.gun) return false; if (A.target?.p && A.target.p.c === c) return hyp(c.x - P.x, c.z - P.z) < r; const dx = c.x - P.x, dz = c.z - P.z, d = hyp(dx, dz); if (d > r || Math.abs(c.y - P.y) > 1.5) return false; return Math.abs(wrap(Math.atan2(-dx, -dz) - g.cam.yaw)) < Math.max(w, 0.7 / d) && (open || A.clear(P.x, P.y + 1.4, P.z, c.x, c.y + 1.3, c.z)); }
+export const free = (g, p) => { if (!p || p.gone) return; if (p.en) { p.en = null; } if (p.dead) { p.keep = false; return; } p.st = p.st === 'enemy' ? 'act' : p.st; g.jobs.fun.free(p); };
+// ---------------------------------------------------------------- vehicles
+/** Drives b along its route b.fo at up to top m/s, keeps off what is in front. Returns metres left. */
+export function drive(g, b, top, dt) {
+  const f = b.fo, v = Math.abs(b.speed), fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw); if (!f) { stepBody(b, dt, STAY, g.world, g.cars.mu, g.cars.onHit); return 0; } if ((b.lookT = (b.lookT || 0) - dt) < 0) { b.lookT = 0.12; b.dodge ??= 0; g.police.traffic(b); b.limT = 1e9; for (const o of g.cars.list) { if (o === b) continue; const x = o.x - b.x, z = o.z - b.z, a = x * fx + z * fz, c = Math.abs(-x * fz + z * fx); if (a > 0 && a < 9 + v * 0.9 && c < 0.9 + o.M.wid / 2) b.limT = Math.min(b.limT, Math.max(0, o.vx * fx + o.vz * fz) + Math.max(0, a - b.M.len / 2 - 1.2 - o.rad) * 0.7); } }
+  const o = lookAhead(f, b, 6 + v * 0.7), e = Math.abs(wrap(Math.atan2(-o.dx, -o.dz) - b.yaw)); if (e > 0.35) top = Math.min(top, 6); top = Math.min(top, b.limT); if (top < 0.6) b.blockT = (b.blockT || 0) + dt; else b.blockT = 0; const dg = b.dodge * 0.7; stepBody(b, dt, top < 0.6 ? STAY : steerTo(b, o.x - o.dz * dg, o.z + o.dx * dg, top, dt), g.world, g.cars.mu, g.cars.onHit); b.h.brake = top < v - 1 ? 1 : 0; g.peds.carHits(b); return f.len - f.s;
+}
+export function route(g, b, x, z, off = -1.8) { const r = g.graph.route(b.x, b.z, x, z); return (b.fo = r && r.length > 3 ? new Follow(r, off) : null); }
+/** Hunts a point: straight at it when the way is clear, else along the streets. */
+export function hunt(g, b, x, z, top, dt) { const dx = x - b.x, dz = z - b.z, d = hyp(dx, dz) || 1; if ((b.dt2 = (b.dt2 || 0) - dt) < 0) { b.dt2 = 0.15; b.dodge ??= 0; g.police.traffic(b); b.open = d < 45 && g.world.ray(b.x, b.z, dx / d, dz / d, d, 0.8) > d - 1.2; } if (b.open) { b.fo = null; stepBody(b, dt, steerTo(b, x - dz / d * b.dodge * (d > 9 ? 1 : 0), z + dx / d * b.dodge * (d > 9 ? 1 : 0), top, dt), g.world, g.cars.mu, g.cars.onHit); g.peds.carHits(b); return d; }
+  if ((b.rt = (b.rt || 0) - dt) < 0 || !b.fo) { b.rt = 2 + R(); route(g, b, x, z, -1.4); } const f = b.fo; if (!f) { stepBody(b, dt, STAY, g.world, g.cars.mu, g.cars.onHit); return d; } const o = lookAhead(f, b, 6 + Math.abs(b.speed) * 0.6), e = Math.abs(wrap(Math.atan2(-o.dx, -o.dz) - b.yaw)), k = b.dodge; stepBody(b, dt, steerTo(b, o.x - o.dz * k, o.z + o.dx * k, e > 0.45 ? top * 0.45 : top, dt), g.world, g.cars.mu, g.cars.onHit); g.peds.carHits(b); return d; }
+export const park = (g, b, dt) => stepBody(b, dt, STAY, g.world, g.cars.mu, g.cars.onHit);
+// ---------------------------------------------------------------- things that move
+const pl = (c, o = {}) => mat(14, c, { dirt: 0.12, ...o }), DS = mat(11, '#565e62', { rough: 0.7, metal: 0.55, dirt: 0.15 });
+/** The shutter between the hardware shop and its back room, 4.4 m wide, hung from its upper edge (origin). */
+export const shutter = (g) => new Prop(g, piece(g, (u) => { u.setMat(mat(12, '#7d8b90', { metal: 0.4, dirt: 0.3 })); u.box(-2.2, -2.42, -0.03, 2.2, 0, 0.03); u.setMat(DS); u.box(-2.2, -2.46, -0.045, 2.2, -2.38, 0.045); u.box(-0.2, -2.3, 0.03, 0.2, -2.24, 0.07); }));
+/** Round-bolted vault door, 2 m wide, hinge at the origin, closed along +x. */
+export const vaultDoor = (g) => new Prop(g, piece(g, (u) => { u.setMat(pl('#7b868b', { rough: 0.55, metal: 0.5 })); u.box(0, 0.04, -0.14, 2.0, 2.44, 0.14); u.setMat(DS); for (const y of [0.35, 1.24, 2.1]) u.box(-0.07, y - 0.12, -0.17, 0.2, y + 0.12, 0.17); u.setMat(pl('#c9a23c', { rough: 0.4, metal: 0.8 })); for (const s of [-1, 1]) { u.push(); u.translate(1.12, 1.24, s * 0.16); u.rotX(s * Math.PI / 2); u.cyl(0, 0, 0, 0.13, 0.11, 0.08, 14, 't'); u.pop(); for (let i = 0; i < 5; i++) { const a = i * 1.2566, x = 1.12 + Math.cos(a) * 0.34, y = 1.24 + Math.sin(a) * 0.34; u.rod([1.12, 1.24, s * 0.22], [x, y, s * 0.22], 0.022, 6); u.lathe(x, y - 0.035, s * 0.22, [[0.004, 0], [0.04, 0.035], [0.004, 0.07]], 7); } } u.setMat(DS); for (let i = 0; i < 4; i++) u.rod([1.98, 0.5 + i * 0.5, 0], [2.06, 0.5 + i * 0.5, 0], 0.045, 7); }));
+/** Plain steel door, 1.4 m wide, hinge at the origin, closed along +x. */
+export const steelDoor = (g) => new Prop(g, piece(g, (u) => { u.setMat(pl('#2f6b58', { rough: 0.9, metal: 0.2, dirt: 0.3 })); u.box(0, 0.05, -0.03, 1.38, 2.28, 0.03); u.setMat(DS); u.box(1.18, 1.0, -0.09, 1.27, 1.16, 0.09); u.box(0.1, 1.05, -0.045, 1.3, 1.1, 0.045); }));
+export const can = (g, c = '#d8263c') => new Prop(g, piece(g, (u) => { u.setMat(pl(c, { rough: 0.5, metal: 0.4 })); u.cyl(0, 0, 0, 0.075, 0.075, 0.22, 12, 't'); u.setMat(pl('#f2efe6')); u.cyl(0, 0.07, 0, 0.077, 0.077, 0.08, 12, ''); }));
+export const plank = (g) => new Prop(g, piece(g, (u) => { u.setMat(K.wood); u.box(-2.1, 0.95, -0.14, 2.1, 1.0, 0.14); u.setMat(K.brick); for (const x of [-1.8, 0, 1.8]) u.box(x - 0.16, 0, -0.12, x + 0.16, 0.95, 0.12); }));
+/** The bag for the notes: worn on the back or lying about. */
+export const bagPiece = (g) => piece(g, (u) => { u.setMat(mat(10, '#33402e', { rough: 1.2, dirt: 0.15 })); u.push(); u.translate(-0.3, 0, 0); u.rotZ(-Math.PI / 2); u.lathe(0, 0, 0, [[0.01, 0], [0.13, 0.01], [0.165, 0.08], [0.17, 0.3], [0.165, 0.52], [0.13, 0.59], [0.01, 0.6]], 12); u.pop(); u.setMat(pl('#c9a23c')); u.box(-0.26, 0.15, -0.012, 0.26, 0.176, 0.012); u.setMat(pl('#7fa884')); u.box(-0.12, 0.14, 0.02, 0.04, 0.2, 0.09); u.box(0.02, 0.13, -0.1, 0.17, 0.2, -0.03); });
+export const bag = (g) => new Prop(g, bagPiece(g));
+/** A wall that can be opened. Kept in the world's hash; shut puts it back. */
+export class Gate { constructor(g, q, x0, z0, x1, z1, y1) { const a = at(q, x0, z0, {}), b = at(q, x1, z1, {}); g.world.addWall(a.x, a.z, b.x, b.z, -1, y1); const k = g.world.hash.get(g.world.key(a.x, a.z)); this.w = k[k.length - 1]; this.y1 = y1; } set(shut) { this.w[7] = shut ? -1 : -99; this.w[8] = shut ? this.y1 : -98; } get shut() { return this.w[8] > 0; } }

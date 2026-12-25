@@ -5,8 +5,9 @@ export const pm = (c, o = 0.35, l = L.smooth, small = 0) => { const k = c + o + 
 /** Phones: thinner rounds and no wires (same rule as west_places.js). */
 export const lite = (u) => { if (u.lite) return; u.lite = true; const G = Object.getPrototypeOf(u); u.rod = (a, b, r, s, r2) => { if (r >= 0.014) G.rod.call(u, a, b, r, 3, r2); }; u.lathe = (x, y, z, p, s, h) => G.lathe.call(u, x, y, z, p, Math.min(s, 7), h); u.cyl = (x, y, z, a, b, h, s, c, v) => G.cyl.call(u, x, y, z, a, b, h, Math.min(s ?? 12, 7), c, v); };
 export const BOX = [2050, -2400, 3080, -500]; // the whole area this file's users may build in
-export function helpers(M, { map, graph, Q }) {
-  const A = map.A, r = rng(52207), low = !!Q.low, grids = new Map(), stands = (M.out.stands ??= []), count = {}, where = {}, inc = (k, n = 1) => { count[k] = (count[k] || 0) + n; }, inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
+/** BX: the area to work in, seed: its own random numbers. */
+export function helpers(M, { map, graph, Q }, BX = BOX, seed = 52207) {
+  const A = map.A, r = rng(seed), low = !!Q.low, grids = new Map(), stands = (M.out.stands ??= []), count = {}, where = {}, inc = (k, n = 1) => { count[k] = (count[k] || 0) + n; }, inBox = (x, z) => x > BX[0] && x < BX[2] && z > BX[1] && z < BX[3];
   const kind = (x, z) => { const cx = Math.floor(x / 256), cz = Math.floor(z / 256), k = map.idx(cx, cz); if (k < 0) return 255; let g = grids.get(k); if (!g) grids.set(k, g = kindGrid(map, k)); return gridAt(g, x - cx * 256, z - cz * 256); }, road = (k) => k === 1 || k === 2, free = (k) => k === 0 || k === 3 || k === 5 || k === 8 || k === 9;
   const bins = new Map(), key = (x, z) => Math.floor(x / 16) + ':' + Math.floor(z / 16), bin = (q) => { const k = key(q[0], q[1]); (bins.get(k) || bins.set(k, []).get(k)).push(q); };
   for (const c of M.out.circles) if (inBox(c[0], c[1])) bin([c[0], c[1], c[2] + 0.3]); for (const j of M.out.jobs || []) if (inBox(j[0], j[1])) bin([j[0], j[1], 3.2]); for (const s of stands) if (inBox(s.x, s.z)) bin([s.x, s.z, 1.6]);

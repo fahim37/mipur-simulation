@@ -44,7 +44,7 @@ def bake(at, charts, low, surface=None, paint=None, hi=None):
         if hi is None: S, SN = surface(P, N, R)
         else:
             I2, B2, t2, _, _, _ = grid_tex(at, (c, ch), hi); m2 = I2 >= 0; A = spread(lerp_at(I2, B2, t2, np.concatenate([hi['p'], hi['n'], hi['r']], 1)), m2)[m]; S, SN, R = A[:, :3], norm(A[:, 3:6]), A[:, 6:]; far = np.linalg.norm(S - P, axis=1) > .05; S[far] = P[far]; SN[far] = N[far]
-            H = np.zeros((h, w)); H[m] = ((S - P) * N).sum(1); H = ndimage.median_filter(spread(H, m), 5); s = max(3., ch.dens * .014); off = np.abs(H) > .010; H = np.clip(H, -.010, .010); cav = np.clip(1 + (H - ndimage.gaussian_filter(H, s))[m] * 85, .42, 1); off = off[m]; cav[off] = 1; SN = np.where(off[:, None], N, SN)
+            H = np.zeros((h, w)); H[m] = ((S - P) * N).sum(1); H = ndimage.median_filter(spread(H, m), 5); s = max(3., ch.dens * .014); off = np.abs(H) > .014; H = np.clip(H, -.014, .014); cav = np.clip(1 + (H - ndimage.gaussian_filter(H, s))[m] * 85, .42, 1); off = off[m]; cav[off] = 1; SN = np.where(off[:, None], N, SN)
         d = np.maximum((SN * N).sum(1), .35); sl = np.stack([(SN * gu).sum(1) / d, (SN * gv).sum(1) / d], 1); img = np.zeros((h, w, 2), f32); img[m] = np.clip(sl / NSCALE, -1, 1); put(at, 'N', ch.name, img, m); o = paint(ch.name, S, SN, R) if paint else {}
         if cav is not None: o['O'] = o.get('O', 1) * cav; o['A'] = o['A'].copy(); f = np.where(o['A'][:, 3] > .5, 1, .62 + .38 * cav); o['A'][:, :3] *= f[:, None]
         for k in ('A', 'O', 'M'):
