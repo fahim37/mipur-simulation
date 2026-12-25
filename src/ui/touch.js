@@ -30,8 +30,8 @@ export class Touch {
   mark(a, on) { this.r.querySelector('.foot .' + a).classList.toggle('lock', on); }
   /** Pedals, arrows and the tilted phone end up in the same mx, my as the stick: my is 1 forward, -1 back. At the wheel small movements of the stick turn less, so a straight line is easy to hold. */
   mix() { const o = this.o, d = this.mode === 'drive'; o.mx = !d ? this.mx : this.sl || this.sr ? (this.sr ? 1 : 0) - (this.sl ? 1 : 0) : this.sensing ? this.tilt : Math.sign(this.mx) * Math.min(1, Math.abs(this.mx) ** 1.12 * 1.1); o.my = d ? (this.gas ? 1 : 0) - (this.brk ? 1 : 0) : this.my; if (this.mode === 'fly') { if (this.sl || this.sr) o.mx = (this.sr ? 1 : 0) - (this.sl ? 1 : 0); if (this.gas || this.ahead) o.my = 1; } }
-  /** Which way round: left-handed swaps everything, `swap` only the four driving pads. */
-  side() { const s = this.x.set; this.left = !!s.lefty !== ((this.mode === 'drive' || this.mode === 'fly') && s.swap === 'r'); this.x.root.classList.toggle('lefty', this.left); }
+  /** Which way round: `lefty` for walking, `swap` (where the arrows are) for the four driving pads; choosing left-handed sets both, see setS in ui.js. */
+  side() { const s = this.x.set; this.left = this.mode === 'drive' || this.mode === 'fly' && s.steer === 'buttons' ? s.swap === 'r' : !!s.lefty; this.x.root.classList.toggle('lefty', this.left); }
   setMode(m) { if (m === this.mode) return; this.mode = m; this.side(); this.r.dataset.mode = m === 'drive' ? 'drive' : m === 'ride' || m === 'metro' || m === 'fly' ? m : m === 'cut' ? 'cut' : 'foot'; this.release(); }
   /** Offers that are up: the picture of each, or ''. The hand button shows what it will do. */
   hints(enter, action) { this.r.classList.toggle('w-enter', !!enter); this.r.classList.toggle('w-action', !!action); this.x.root.classList.toggle('act', !!action); /* the offers make room for the hand */ if (action && action !== this.actIc) { this.actIc = action; for (const b of this.r.querySelectorAll('.tb.action')) b.innerHTML = svg(action); } }
@@ -39,6 +39,7 @@ export class Touch {
   arms(s) {
     const now = performance.now(), calm = now - (this.used || 0) > 4000 && !this.gas && !this.brk; if (calm !== this.isCalm) { this.isCalm = calm; this.r.classList.toggle('calm', calm); } if (this.openT && now - this.openT > 5000) this.open(false);
     const w = s.weapon || {}, id = w.id || 'fist', k = id + (w.n || ''), f = (s.aiming ? 1 : 0) + (s.canLoad ? 2 : 0) + (s.foes ? 4 : 0) + (s.carGun && id !== 'revolver' && id !== 'pistol' && id !== 'smg' ? 8 : 0); if (k !== this.wk) { this.wk = k; const ic = svg(armIcon(id)); if (id !== this.wid) { this.wid = id; this.r.querySelector('.foot .attack').innerHTML = ic; } for (const b of this.r.querySelectorAll('.tb.weapon')) b.innerHTML = ic + (w.n ? `<b>${dig(w.n.trim())}</b>` : '') + `<i>${svg('swap')}</i>`; }
+    const legs = /^(rickshaw|van|bicycle)$/.test(s.vehicle?.kind); if (legs !== this.legs) { this.legs = legs; this.r.querySelector('.car .handbrake').innerHTML = svg(legs ? 'sprint' : 'handbrake'); this.r.classList.toggle('w-legs', legs); } /* there it makes them faster; elsewhere the brake drifts and the button is not needed */
     if (f !== this.wf) { this.wf = f; const c = this.r.classList; c.toggle('w-aim', !!(f & 1)); c.toggle('w-load', !!(f & 2)); c.toggle('w-foe', !!(f & 4)); c.toggle('w-cgun', !!(f & 8)); }
   }
   release() { for (const k of [...this.id.keys()]) this.lift(k); for (const k in this.o.down) this.o.down[k] = false; this.lock = this.o.looking = this.o.stick = false; this.gas = this.brk = this.sl = this.sr = this.ahead = false; this.r.querySelector('.fly .gas').classList.remove('lock'); this.mark('sprint', false); this.mix(); }

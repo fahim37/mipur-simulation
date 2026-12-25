@@ -26,7 +26,7 @@ function faceTexture(H) {
 }
 const bitmap = (bytes) => createImageBitmap(new Blob([bytes], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 function setup(t, aniso) { t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
-const texture = async (bytes, aniso) => setup(new THREE.Texture(await bitmap(bytes)), aniso);
+const texture = async (bytes, aniso) => { const b = await bitmap(bytes), t = setup(new THREE.Texture(b), aniso); t.onUpdate = () => b.close(); /* on the graphics card now: the unpacked picture need not stay in memory */ return t; };
 /** Normal sheet: grey planes side by side (slope u, slope v; below at half size occlusion, second colour) become one RGBA texture. */
 async function planes(bytes, aniso) {
   const b = await bitmap(bytes), W = b.width / 2, H = b.height / 1.5, c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(b.width, b.height) : Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const S = x.getImageData(0, 0, b.width, b.height).data, O = new Uint8Array(W * H * 4), w2 = W * 2, h = W / 2;
@@ -76,9 +76,9 @@ export class Hero {
     /** Height of the ground under a world point: (x, z, yNow) => y. Leave null for flat ground. */ this.ground = null; this.scale = 1; this.sockets = {}; this.update(0); this.setOutfit(0);
   }
   setOutfit(i) { i = ((i % OUTFITS.length) + OUTFITS.length) % OUTFITS.length; const o = OUTFITS[i], c = this.col; this.outfit = i; { const l = (this.lib.models[o.mesh] || this.lib.models[OUTFITS[0].mesh]).lods; this.mesh.geometry = (this.low && l[1]) || l[0]; this.sh.geometry = l[l.length - 1]; } [o.skin, o.hair, o.top, o.bot, o.scarf, o.shoe, o.alt, 0xffffff].forEach((h, k) => c[k].setHex(h)); this.pat.set(o.pTop || 0, o.pBot || 0, o.pScarf || 0, 0); return o; }
-  /** Play a clip. layer 'full' (default) or 'upper' (arms and chest over whatever the legs do). One-shots hand back to locomotion by themselves unless hold is set. play(null) stops. */
-  play(name, { fade = .18, speed = 1, layer = 'full', hold = false, from = 0 } = {}) {
-    if (layer === 'upper') { if (!name) { if (this.up) this.up.stop = true; this.upF = fade; return null; } this.up = { c: this.clips[name], t: from, speed, hold, stop: false, done: false }; this.upF = fade; return this.up; }
+  /** Play a clip. layer 'full' (default) or 'upper' (arms and chest over whatever the legs do). One-shots hand back to locomotion by themselves unless hold is set; a clip that loops goes on for ever on the upper layer: give it sec. play(null) stops. */
+  play(name, { fade = .18, speed = 1, layer = 'full', hold = false, from = 0, sec = 0 } = {}) {
+    if (layer === 'upper') { if (!name) { if (this.up) this.up.stop = true; this.upF = fade; return null; } this.up = { c: this.clips[name], t: from, speed, hold, end: sec, stop: false, done: false }; this.upF = fade; return this.up; }
     this.offD = Math.max(.001, fade); this.rebase = true; this.act = name ? { c: this.clips[name], t: from * 1, speed, hold: hold || name === 'knock', done: false } : null; this.fresh = true; return this.act;
   }
   /** Walk, run, stand: call every step while on foot. speed in m/s along the way the group faces, turnRate in rad/s (left +). */
@@ -101,7 +101,7 @@ export class Hero {
     if (this.fresh) { this.fresh = false; const O = this.off; for (let i = 0; i < NP; i++) O[i] = i < 3 ? this.cur[i] - P[i] : wrap(this.cur[i] - P[i]); if (this.rebase && this.was) { g.updateWorldMatrix(true, false); _v.copy(this.hipW); g.worldToLocal(_v); const dx = _v.x - this.cur[0], dy = _v.y - this.cur[1] - .94, dz = _v.z - this.cur[2] - .004; if (Math.hypot(dx, dy, dz) < 2.5) { O[0] += dx; O[1] += dy; O[2] += dz; O[4] = wrap(O[4] + (this.yawW - this.worldYaw()) / D); } } this.rebase = false; this.offT = 0; }
     if (this.offT < 1) { this.offT = Math.min(1, this.offT + dt / this.offD); const u = 1 - this.offT, w = u * u * (3 - 2 * u); for (let i = 0; i < NP; i++) P[i] += this.off[i] * w; } this.cur.set(P);
     // upper body layer
-    const u = this.up; if (u) { u.t += dt * u.speed; if (!u.c.loop && u.t >= u.c.dur) { u.t = u.c.dur; u.done = true; if (!u.hold) u.stop = true; } this.upW = clamp(this.upW + dt / Math.max(.02, this.upF) * (u.stop ? -1 : 1), 0, 1); sample(_Q, u.c, u.t); const w = this.upW * this.upW * (3 - 2 * this.upW); for (let i = 6; i < 12; i++) P[i] += (_Q[i] + (i === 7 || i === 10 ? _Q[4] * .5 : 0) - P[i]) * w * (i < 9 ? .75 : 1); P[12] += (_Q[12] - P[12]) * w * .5; P[13] += (_Q[13] - P[13]) * w * .8; for (let i = 15; i < 37; i++) P[i] += (_Q[i] - P[i]) * w; if (u.stop && this.upW === 0) this.up = null; }
+    const u = this.up; if (u) { u.t += dt * u.speed; if (!u.c.loop && u.t >= u.c.dur) { u.t = u.c.dur; u.done = true; if (!u.hold) u.stop = true; } if (u.end && u.t >= u.end) u.stop = true; this.upW = clamp(this.upW + dt / Math.max(.02, this.upF) * (u.stop ? -1 : 1), 0, 1); sample(_Q, u.c, u.t); const w = this.upW * this.upW * (3 - 2 * this.upW); for (let i = 6; i < 12; i++) P[i] += (_Q[i] + (i === 7 || i === 10 ? _Q[4] * .5 : 0) - P[i]) * w * (i < 9 ? .75 : 1); P[12] += (_Q[12] - P[12]) * w * .5; P[13] += (_Q[13] - P[13]) * w * .8; for (let i = 15; i < 37; i++) P[i] += (_Q[i] - P[i]) * w; if (u.stop && this.upW === 0) this.up = null; }
     // lean into turns and into speeding up
     this.trn += ((onFoot ? this.turn : 0) - this.trn) * Math.min(1, dt * 6); const want = onFoot ? clamp(this.v * this.trn * .2, -4.5, 4.5) : 0; this.bank += (want - this.bank) * Math.min(1, dt * 5); if (!onFoot || dt === 0) this.acc *= 1 - k; const pit = onFoot ? clamp(this.acc * .8, -5, 6) : 0; M3.rAxis(R.root, 0, 0, 0, 1, this.bank); M3.then(R.root, 0, 1, 0, 0, -pit); P[8] -= this.bank * .18; P[14] -= this.bank * .45; P[13] += clamp(this.trn * 6, -16, 16); P[12] += pit * -.6;
     // kerbs: the body follows a step smoothly, each foot stands on its own ground

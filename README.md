@@ -18,8 +18,9 @@ An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and
 | Fire | left click | RT | gun button; keep the finger on it and drag to move the aim |
 | Change weapon | Q or mouse wheel | LB, RB | button with the weapon and the rounds |
 | Reload | R | left on the cross | round arrow, while aiming (by itself when empty) |
-| Gas, brake, steer | W, S, A D | RT, LT, left stick | large arrows on one side, gas and brake on the other (can be swapped in Settings; stick or tilt too); brake with an arrow held drifts |
-| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | buttons; lights and radio behind the three dots |
+| Gas, brake, steer | W, S, A D | RT, LT, left stick | two arrows, green gas, red brake; brake in a corner to drift. Arrows on the other side, stick or tilt: Settings |
+| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | horn button; lights and radio behind the three dots; the red brake does the handbrake too |
+| Faster for a while (rickshaw, rickshaw van, bicycle) | hold Shift | A | hold the runner button |
 | Look back, change camera | X, C | R3, down | drag |
 | Map, phone, pause | M, T, Esc | View, up, Menu | small map; three dots at the top (phone, map, radio, lights); pause |
 
@@ -52,4 +53,4 @@ The script is `docs/voice/voice-script.md`. Put recordings in `assets/voice/raw/
 
 ## Made with
 Map data © OpenStreetMap contributors (ODbL). three.js (MIT). Anek Bangla font (SIL Open Font License).
-Base body shapes of the people: MakeHuman (CC0). All other models, textures, signs, animation, music and sound were made for this game. Shop names and people are invented.
+Base body shapes of the people: MakeHuman (CC0). Shotgun model: Quaternius (CC0). Voices are computer-generated. All other models, textures, signs, animation, music and sound were made for this game. Shop names and people are invented.

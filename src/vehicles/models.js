@@ -10,7 +10,7 @@ import livBytes from '../../assets/models/vehicles_livery.webp';
 
 const image = async (b) => createImageBitmap(new Blob([await b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 async function tex(b, srgb, wrap, aniso) {
-  const t = new THREE.Texture(await image(b)); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = aniso;
+  const i = await image(b), t = new THREE.Texture(i); t.onUpdate = () => i.close(); /* on the graphics card now */ t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = aniso;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 /** Bus paint schemes: four grey planes (distance fields, see tools/vehicles/livery.py) become one RGBA sheet, half size on phones. */
