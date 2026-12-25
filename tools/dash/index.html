@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Dhaka Vice · Players</title>
+<style>
+body{margin:0;background:#0d1f22;color:#fff3d6;font:16px/1.45 system-ui,"Noto Sans Bengali",sans-serif}main{max-width:760px;margin:auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0}h1 a{color:#ffd35a;text-decoration:none}.sub{color:#a9c0bb;font-size:14px;margin:4px 0 20px}
+.t{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.t div{background:#15343a;border-radius:10px;padding:14px 16px}.t b{display:block;font-size:34px;line-height:1.1}.t span{font-size:14px}.t small{display:block;color:#a9c0bb;font-size:13px}.t .n{background:#ffd35a;color:#17110f}.t .n small{color:#4d3d10}
+table{width:100%;border-collapse:collapse;margin-top:24px;font-size:15px}th{text-align:left;color:#a9c0bb;font-weight:500;font-size:13px}th,td{padding:8px 6px;border-bottom:1px solid #1d4248}td:last-child,th:last-child{text-align:right;white-space:nowrap}td{font-variant-numeric:tabular-nums}.on{color:#7be0a0;font-weight:600}
+</style><main><h1><a href="/">ঢাকা ভাইস · DHAKA VICE</a></h1><p class="sub" id="s">Loading…</p><div class="t" id="t"></div><table><thead><tr><th>IP<th>Device<th>Last seen<th>Played</thead><tbody id="l"></tbody></table></main>
+<script>
+const $=i=>document.getElementById(i),ago=s=>s<3600?Math.max(1,Math.round(s/60))+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago',dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min',ip=n=>n+(n===1?' unique IP':' unique IPs');
+async function go(){try{const d=await(await fetch('/dashboard.json',{cache:'no-store'})).json(),n=Date.now()/1e3,old=n-d.at>240;
+$('s').textContent=(old?'Counting has stopped, last numbers from ':'Updated ')+new Date(d.at*1e3).toLocaleTimeString()+' · counting since '+new Date(d.since*1e3).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+$('t').innerHTML=[['n',d.now,'Playing now',ip(d.nowIps)],['',d.today,'Players today',ip(d.todayIps)],['',d.all,'Players in total',ip(d.allIps)],['',dur(d.minToday),'Played today','all players together']].map(([c,b,a,s])=>`<div class="${c}"><b>${b}</b><span>${a}</span><small>${s}</small></div>`).join('');
+$('l').innerHTML=d.list.map(([a,v,t,m,o])=>`<tr><td>${a}<td>${v}<td>${o?'<span class="on">playing now</span>':ago(n-t)}<td>${dur(m)}`).join('')||'<tr><td colspan="4">Nobody yet.'}catch{$('s').textContent='No connection, trying again…'}}
+go();setInterval(()=>document.hidden||go(),20e3);
+</script></html>
