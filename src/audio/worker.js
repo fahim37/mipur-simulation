@@ -4,6 +4,7 @@ import { ENGINES, ANCHORS, engineLoop } from './engines.js';
 import { Radio, tension } from './music.js';
 
 let sr = 44100, low = false, jobs = [], total = 0, radio = null, gen = -1, bedSr = 24000, csr = 48000;
+const DULL = new Set(['thunder', 'gun_far', 'gun_tail', 'wasted']); // nothing above 8 kHz in them: half the rate will do
 const send = (m, ch) => self.postMessage(m, ch ? ch.map((c) => c.buffer) : []);
 const job = (key, v = 0) => jobs.push({ key, v });
 function plan() { // the order things are needed in; ambience beds and the pursuit score come last
@@ -16,9 +17,9 @@ function run(j) {
   if (key === 'ir') { rate = csr; ch = impulse(csr, low ? .42 : .95); }
   else if (key === 'tension') { rate = low ? 24000 : Math.min(csr, 44100); tension(rate).forEach((b, i) => send({ t: 'buf', key: 'tension', v: i, sr: rate, ch: low ? [b[0]] : b, meta: {} }, low ? [b[0]] : b)); return; }
   else if (key.startsWith('eng_')) { const r = engineLoop(key.slice(4), v, sr); meta = r.pop(); ch = r; }
-  else if (SFX[key]) ch = [one(key, sr, v)];
-  else if (BEDS[key]) { const sr0 = low ? 20000 : 32000, r = BEDS[key].make(sr0); r.pop(); ch = r; rate = Math.min(sr0, { traffic: 24000, crowd: 24000, bazaar: 24000, wind: 24000 }[key] || 32000); }
-  else { const r = LOOPS[key].make(sr); meta = r.pop(); ch = r; rate = Math.min(sr, { tyre: 24000, metro: 32000, metromotor: 32000, metrobrake: 32000 }[key] || sr); }
+  else if (SFX[key]) { if (DULL.has(key)) rate = sr / 2; ch = [one(key, rate, v)]; }
+  else if (BEDS[key]) { const sr0 = low ? 20000 : 32000, r = BEDS[key].make(sr0); r.pop(); ch = r; if (low) { const [a, b] = r; for (let i = 0; i < a.length; i++) a[i] = (a[i] + b[i]) * .707; ch = [a]; } /* phones: one channel, half the memory */ rate = Math.min(sr0, { traffic: 24000, crowd: 24000, bazaar: 24000, wind: 24000 }[key] || 32000); }
+  else { const r = LOOPS[key].make(sr); meta = r.pop(); ch = r; rate = Math.min(sr, { tyre: 24000, run: 24000, stall: 24000, metro: 32000, metromotor: 32000, metrobrake: 32000 }[key] || sr); }
   send({ t: 'buf', key, v, sr: rate, ch, meta }, ch);
 }
 let on = false, T0 = 0; const loop = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) run(jobs.shift()); if (jobs.length) setTimeout(loop, low ? 8 : 0); else { on = false; send({ t: 'done', ms: performance.now() - T0 }); } };

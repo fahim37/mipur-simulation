@@ -4,7 +4,7 @@ import { saveSettings } from '../core/save.js';
 const L = (bn, en) => ({ bn, en }), foot = (g) => g.player.st === 'foot', wheels = (g) => g.player.st === 'drive', near = (g, L0, d) => L0.some((q) => Math.hypot(q.x - g.player.x, q.z - g.player.z) < d);
 /** Nothing else is going on. */
 const free = (g) => { const J = g.jobs; return !J.cur && !J.crime.busy && !J.taxi && !J.bus.on && !J.fun?.ev && !g.police.stars && !g.rides.cur && !g.waypoint && !g.starter; };
-const guns = (g) => ['pistol', 'shotgun', 'smg'].some((i) => g.arms.has(i)), owns = (g) => ['bat', 'knife', 'pistol', 'shotgun', 'smg'].filter((i) => g.arms.has(i)).length;
+const guns = (g) => ['revolver', 'pistol', 'shotgun', 'smg'].some((i) => g.arms.has(i)), owns = (g) => ['bat', 'knife', 'pistol', 'shotgun', 'smg'].filter((i) => g.arms.has(i)).length;
 export const HINTS = [
   { id: 'move', k: 'W A S D', p: 'L', at: 'move', icon: 'stick', now: true, text: L('হাঁটো', 'Walk'), touch: L('বাঁ দিকে আঙুল টেনে হাঁটো', 'Drag on the left to walk'), on: foot, did: (g, I) => Math.hypot(I.mx, I.my) > 0.3, hold: 0.7 },
   { id: 'look', k: 'Mouse', p: 'R', at: 'look', icon: 'swipe', now: true, text: L('চারপাশে তাকাও', 'Look around'), touch: L('ডান দিকে আঙুল টেনে তাকাও', 'Drag on the right to look'), on: foot, did: (g, I) => Math.abs(I.lookX) > 0.002 && I.looked, hold: 0.2 },

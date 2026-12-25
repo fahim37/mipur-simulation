@@ -1,0 +1,27 @@
+// The choto bhais of the area: young men at known corners who hand their boro bhai rounds for whatever he carries, and now and then a gun. Free, because in every mahalla somebody owes you a favour.
+import { L, hyp, pick, ok, face, clip } from './crime_kit.js'; import { ARMS } from './guns.js'; import { BLIPS } from '../ui/icons.js';
+Object.assign(BLIPS, { bhai: ['#2f7d4f', 'gun'] });
+/** Who stands where: a place of PLACES (missions.js) and some metres beside it, so that he is in nobody's way. */
+const WHO = [['tea', 16, 11, 'রকি', 'Rocky', 'man_tee'], ['home', -14, 12, 'বাপ্পি', 'Bappi', 'man_shirt'], ['under', 13, -12, 'টিটু', 'Titu', 'man_tee'], ['garage', 24, 12, 'জনি', 'Johnny', 'man_shirt'], ['m12', 18, 14, 'সোহেল', 'Sohel', 'man_tee'], ['m11', -18, 14, 'পলাশ', 'Polash', 'man_shirt'], ['m10', 30, -26, 'রিপন', 'Ripon', 'man_tee'], ['stadium', 20, 16, 'মিঠু', 'Mithu', 'man_tee'], ['mir1', 22, 18, 'সুমন', 'Sumon', 'man_shirt'], ['kazi', 16, 14, 'রাসেল', 'Rasel', 'man_tee'], ['ecb', -20, 12, 'ইমন', 'Emon', 'man_shirt']];
+/** How many rounds each kind gets, and at how many different bhais a new gun comes with them. */
+const GIVE = { revolver: 24, pistol: 24, shotgun: 10, smg: 60 }, GIFT = { 2: 'pistol', 4: 'shotgun', 7: 'smg' }, AGAIN = 100;
+const HI = [['বড় ভাই! আপনার লাইগা গুলি রাখছিলাম!', 'Boro bhai! I kept some rounds for you!'], ['ভাই, এই নেন। আম্মারে কিন্তু কইয়েন না!', 'Here you go, bhai. Just do not tell my mother!'], ['ভাইয়ের পকেট খালি থাকলে এলাকার ইজ্জত থাকে না!', 'If your pockets are empty, the whole area loses face!'], ['নেন ভাই। বিনিময়ে একদিন বিরিয়ানি খাওয়াইয়েন।', 'Take it, bhai. You owe me one biryani.'], ['এইগুলা আসল তো ভাই? ...আমিও জানি না!', 'Are these real? ...I do not know either, bhai!'], ['ভাই ফেসবুকে আপনার ছবি দিছি, তিনটা লাইক!', 'I posted your photo, bhai. Three likes already!']];
+const WAIT = [['মাল আসতেছে ভাই, জ্যামে আটকা!', 'More is on the way, bhai. It is stuck in the jam!'], ['এক মিনিট ভাই, চা শেষ করি!', 'One minute, bhai, let me finish my tea!'], ['এত গুলি দিয়া কী করেন ভাই? ...আচ্ছা, জিগাইলাম না!', 'What do you do with so many rounds? ...Fine, I did not ask!']];
+export class Bhai {
+  constructor(C) { this.C = C; this.g = C.g; this.sT = 0; this.L = WHO.map(([k, dx, dz, bn, en, model], i) => { const p = C.jobs.P[k], s = C.jobs.spot((p?.x ?? 0) + dx, (p?.z ?? 0) + dz); return { i, n: L(bn, en), model, x: s.x, z: s.z, yaw: s.yaw + Math.PI / 2, p: null, next: 0, blip: { x: s.x, z: s.z, kind: 'bhai', edge: false, label: 'ছোট ভাই ' + bn } }; }); C.sv.bhai ||= []; }
+  /** The nearest one who has something. */
+  nearest(x, z) { let b = null, m = 1e9; for (const q of this.L) { if (q.next > this.g.time) continue; const d = hyp(q.x - x, q.z - z); if (d < m) { m = d; b = q; } } return b; }
+  step(dt) {
+    const g = this.g, P = g.player, A = g.arms; if (!g.started) return; const J = this.C.jobs;
+    for (const q of this.L) { const d = hyp(q.x - P.x, q.z - P.z); if (q.next <= g.time) g.blips.push(q.blip); if (q.p && (q.p.gone || q.p.dead || q.p.st !== 'act')) { if (!q.p.gone && !q.p.dead) q.p.keep = false; q.p = null; q.next = g.time + 90; } if (!q.p) { if (d < 75 && d > 9 && q.next <= g.time + 60 && P.st !== 'metro') { q.p = J.fun.actor(q.x, q.z, q.model, 'phone', q.yaw); if (q.p) { q.p.c.x = q.x; q.p.c.z = q.z; q.p.hp = 100; } } continue; } if (d > 110) { g.peds.remove(q.p); q.p = null; continue; }
+      if (d < 9) { face(q.p, P.x, P.z, Math.min(1, dt * 5)); if (!q.hi && d < 6) { q.hi = true; clip(q.p, 'wave'); g.after(1.6, () => ok(q.p) && clip(q.p, 'idle2')); } } else if (q.hi && d > 16) { q.hi = false; clip(q.p, 'phone'); }
+      if (d < 2.6 && P.st === 'foot' && !P.dead && !A.aiming && !J.near) { if (q.next <= g.time) this.C.offer(L('ছোট ভাই ' + q.n.bn + ': গুলি নাও', 'Choto bhai ' + q.n.en + ': take the rounds'), () => this.give(q), 1.6); else this.C.offer(L('ছোট ভাইয়ের খবর নাও', 'Talk to choto bhai'), () => { clip(q.p, 'talk'); this.C.talk.say([[L('ছোট ভাই ' + q.n.bn, 'Choto bhai ' + q.n.en), ...pick(WAIT)]], true); }, 0.6); } }
+    /* out of rounds: the nearest one is shown on the map */ if (A.dry && A.gun && (this.sT -= dt) < 0) { this.sT = 45; const b = this.nearest(P.x, P.z); if (b) { const m = hyp(b.x - P.x, b.z - P.z); g.toast?.(`গুলি শেষ! ছোট ভাই ${b.n.bn} ${Math.round(m / 10) * 10} মিটার দূরে, ম্যাপে সবুজ চিহ্ন`, `Out of rounds! Choto bhai ${b.n.en} is ${Math.round(m / 10) * 10} m away, the green mark on the map`); } }
+  }
+  give(q) {
+    const g = this.g, A = g.arms, met = this.C.sv.bhai, first = !met.includes(q.i); if (first) met.push(q.i); q.next = g.time + AGAIN; clip(q.p, 'talk'); g.sfx('pickup', g.player); const was = A.cur, got = [], gift = first && GIFT[met.length]; if (gift && !A.has(gift)) { A.give(gift, GIVE[gift]); got.push(ARMS[gift]); }
+    if (!A.has('revolver')) A.give('revolver', 0); for (const id in GIVE) if (A.has(id)) { if (!(gift === id && got.length)) A.rounds[id] += GIVE[id]; if (!A.mag[id]) A.fill(id); } A.dry = false; if (!got.length && was !== A.cur) A.select(was); this.C.talk.say([[L('ছোট ভাই ' + q.n.bn, 'Choto bhai ' + q.n.en), ...(got.length ? ['বড় ভাই, একটা জিনিস আছে আপনার লাইগা। আস্তে, আস্তে!', 'Boro bhai, I have something special for you. Quietly now!'] : pick(HI))]], true);
+    g.toast?.(got.length ? `নতুন: ${got[0].bn}! গুলিও ভরা` : 'সব বন্দুকে গুলি ভরা', got.length ? `New: ${got[0].en}, and rounds for every gun` : 'Rounds for every gun you carry'); g.stat?.('bhai'); g.persist?.();
+  }
+}
+

@@ -2,7 +2,7 @@
 
 An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and sell it, hire a rickshaw, ride the metro, do odd jobs, rob a bank, outrun the police.
 
-**Play:** https://fahimstack.tech/mirpur (Chrome or Edge is best; hold a phone sideways).
+**Play:** https://jam.famstack.cloud (Chrome or Edge is best; hold a phone sideways).
 **Offline:** `npm install`, `npm run build`, then double-click `dist/index.html`. It is one file.
 **On a phone:** serve `dist/index.html` from any web address and open that. Graphics choose themselves; force them with `?q=high` or `?q=low`.
 
@@ -19,9 +19,11 @@ An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and
 | Change weapon | Q or mouse wheel | LB, RB | button with the weapon and the rounds |
 | Reload | R | left on the cross | round arrow, while aiming (by itself when empty) |
 | Gas, brake, steer | W, S, A D | RT, LT, left stick | pedals; stick, arrows or tilt (Settings) |
-| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | buttons |
+| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | buttons; lights and radio behind the three dots |
 | Look back, change camera | X, C | R3, down | drag |
-| Map, phone, pause | M, T, Esc | View, up, Menu | small map or button, buttons at the top |
+| Map, phone, pause | M, T, Esc | View, up, Menu | small map; three dots at the top (phone, map, radio, lights); pause |
+
+On a phone the buttons are drawn small and faint so that the street stays in view; how big and how strong they are, and left-handed use, is under Settings, Touch. With a gamepad connected they go away.
 
 The full list is in the game under Controls. Hints come once, at the moment they are needed; Settings, "Hints" turns them off. The game speaks Bangla, English or both (Settings).
 
@@ -33,9 +35,11 @@ The full list is in the game under Controls. Hints come once, at the moment they
 - **Fights:** people hit back. Whoever goes down leaves his money floating above him; walk over it. Tea brings your health back, clothes shops sell outfits, a helmet and a bat.
 - **Weapon store** (red mark, Mirpur 11 and Mirpur 1): knife, bat, pistol, shotgun, SMG, rounds and a vest, in the back room of the hardware shop. No service while the police are after you, and the SMG only after your first robbery. Police and other armed people drop their guns when beaten. Pistol and SMG also work from a vehicle.
 - **Robberies:** aim at a shopkeeper and keep the gun on him while he fills the bag. Some have a stick or a gun under the counter. People in the street put their hands up too.
-- **Workshop** (blue mark, Kalshi Road): drive a stolen vehicle into the left bay to sell it, into the right bay for new paint, which also shakes off the police when nobody is looking. After the first sale orders for special vehicles come by phone; dents cost money.
+- **Workshop** (blue mark, Kalshi Road): drive a stolen vehicle into the left bay to sell it, into the right bay for new paint, which also shakes off the police when nobody is looking. After the first sale or a few jobs, orders for special vehicles come by phone; dents cost money.
 - **Bank** (green mark, between Mirpur 10 and 11): walk in, draw a gun, make the manager open the vault and get away with the bag.
-- **Police:** the red lamps at the top right are how badly they want you. Leave the blue circle on the small map and stay out of sight. From three lamps on they shoot.
+- **Money van:** after your first robbery, and with a pistol, it shows up from time to time between the bank and the metro stations. Stop it, deal with the guards, crack the back door.
+- **Story:** after two jobs Uncle Rangila waits in the yard of the workshop. Eight missions, from the first gun to the bank and the escape over the Kalshi flyover; whoever fails starts again from the last checkpoint.
+- **Police:** the red lamps at the top right are how badly they want you. Leave the blue circle on the small map and stay out of sight. From three lamps on they shoot, earlier only if you fire or aim at them.
 
 ## Changing it
 `npm install`, `node tools/gen-assets.mjs`, then `npm run build`. Everything else, including how the map is made, is in `docs/DESIGN.md`.
