@@ -1,0 +1,23 @@
+// A new version was put online while somebody plays: a small card asks whether to open it now. One click (or the key U) saves the game and starts the page again at the same spot. Nothing ever starts again by itself. Only in the web build (webload.js).
+// The page asks for itself once a minute; the server answers "not modified" with no bytes as long as nothing is new. The build writes the number of the version into the page (WEB.v).
+const LATER = 600e3, wait = (ms) => new Promise((r) => setTimeout(r, ms)), mem = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; } };
+export const read = (html) => /window\.WEB=\{v:'([0-9a-f]{6,})'/.exec(html)?.[1] || '';
+const CSS = '#fresh{position:fixed;z-index:55;left:50%;top:calc(env(safe-area-inset-top,0px) + 9vh);transform:translate(-50%,-150%);opacity:0;pointer-events:none;transition:transform .3s,opacity .2s;display:flex;align-items:center;gap:.7em;padding:.4em .5em .4em .9em;border-radius:.6em;background:#10302f;color:#fff3d6;box-shadow:0 0 0 .16em #17110f,inset 0 0 0 .1em rgba(255,211,90,.5);font:700 clamp(12px,2.1vh,17px)/1.2 "Anek Bangla","Noto Sans Bengali","Nirmala UI",system-ui,sans-serif;white-space:nowrap;-webkit-user-select:none;user-select:none;touch-action:manipulation}#fresh.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}#fresh i{display:block;font-style:normal;font-weight:500;font-size:.86em;color:#cfe0d4}#fresh button{font:inherit;min-height:40px;padding:.3em 1em .2em;border:0;border-radius:.4em;background:#d8302a;color:#fff3d6;box-shadow:0 0 0 .14em #17110f;cursor:pointer}#fresh button.no{min-width:40px;padding:.3em .6em .2em;background:none;box-shadow:none;color:#cfe0d4}#fresh u{text-decoration:none;margin-left:.45em;padding:0 .4em;border-radius:.25em;background:#fff3d6;color:#17110f}@media (pointer:coarse){#fresh{top:calc(env(safe-area-inset-top,0px) + 26vh);font-size:clamp(11px,3.1vh,15px)}#fresh u{display:none}}';
+/** The card stays away while starting again would cost the player something: in a job, a chase, a fight, a ride, a shop. */
+export function free(G) {
+  if (!window.__ready || window.__err || !G || G.lost) return false; if (!G.started) return true; const F = G.jobs?.fun, P = G.player;
+  return !(!F || F.busy || F.ev || F.fly || G.locked || P.dead || G.brawl?.foes.length || G.arms?.aiming || (P.st !== 'foot' && P.st !== 'drive') || P.air || P.hold || document.querySelector('.ban.show') || (G.ui?.isOpen?.() || 'pause') !== 'pause');
+}
+function open() { const G = window.G; if (!free(G)) return; if (G.started) { G.persist?.(); mem('mirpur-go', '1'); } const u = new URL(location.href); u.searchParams.delete('new'); u.hash = ''; if (u.href === location.href) location.reload(); else location.replace(u); }
+function card(later) {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: CSS })); const d = document.createElement('div'); d.id = 'fresh'; d.setAttribute('role', 'status');
+  d.innerHTML = '<div>নতুন ভার্সন এসে গেছে!<i>A new version is here. Your game is saved.</i></div><button class="yes">আপডেট · Update<u>U</u></button><button class="no" aria-label="Later">পরে<i>Later</i></button>'; document.body.append(d);
+  for (const e of ['pointerdown', 'mousedown', 'touchstart', 'touchend']) d.addEventListener(e, (q) => q.stopPropagation(), { passive: true }); d.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (b) b.className === 'yes' ? open() : later(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyU' && !e.repeat && d.classList.contains('on') && e.target?.tagName !== 'INPUT') open(); }); return d;
+}
+export async function watch(me) {
+  if (!me || !/^https?:/.test(location.protocol)) return; const T = window.GJ_CHECK || 60e3; let is = false, busy = false, d = null, from = 0, last = performance.now();
+  const ask = async () => { if (busy || document.hidden || navigator.onLine === false) return; busy = true; last = performance.now(); try { const r = await fetch(location.pathname, { cache: 'no-cache', credentials: 'omit' }), v = r.ok ? read(await r.text()) : ''; if (v) is = v !== me; } catch { /* no net: the next round asks again */ } busy = false; };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && performance.now() - last > 5e3) ask(); }); addEventListener('online', ask);
+  for (;;) { await wait(1000); const t = performance.now(); if (!is && t - last > T) ask(); const on = is && t > from && free(window.G); if (on && !d) { d = card(() => { from = performance.now() + (window.GJ_LATER || LATER); d.classList.remove('on'); }); await wait(50); } d?.classList.toggle('on', on); }
+}

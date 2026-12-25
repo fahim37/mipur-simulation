@@ -1,6 +1,6 @@
 // Loader of the web build (node tools/build.mjs --web). A worker (webfetch.js) brings the files; as soon as the script, the map and the letters are there the game starts, and pictures and models follow while it builds the city. Phones get the small pictures.
 // window.WEB = { A: files by number, M: list from the build, pick: the tier that was chosen, get(i): a file that may still be on its way (await it, once) }. The game's modules read WEB when WEB.go() runs.
-import { pickTier } from '../core/tier.js'; import code from './webfetch.js?worker';
+import { pickTier } from '../core/tier.js'; import code from './webfetch.js?worker'; import { watch } from './fresh.js';
 const W = window.WEB, M = W.M, B = window.BOOT, low = (W.pick = pickTier()).tier === 'low', wait = (ms) => new Promise((r) => setTimeout(r, ms)), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 // M.f: [number, kind, path, bytes, bytes on the wire, phone's path, bytes, bytes on the wire, 1 = later, arrays that travel as differences (thin() in tools/build.mjs), 1 = needed before the game can start, also there as .br]
 const jobs = M.f.map((f) => { const p = low && f[5]; return { i: f[0], k: f[1], u: p ? f[5] : f[2], n: p ? f[6] : f[3], z: p ? f[7] : f[4], late: f[8], R: f[9], first: f[10], br: f[11] }; }), js = { i: 'js', k: 'js', u: M.js[0], n: M.js[1], z: M.js[2], first: 1, br: M.js[3] }, order = (j) => (j.i === 'js' ? 0 : j.k === 'dhk' ? 1 : 2), now = [js, ...jobs.filter((j) => !j.late)].sort((a, b) => order(a) - order(b)), size = new Map(now.map((j) => [j.i, j])), sum = now.reduce((a, j) => a + j.z, 0); W.bytes = sum;
@@ -22,7 +22,7 @@ async function start() {
   if (!W.go && !await tag(js.src || js.u, 12)) { const u = URL.createObjectURL(new Blob([await new Promise((r) => { giveTo = r; wk.postMessage({ give: 'js' }); })], { type: 'text/javascript' })); if (!await tag(u, 60)) throw new Error('script'); } wk.postMessage({ drop: 1 });
   { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(history.state, '', u); } }
   running = true; show(); await wait(30); const t = performance.now(); W.go(); W.go = null; while (!window.__ready && !window.__err) await wait(250); if (window.__err) return; if (allAt && allAt - t < 1500) store('gj-work', Math.round(Math.min(40000, performance.now() - t))); /* only a start that did not wait for the net tells how fast this device is */
-  await wait(2500); wk.postMessage({ late: jobs.filter((j) => j.late) }); W.A = {};
+  await wait(2500); wk.postMessage({ late: jobs.filter((j) => j.late) }); W.A = {}; watch(W.v);
 }
 function fail(why) {
   if (why === 'gone') { // an old page whose files have been replaced: fetch the page itself again, once by itself, then with the button

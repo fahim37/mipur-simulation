@@ -115,7 +115,7 @@ trains.list[i] = { s, v, dir: 1|-1, doors: 0..1, stop: station index | -1, wait 
 ```
 
 ### Audio (`src/audio/audio.js`)
-Everything synthesised with WebAudio, no files. See the header of that file for the API.
+Everything synthesised with WebAudio, no files. See the header of that file for the API. `glue.js` is the only place that connects it to the game (engines, crowd, place, gun hooks); `hooks.js` just re-exports it. Speech has its own bus: while somebody talks everything else drops. Check: `node tools/audio/check.mjs`.
 
 ### Interface (`src/ui/ui.js`, `src/ui/style.css`, more files in `src/ui/`)
 ```js

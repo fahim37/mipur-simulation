@@ -29,10 +29,11 @@ The full list is in the game under Controls. Hints come once, at the moment they
 
 ## Things to do
 - **Jobs:** the yellow marks, starting with Tea Mama near Kalshi More. New ones arrive as messages on the phone.
-- **Finding things:** open the map and choose from "Where to?": jobs, weapon store, workshop, bank, shops, tea, clothes, metro. The nearest one is marked and the way is shown. Any mark or place on the map can be picked too.
+- **Finding things:** open the map and choose from "Where to?": jobs, weapon store, choto bhais, workshop, bank, shops, tea, clothes, metro. The nearest one is marked and the way is shown. Any mark or place on the map can be picked too.
 - **Passengers:** drive a rickshaw, CNG, easy bike, van or car and press E to carry people for money. Bus stands give work as a bus driver.
 - **Rides and metro:** stand next to a rickshaw, CNG or bike that has a driver and press E to be driven; Space skips the ride. Climb any of the six metro stations and ride along.
 - **Fights:** people hit back. Whoever goes down leaves his money floating above him; walk over it. Tea brings your health back, clothes shops sell outfits, a helmet and a bat.
+- **Your guns:** you start with a revolver and 36 rounds; it stays in your pocket until you change weapon. Eleven choto bhais (green marks with a gun) hand out free rounds for every gun you carry, again after a short wait, and now and then a gun: a pistol from the second you meet, a shotgun from the fourth, an SMG from the seventh. When you run out, the nearest one is named on the screen.
 - **Weapon store** (red mark, Mirpur 11 and Mirpur 1): knife, bat, pistol, shotgun, SMG, rounds and a vest, in the back room of the hardware shop. No service while the police are after you, and the SMG only after your first robbery. Police and other armed people drop their guns when beaten. Pistol and SMG also work from a vehicle.
 - **Robberies:** aim at a shopkeeper and keep the gun on him while he fills the bag. Some have a stick or a gun under the counter. People in the street put their hands up too.
 - **Workshop** (blue mark, Kalshi Road): drive a stolen vehicle into the left bay to sell it, into the right bay for new paint, which also shakes off the police when nobody is looking. After the first sale or a few jobs, orders for special vehicles come by phone; dents cost money.

@@ -1,8 +1,9 @@
 // Things that happen by themselves or wait to be found: stunt ramps with slow motion and a prize, a bag snatcher to catch, a quarrel to settle, a wedding procession to dance with.
-import { Follow } from './follow.js'; import { Cells } from '../world/cells.js'; import { K, mat } from '../world/kit.js'; import { dig } from '../ui/text.js'; import { pose, toBox } from './bodies.js'; import { GAMES, clip } from './games.js'; import { garland } from './props.js';
+import { Follow } from './follow.js'; import { Cells } from '../world/cells.js'; import { K, mat } from '../world/kit.js'; import { dig } from '../ui/text.js'; import { pose, toBox } from './bodies.js'; import { GAMES, clip } from './games.js'; import { STREET, ON_FOOT, fight } from './street_events.js'; import { garland } from './props.js';
 const L = (bn, en) => ({ bn, en }), R = Math.random, O = {}, P0 = { x: 0, z: 0 };
 /** Ramps: x, z of the foot, heading in sixteenths of a turn. Found by a search over the whole map for open ground; most of them jump over a canal. */
 export const RAMPS = [[724, -1605, 12], [1542, -838, 12], [120, -3568, 0], [-600, -3382, 14], [-1566, -142, 0], [1506, -1654, 12], [-2382, -2188, 13], [1620, -112, 12], [-2886, 1004, 12], [1200, -1894, 4]], RL = 8, RH = 1.9, RW = 1.7;
+Object.assign(GAMES, STREET);
 export class Fun {
   constructor(g, jobs) { this.g = g; this.jobs = jobs; this.near = null; this.ev = null; this.evT = 40; this.old = []; this.fly = null; this.on = -1; this.onT = 0; this.mask = g.stats2?.ramps || 0; this.build(); GAMES.bet.menu(this); }
   // ---------------------------------------------------------------- ramps
@@ -30,12 +31,12 @@ export class Fun {
   get busy() { const g = this.g, J = this.jobs; return !g.started || J.crime?.busy || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.title !== undefined; }
   step(dt, inp) {
     this.near = null; this.jumps(dt); const g = this.g, e = this.ev; if (e) { const G = GAMES[e.k], P = g.player; if (this.jobs.cur || P.dead || P.st === 'metro' || g.rides.cur || (!e.goal && this.busy && Math.hypot((e.x ?? P.x) - P.x, (e.z ?? P.z) - P.z) > 60)) return this.end(); e.t += dt; if ((G ? G.step(this, e, dt, inp) : this['e_' + e.k](e, dt, inp)) === false) this.end(); if (this.near && (this.jobs.near || this.jobs.shop || this.jobs.bus.near) && !e.goal) this.near = null; return; }
-    if (this.busy || (this.evT -= dt) > 0) return; const k = this.pick(); this.evT = k && this.begin(k) ? 45 + R() * 45 : 5;
+    if (this.busy || (this.evT -= dt) > 0) return; if (fight(g)) { this.evT = 8; return; } const k = this.pick(); this.evT = k && this.begin(k) ? 45 + R() * 45 : 5;
   }
   /** What comes next: anything but the last few, with the rarer places first when one is near. */
-  pick() { const g = this.g, fast = Math.hypot(g.player.vx || 0, g.player.vz || 0) > 6 || (g.player.car && Math.abs(g.player.speed) > 6), L0 = ['goat', 'cricket', 'race', 'eggs', 'whistle', 'snatch', 'quarrel', 'party'].filter((k) => !this.old.includes(k) && !(fast && (k === 'snatch' || k === 'quarrel'))); return L0[(R() * L0.length) | 0]; }
+  pick() { const g = this.g, fast = Math.hypot(g.player.vx || 0, g.player.vz || 0) > 6 || (g.player.car && Math.abs(g.player.speed) > 6), L0 = ['goat', 'cricket', 'race', 'eggs', 'whistle', 'snatch', 'quarrel', 'party', 'push', 'ring', 'photo'].filter((k) => !this.old.includes(k) && !(fast && (k === 'snatch' || k === 'quarrel' || ON_FOOT.includes(k)))); return L0[(R() * L0.length) | 0]; }
   bet(k) { return GAMES.bet.place(this, k); }
-  begin(k) { const ok = GAMES[k] ? GAMES[k].start(this) : this['s_' + k](); if (!ok || !this.ev) return false; this.old.push(k); if (this.old.length > 4) this.old.shift(); return true; }
+  begin(k) { const ok = GAMES[k] ? GAMES[k].start(this) : this['s_' + k](); if (!ok || !this.ev) return false; this.old.push(k); if (this.old.length > 7) this.old.shift(); return true; }
   end() { const e = this.ev; this.ev = null; if (!e) return; GAMES[e.k]?.end?.(this, e); for (const p of e.props || []) p.drop(); if (e.goal) this.jobs.objective = null; for (const p of e.folk || []) this.free(p); for (const b of e.cars || []) if (!b.dead) { b.keep = b === this.g.player.car; b.mission = b.chase = false; if (b !== this.g.player.car && b.occ[0] && !b.ai) this.g.police.release(b); } }
   free(p) { if (p.gone) return; p.keep = false; p.thief = false; if (p.st === 'act') { p.st = 'walk'; p.path = null; p.t = 6; p.v = 1; p.c.clip = p.woman ? 'walkF' : 'walk'; } }
   actor(x, z, model, clip, yaw) { const g = this.g; g.peds.room(2); const p = g.peds.make(x, z, null, model); if (!p) return null; p.keep = true; p.st = 'act'; p.t = 1e6; p.c.clip = clip; if (yaw !== undefined) p.c.yaw = yaw; return p; }
