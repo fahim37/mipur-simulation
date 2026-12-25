@@ -124,7 +124,7 @@ export function createAudio({ low = false, ctx: given = null, worker: useWorker 
     const ts = mine ? Math.abs(mine.speed) || 0 : 0; loopSet('tyre', 'tyre', ts > 1.5 ? clamp(ts / 24, 0, 1.2) ** 1.3 : 0, 0, 0, 0, .65 + ts / 45, .5, true);
   }
   // ---- things that sound for as long as they are kept up: skids, sirens, trains --------------------------------------------
-  const held = new Map(), kSkid = new Map(), kSiren = new Map(), kScr = new Map(), keyOf = (m, id, pre) => { let k = m.get(id); if (!k) m.set(id, k = pre + id); return k; }; function loopSet(id, key, amt, x, y, z, rate, stay, near = false) {
+  const held = new Map(), kSkid = new Map(), kScrub = new Map(), kSiren = new Map(), kScr = new Map(), keyOf = (m, id, pre) => { let k = m.get(id); if (!k) m.set(id, k = pre + id); return k; }; function loopSet(id, key, amt, x, y, z, rate, stay, near = false) {
     let h = held.get(id); if (!h) { if (amt <= .01) return null; h = { id, key, strip: null, amt: 0, x, y, z, rate: 1, seen: 0, stay, near, wet: 1 }; held.set(id, h); } h.amt = amt; h.key = key; h.x = x; h.y = y; h.z = z; h.rate = rate; h.seen = now; h.stay = stay; return h; }
   function heldStep(h, dt) {
     if (now - h.seen > h.stay) h.amt = 0; const D = LOOPS[h.key], l = bufs.get(h.key), f = h.amt * (h.near ? 1 : falloff(dist(h.x, h.y, h.z), D.ref)); let s = h.strip; if (s && s.tag !== h.key) { s.own = null; h.strip = null; free(s, .06); s = null; }
@@ -191,7 +191,8 @@ export function createAudio({ low = false, ctx: given = null, worker: useWorker 
     engine(kind) { const e = new Engine(kind); engines.push(e); return e; }, horn(kind, x, y, z, sec, sd, v) { horn(kind, x, y, z, sec, sd ?? -1, v ?? 1); }, play,
     siren(id, on, x, y, z) { if (!built) return; now = ctx.currentTime; const k = keyOf(kSiren, id, 'siren'); if (!on) { const h = held.get(k); if (h) { h.amt = 0; h.stay = 1e9; h.on = false; } return; } let q = held.get(k); const m = (now + (q?.phase || 0)) % 11; q = loopSet(k, m < 7.2 ? 'wail' : 'yelp', Math.max(.02, q?.amt || 0), x, y, z, 1, 1e9); if (!q.siren) { q.siren = true; q.phase = rnd() * 11; q.rate0 = .97 + rnd() * .06; } q.rate = q.rate0; q.on = true; },
     scrape(id, amount, x, y, z) { if (!built) return; now = ctx.currentTime; const k = keyOf(kScr, id, 'scr'); if (amount > .02 || held.has(k)) loopSet(k, 'metrobrake', amount > .02 ? clamp(amount, 0, 1) : 0, x, y, z, .5 + .25 * clamp(amount, 0, 1), .3); },
-    skid(id, amount, x, y, z) { if (!built) return; now = ctx.currentTime; const k = keyOf(kSkid, id, 'skid'); if (amount > .02 || held.has(k)) loopSet(k, 'skid', amount > .02 ? clamp(amount, 0, 1) ** 1.2 : 0, x, y, z, .86 + .26 * clamp(amount, 0, 1), .35); },
+    /** amount 0..1, pitch: heavy vehicles lower, dry: 0 on earth and in the rain (scrubs, does not scream). */
+    skid(id, amount, x, y, z, pitch = 1, dry = 1) { if (!built) return; now = ctx.currentTime; const a = clamp(amount, 0, 1), k = keyOf(kSkid, id, 'skid'), u = keyOf(kScrub, id, 'scrub'), hi = clamp((a - .16) / .6, 0, 1) ** .8 * dry, lo = a > .02 ? a ** .6 * (1 - .45 * hi) : 0; if (hi > .02 || held.has(k)) loopSet(k, 'skid', hi, x, y, z, (.84 + .3 * a) * pitch, .3); if (lo > .02 || held.has(u)) loopSet(u, 'scrub', lo, x, y, z, (.8 + .4 * a) * pitch, .3); },
     voice, voiceEnd, voiceMove() { /* update() does it */ }, get talking() { return !!talk; }, get paused() { return paused; },
     loop(id, key, amount, x, y, z, rate = 1) { if (!built) return; now = ctx.currentTime; loopSet(id, key, clamp(amount, 0, 1), x, y, z, rate, .8); },
     metro, metroEnd(id) { trains.delete(id); },
