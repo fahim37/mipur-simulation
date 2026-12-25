@@ -1,8 +1,8 @@
-# আবার ঝামেলা (Abar Jhamela): Jam City
+# ঢাকা ভাইস: Dhaka Vice
 
 An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and sell it, hire a rickshaw, ride the metro, do odd jobs, rob a bank, outrun the police.
 
-**Play:** https://jam.famstack.cloud (Chrome or Edge is best; hold a phone sideways).
+**Play:** https://dv.famstack.cloud (Chrome or Edge is best; hold a phone sideways).
 **Offline:** `npm install`, `npm run build`, then double-click `dist/index.html`. It is one file.
 **On a phone:** serve `dist/index.html` from any web address and open that. Graphics choose themselves; force them with `?q=high` or `?q=low`.
 
