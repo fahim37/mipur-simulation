@@ -10,7 +10,7 @@ function fill(g, rings, val) { // rings: arrays [x0, z0, x1, z1, ...] in half me
 export function kindGrid(M, k) { if (!M.grids) return draw(M, k); let g = M.grids.get(k); if (!g) M.grids.set(k, g = draw(M, k)); return g; }
 function draw(M, k) {
   const A = M.A, g = new Uint8Array(GN * GN); for (let q = A.gStart[k]; q < A.gStart[k + 1]; q++) { const kind = A.gKind[q]; if (!kind) continue; const rs = []; for (let r = M.gO[q]; r < M.gO[q + 1]; r++) { const a = M.rO[r], n = A.gLen[r], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.gXZ[a * 2 + i] / 32; rs.push(o); } fill(g, rs, kind); }
-  for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { if (M.skip[b]) continue; const a = M.bO[b], n = A.bN[b], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.bXZ[a * 2 + i] / 16; fill(g, [o], BUILT); } return g;
+  for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { if (M.skip[b] === 1) continue; const a = M.bO[b], n = A.bN[b], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.bXZ[a * 2 + i] / 16; fill(g, [o], BUILT); } return g;
 }
 export const gridAt = (g, x, z) => (x < 0 || z < 0 || x >= 256 || z >= 256 ? 255 : g[((z * 2) | 0) * GN + ((x * 2) | 0)]);
 
