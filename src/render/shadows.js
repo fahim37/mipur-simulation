@@ -1,6 +1,17 @@
 // Cascaded sun shadows that follow the camera. Casters are meshes on layer 1; userData.depth overrides the depth material; userData.casc limits which cascades draw it.
 import * as THREE from 'three'; import { U, plainDepth, plainDepthI } from './shade.js'; import { aim, LOD } from '../world/meshes.js';
 export const CAST = 1, FAR_ONLY = 2; // layer 2: simple stand-ins drawn only into the farthest cascade
+/** The sun's picture axes: r to the right, u up, f the way the light goes. */
+const axes = (r, u, f) => { f.copy(U.uSunDir.value).negate(); if (Math.abs(f.y) > 0.98) r.set(0, 0, 1); else r.set(0, 1, 0); u.copy(r); r.crossVectors(f, u).normalize(); u.crossVectors(r, f).normalize(); };
+/** Middle of shadow map i with half width r: ahead of the camera. fwd: view direction (flat). */
+const middle = (r, i, at, fwd, o) => { const k = r * 0.62; return o.set(at.x + fwd.x * k, Math.max(0, at.y - (i ? 8 : 3)), at.z + fwd.z * k); };
+/** Which things reach into the nearest shadow map of this very frame. aim() after the camera and the sun have moved, before the map is drawn. */
+export class NearMap {
+  constructor(casc) { this.w = casc.r; this.R = casc.r + 4 * casc.r / casc.n; /* the map snaps to whole texels */ this.r = new THREE.Vector3(); this.u = new THREE.Vector3(); this.f = new THREE.Vector3(); this.p = new THREE.Vector3(); this.a = this.b = 0; }
+  aim(cam) { const f = this.f, p = this.p, e = cam.matrixWorld.elements; axes(this.r, this.u, f); cam.getWorldDirection(f); f.y = 0; f.normalize(); p.set(e[12], e[13], e[14]); middle(this.w, 0, p, f, p); this.a = p.dot(this.r); this.b = p.dot(this.u); }
+  /** Does a ball touch it? Seen from the sun a thing and its shadow lie on the same spot, so this is exact. */
+  touches(x, y, z, s) { const r = this.r, u = this.u, q = this.R + s; return Math.abs(x * r.x + y * r.y + z * r.z - this.a) < q && Math.abs(x * u.x + y * u.y + z * u.z - this.b) < q; }
+}
 export class Shadows {
   constructor(R, Q) {
     this.R = R; this.Q = Q; this.save = 0; /* 1: farther maps half as often, 2: also no thin things in the nearest one */ this.n = 0; this.q = new THREE.Quaternion(); this.c = Q.casc.map((k, i) => {
@@ -11,9 +22,9 @@ export class Shadows {
   }
   /** focus: camera position, fwd: view direction (flat). */
   update(scene, focus, fwd, force = false) {
-    const S = U.uSunDir.value, f = this.f.copy(S).negate(), up = Math.abs(f.y) > 0.98 ? this.r.set(0, 0, 1) : this.r.set(0, 1, 0); this.u.copy(up); this.r.crossVectors(f, this.u).normalize(); this.u.crossVectors(this.r, f).normalize(); this.m.makeBasis(this.r, this.u, this.p.copy(f).negate()); this.q.setFromRotationMatrix(this.m); this.n++;
+    const S = U.uSunDir.value, f = this.f; axes(this.r, this.u, f); this.m.makeBasis(this.r, this.u, this.p.copy(f).negate()); this.q.setFromRotationMatrix(this.m); this.n++;
     LOD.cut[0] = (this.cut ??= LOD.cut[0]) + (this.save > 1 ? 1 : 0); let drew = 0; for (const c of this.c) { const every = c.every * (c.i && this.save ? 2 : 1);
-      const k = c.r * 0.62, cx = focus.x + fwd.x * k, cz = focus.z + fwd.z * k, cy = Math.max(0, focus.y - (c.i ? 8 : 3)); const mv = Math.hypot(c.last.x - cx, c.last.y - cy, c.last.z - cz), sun = c.sun.distanceTo(S);
+      const { x: cx, y: cy, z: cz } = middle(c.r, c.i, focus, fwd, this.p), mv = Math.hypot(c.last.x - cx, c.last.y - cy, c.last.z - cz), sun = c.sun.distanceTo(S);
       if (!force && !(every === 1 || (this.n % every === c.i % every && (mv > c.r * 0.04 || every < 4 || sun > 0.0015)) || mv > c.r * 0.3)) continue;
       c.last.set(cx, cy, cz); c.sun.copy(S); const a = cx * this.r.x + cy * this.r.y + cz * this.r.z, b = cx * this.u.x + cy * this.u.y + cz * this.u.z, d = cx * f.x + cy * f.y + cz * f.z, t = 2 * c.r / c.n, back = c.i === 2 ? 420 : 160;
       const A = Math.round(a / t) * t, B = Math.round(b / t) * t; c.cam.position.set(this.r.x * A + this.u.x * B + f.x * (d - back), this.r.y * A + this.u.y * B + f.y * (d - back), this.r.z * A + this.u.z * B + f.z * (d - back)); c.cam.quaternion.copy(this.q); c.cam.far = back + c.r * 2 + 60; c.cam.updateProjectionMatrix(); c.cam.updateMatrixWorld(true);

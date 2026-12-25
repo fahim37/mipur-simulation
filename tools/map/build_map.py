@@ -11,11 +11,17 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..
 from dhk import write_dhk
 OSM = os.path.join(ROOT, 'data', 'osm'); OUT = os.path.join(ROOT, 'assets', 'map'); os.makedirs(OUT, exist_ok=True)
 KX, KZ, LA, LO = 101850.0, 110750.0, 23.8069, 90.3687
-X0, Z0, X1, Z1 = -3400, -4200, 2650, 3500; CH = 256
+X0, Z0, X1, Z1 = -3400, -4200, 3072, 3500; CH = 256
 T0 = time.time()
 def log(*a): print(f'[{time.time() - T0:6.1f}s]', *a, flush=True)
 def load(n):
-    with gzip.open(os.path.join(OSM, n), 'rt', encoding='utf8') as f: return json.load(f)['elements']
+    """One extract; for lines, areas and nodes the later one of the eastern strip (e_*.json.gz) is added. What is in both is taken from the first."""
+    out, seen = [], set()
+    for f in (n, 'e_' + n):
+        if not os.path.exists(os.path.join(OSM, f)): continue
+        with gzip.open(os.path.join(OSM, f), 'rt', encoding='utf8') as h: new = [e for e in json.load(h)['elements'] if (e['type'], e['id']) not in seen]
+        seen.update((e['type'], e['id']) for e in new); out += new
+    return out
 def xz(g): return np.array([((p['lon'] - LO) * KX, -(p['lat'] - LA) * KZ) for p in g if p])
 def name(t): return (t.get('name:en') or t.get('int_name') or t.get('name') or '').strip()
 BOX = box(X0, Z0, X1, Z1)
@@ -25,7 +31,7 @@ KIND = ['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residentia
 ONEW = dict(trunk=10.6, primary=10.6, secondary=7.2, tertiary=6.4, unclassified=5.5, residential=5.0, living_street=3.6, service=3.8)
 TWOW = dict(trunk=14.0, primary=13.0, secondary=10.5, tertiary=8.0, unclassified=6.6, residential=6.4, living_street=4.2, service=4.2, pedestrian=3.6, track=3.4, path=1.9, footway=1.9, steps=1.9)
 SIDEW = dict(trunk=2.6, primary=2.6, secondary=2.2, tertiary=1.5)
-FLY = {1147639728, 1147639730, 1147639729, 1147639732, 1207772129}
+FLY = {1147639728, 1147639730, 1147639729, 1147639732, 1207772129, 1147795152, 571096220, 223107145}  # 1147795152: the foot of the west ramp at Kalshi, no bridge in OpenStreetMap
 
 def roads(lines):
     R = []
@@ -48,6 +54,52 @@ def roads(lines):
         if link: w = min(w, 6.5)
         R.append(dict(id=e['id'], k=h, link=link, one=one, w=w, p=p, line=l, nodes=e['nodes'], name=name(t), bn=t.get('name:bn') or t.get('name') or '', fly=e['id'] in FLY, tunnel=False, round=t.get('junction') == 'roundabout'))
     return R
+
+# East of ECB Chattar (x > 2650): the flyover at Matikata and the roads below it go on beyond the map. They are cut at x = `edge` and each pair is joined by a turn, so nobody drives into nothing: way out, way back, id of the turn.
+# Behind the wall of the cantonment nothing is shown but trees and ponds: no buildings, no inner roads. `open` are the public roads at its edge. North and south of `z` there is no data east of x0, that ground is closed too.
+# `beside`: roads along the ramp with their widths, and the half width of the deck with its parapet; they are pushed out from under it.
+EAST = dict(x0=2650, edge=3052, turns=((571096220, 223107145, 9000001), (240050928, 1059454112, 9000002)), wall=1327359100, park=785062459, z=(-2700, -300), beside=({1054140602: 5.6, 509900979: 5.6, 509900977: 5.6, 1560882362: 5.6}, 4.95), open={770635698, 509900977, 509900979, 509900981, 1054140602, 1560882362, 240050928, 1059454112, 571093482, 571096219, 571096220, 223107145})
+def closed(lines, areas):
+    """The closed ground east of x0 without the lake park."""
+    w = next(e for e in areas if e['id'] == EAST['wall']); k = next(e for e in lines if e['id'] == EAST['park'])
+    z0, z1 = EAST['z']; far = X1 + 2000
+    return unary_union([shapely.make_valid(Polygon(xz(w['geometry']))), box(EAST['x0'], Z0 - 900, far, z0), box(EAST['x0'], z1, far, Z1 + 900), box(X1, Z0 - 900, far, Z1 + 900)]).intersection(box(EAST['x0'], Z0 - 900, far, Z1 + 900)).difference(shapely.make_valid(Polygon(xz(k['geometry']))).buffer(9))
+def east(R, shut):
+    W = {r['id']: r for r in R}; k = 0
+    for go, back, i in EAST['turns']:
+        ends = []
+        for r, out in ((W[go], True), (W[back], False)):
+            p, n = np.asarray(r['p']), list(r['nodes']); p, n = (p, n) if out else (p[::-1], n[::-1]); j = int(np.argmax(p[:, 0] > EAST['edge'])); f = (EAST['edge'] - p[j - 1, 0]) / (p[j, 0] - p[j - 1, 0]); q = p[j - 1] + f * (p[j] - p[j - 1]); d = (p[j] - p[j - 1]) / np.hypot(*(p[j] - p[j - 1])); p = np.r_[p[:j], [q]]; n = n[:j] + [i * 10 + out]
+            r['p'], r['nodes'] = (p, n) if out else (p[::-1], n[::-1]); r['line'] = LineString(r['p']); ends.append((q, d))
+        (a, d), (b, _) = ends; c, h = (a + b) / 2, (a - b) / 2; g = np.hypot(*h); p = np.array([a, *[c + h * math.cos(t) + d * min(g, 5.5) * math.sin(t) for t in np.linspace(0, math.pi, 9)[1:-1]], b]); r = W[go]
+        R.append(dict(r, id=i, link=True, w=6.5, p=p, line=LineString(p), nodes=[i * 10 + 1, *[i * 10 + 2 + j for j in range(len(p) - 2)], i * 10], name='', bn=''))
+    for i in EAST['turns'][0][:2]: W[i]['w0'] = W[i]['w'] = 7.4  # two lanes each, concrete blocks between them
+    wide, half = EAST['beside']; deck = shapely.MultiLineString([W[i]['line'] for q in EAST['turns'][:1] for i in q[:2]]); move = {}
+    for i, w in wide.items():
+        W[i]['w0'] = w
+        P, V, p2, v2 = np.asarray(W[i]['p'], float), W[i]['nodes'], [], []
+        for j in range(len(P)):  # a point every 10 m, so that it can bend round the foot of the ramp
+            p2.append(P[j]); v2.append(V[j]); m = int(math.dist(P[j], P[j + 1]) // 10) if j + 1 < len(P) else 0
+            for c in range(1, m + 1): p2.append(P[j] + (P[j + 1] - P[j]) * c / (m + 1)); v2.append(-(i * 1000 + j * 40 + c))
+        W[i]['p'], W[i]['nodes'] = np.array(p2), v2; W[i]['line'] = LineString(p2)
+        for q, v in zip(W[i]['p'], W[i]['nodes']):
+            o = shapely.ops.nearest_points(deck, Point(*q))[0]; d = np.array([q[0] - o.x, q[1] - o.y]); g = np.hypot(*d); need = half + w / 2
+            if .5 < g < need: move[v] = d / g * (need - g)
+    for r in R:
+        if not r['fly'] and len(r['nodes']) == len(r['p']) and any(v in move for v in r['nodes']): r['p'] = np.array([np.asarray(q) + move.get(v, 0) for q, v in zip(r['p'], r['nodes'])]); r['line'] = LineString(r['p'])
+    shapely.prepare(shut); edge = shut.boundary; out = []
+    for r in R:
+        if r['id'] in EAST['open'] or 9e6 < r['id'] < 9.1e6 or not r['line'].intersects(shut) or len(r['nodes']) != len(r['p']): out.append(r); continue
+        P, bad, runs, cur = np.asarray(r['p'], float), shapely.intersects_xy(shut, np.asarray(r['p'])), [], []; k += 1
+        for j in range(len(P)):  # a road that crosses the line gets its last point on the line
+            if not bad[j]: cur.append((P[j], r['nodes'][j]))
+            if j + 1 < len(P) and bad[j] != bad[j + 1]:
+                x = LineString([P[j], P[j + 1]]).intersection(edge); x = [g for g in getattr(x, 'geoms', [x]) if not g.is_empty]; x = min(x, key=lambda g: g.distance(Point(P[j] if bad[j + 1] else P[j + 1]))) if x else None
+                if x is not None: cur.append((shapely.get_coordinates(x)[0], -(r['id'] * 1000 + j)))
+            if j + 1 == len(P) or (not bad[j] and bad[j + 1]): runs.append(cur); cur = []
+        runs = [c for c in runs if len(c) > 1 and sum(math.dist(u[0], v[0]) for u, v in zip(c, c[1:])) > 4]
+        for c, q in enumerate(runs): z = np.array([u for u, _ in q]); out.append(dict(r, id=r['id'] if not c else r['id'] * 10 + c, p=z, nodes=[v for _, v in q], line=LineString(z)))
+    log('roads ending at the closed ground', k); return out
 
 # Streets measured by hand on the satellite picture and in Street View (E-Block, the ones the player should recognise): carriageway, footpath each side, metres.
 WIDE = {337766911: (11.6, 1.5), 1044726326: (11.6, 1.5), 653329416: (8.0, 1.4), 337764378: (7.0, 1.0), 337767329: (8.4, 1.8), 337767224: (8.4, 1.8), 337766997: (6.4, 0), 972419100: (6.4, 0), 700093739: (7.0, 1.0), 337767363: (6.4, 0),
@@ -115,6 +167,7 @@ def kalshi(R):
     R.append(W); log('Kalshi Road: nodes moved', len(move), 'cut at x', round(float(p[k, 0])))
 
 def fit_widths(R, B):
+    for r in R: r['w'] = r.get('w0', r['w'])
     """Real clearance between the building lines decides how wide a small road can be; twin carriageways keep a median."""
     tree = STRtree(B); big = [r for r in R if r['one'] and r['k'] in ('trunk', 'primary', 'secondary', 'tertiary') and not r['fly']]; bt = STRtree([r['line'] for r in big]) if big else None
     for r in R:
@@ -160,6 +213,10 @@ def buildings():
             g = max(q, key=lambda k: k.area)
         if g.area < 5 or not g.intersects(BOX): continue
         out.append(Polygon(g.exterior)); tg.append(t)
+    for q in MORE:
+        g = Polygon(q)
+        if any(g.intersection(b).area > 4 for b in out if b.distance(g) == 0): log('hand-made building overlaps the map, left out', q[0]); continue
+        out.append(g); tg.append({})
     return out, tg
 
 TYPES = ['res', 'comm', 'slum', 'shed', 'mosque', 'school', 'site', 'hospital', 'glass', 'house']
@@ -202,7 +259,9 @@ def classify(B, tags, R):
     return lv, ty, db, dm
 
 # Real landmarks the generic guess gets wrong: (x, z, floors, type)
-KNOWN = [(647, -1618, 22, 'comm')]
+KNOWN = [(647, -1618, 22, 'comm'), (-1510, 848, 9, 'comm')]
+# Buildings OpenStreetMap does not have, seen in the street pictures (outlines estimated): market block at Mirpur 1
+MORE = [[(-1519, 863), (-1493, 842), (-1501, 833), (-1527, 854)]]
 def wall_roles(B, road_all, road_big):
     """Per wall: 0 touches a neighbour, 1 open side, 2 faces a lane, 3 faces a big road."""
     mx, mz, nx, nz, ln, own = [], [], [], [], [], []
@@ -246,7 +305,7 @@ def ground_chunk(c):
     rest = bx.difference(unary_union([used, water, green, pitch, dirt])); put('lot', rest, 0.05)
     return c, out
 
-FLY_MAIN = {1147639728, 1147639729, 1207772129}; TOP, RAMP = 8.2, 205.0
+FLY_MAIN = {1147639728, 1147639729, 1207772129, 1147795152}; FLY_EAST = {571096220, 223107145, 9000001}; TOP, RAMP = 8.2, 205.0
 def fly_h(d): t = min(1, d / RAMP); return TOP * (t * t * (3 - 2 * t) * .55 + t * .45)
 def fly_model(R):
     """Height along every flyover line (distance to where it meets the ground), then one deck for the main pair and one per side ramp."""
@@ -267,11 +326,15 @@ def fly_model(R):
             for t in np.arange(0, cum[-1] + .01, 3.0):
                 i = min(np.searchsorted(cum, t, side='right') - 1, len(cum) - 2); l = cum[i + 1] - cum[i]; f = (t - cum[i]) / max(l, 1e-6); P.append(r['p'][i] + f * (r['p'][i + 1] - r['p'][i])); H.append(fly_h(min(dn[i] + f * l, dn[i + 1] + (1 - f) * l)))
         return np.array(P), np.array(H)
+    # beside its foot the west ramp at Kalshi is cut back, so that a car on the carriageway next to it passes the parapet
+    side = next((r['line'].intersection(box(594.5, -1700, 720, -1600)).buffer(1.75, cap_style=2) for r in R if r['id'] == 653329414), None)
     out = []; done = Polygon()
-    for L, w in [([r for r in F if r['id'] in FLY_MAIN], 4.35)] + [([r], 3.7) for r in F if r['id'] not in FLY_MAIN]:
+    for L, w in [([r for r in F if r['id'] in FLY_MAIN], 4.35)] + [([r], 3.7) for r in F if r['id'] not in FLY_MAIN | FLY_EAST] + [([r for r in F if r['id'] in FLY_EAST], 4.35)]:
         P, H = samples(L); t = cKDTree(P); hf = (lambda t, H: lambda p: (lambda d, i: ((1 / (d + .3) ** 2) * H[i]).sum(1) / (1 / (d + .3) ** 2).sum(1))(*t.query(p, k=4)))(t, H)
-        poly = unary_union([r['line'].buffer(w, cap_style=2, quad_segs=6) for r in L]).buffer(1.6, quad_segs=5).buffer(-1.6, quad_segs=5).simplify(.05).difference(done); poly = max(poly_list(poly, 1), key=lambda q: q.area); done = done.union(poly); low = [Point(p).buffer(w + .5) for p, h in zip(P, H) if .12 < h < 4.7]
-        out.append(dict(poly=poly, hf=hf, lines=L, low=unary_union(low).intersection(poly.buffer(.5))))
+        poly = unary_union([r['line'].buffer(w, cap_style=2, quad_segs=6) for r in L]).buffer(1.6, quad_segs=5).buffer(-1.6, quad_segs=5).simplify(.05).difference(done)
+        if side is not None: poly = poly.difference(side)
+        poly = max(poly_list(poly, 1), key=lambda q: q.area); done = done.union(poly); low = [Point(p).buffer(w + .5) for p, h in zip(P, H) if .3 < h < 4.7]; foot = [Point(p).buffer(w + 1.5) for p, h in zip(P, H) if h <= .3]  # where the ramp meets the road there is road, not median
+        out.append(dict(poly=poly, hf=hf, lines=L, low=unary_union(low).difference(unary_union(foot)).intersection(poly.buffer(.5))))
     return out, [tuple(int(v) for v in pos[n]) for n in ends]
 
 # Corner lots of E-Block are not empty: OpenStreetMap has holes there, and houses that stood in a widened street were dropped. Small shops and houses go in, one row deep.
@@ -293,6 +356,36 @@ def infill(R, arr, taken):
                 if not hit: s += 1.0
     return out, lv, ty
 
+# Main roads where a row of small shops stands right behind the footpath (Street View, docs/streetview/shots rokeya-avenue_*): name, x and z from, to
+ROWS = [('Rokeya', -600, -2500, 1300, 2100), ('Kalshi', -380, -1800, 915, -1450), ('Kalsi', -230, -1800, 940, -1450), ('Mirpur 10 Road', -1570, 190, -520, 930), ('Main Road', -570, -30, -10, 240), ('Mirpur Road -13', 40, -45, 610, 80), ('Darus Salam', -1730, 900, -1480, 1500)]
+def infill_main(R, arr, taken):
+    """Shops of one or two floors, now and then a taller house, in the bare ground between the footpath of a main road and the buildings set back from it. tools/map/keepout.json (keepout.mjs) says where landmarks, stations, jobs and tea stalls stand."""
+    K = json.load(open(os.path.join(HERE, 'keepout.json'))); no = [Point(x, z).buffer(r + .3, quad_segs=2) for x, z, r in K['spots']] + [Polygon([(x - nz * h, z + nx * h), (x + nz * h, z - nx * h), (x + nz * h + nx * 24, z - nx * h + nz * 24), (x - nz * h + nx * 24, z + nx * h + nz * 24)]) for x, z, h, nx, nz in K['fronts']] + taken
+    nt = STRtree(no); tree = STRtree(arr); roads = [r['line'].buffer(r['w'] / 2 + max(r.get('side', 0), SIDEW.get(r['k'], .5)) + .3) for r in R if r['k'] not in ('path', 'footway', 'steps') and not r['fly']] + [r['line'].buffer(r['w'] / 2 + 3) for r in R if r['fly']]; rt = STRtree(roads); rnd = np.random.RandomState(41); out, lv, ty = [], [], []; ot = None
+    free = lambda q: not len(nt.query(q, predicate='intersects')) and not len(rt.query(q, predicate='intersects')) and not len(tree.query(q.buffer(-.02), predicate='intersects')) and not any(q.intersects(k) for k in out[-40:]) and (ot is None or not len(ot.query(q, predicate='intersects')))
+    for r in sorted((r for r in R if not r['fly'] and r['k'] in SIDEW and any(n in r['name'] and box(a, b, c, d).intersects(r['line']) for n, a, b, c, d in ROWS)), key=lambda r: r['id']):
+        L = r['line'].length; Z = [box(a, b, c, d) for n, a, b, c, d in ROWS if n in r['name']]; ot = STRtree(out) if out else None
+        for sg in (1, -1):
+            s, run, stop = 1.0, 0., rnd.uniform(30, 60)
+            while s < L - 6.5:
+                m = r['line'].interpolate(s + 3); hit = False
+                if any(z.contains(m) for z in Z):
+                    for w, dp in ((rnd.choice([9.6, 12.8]), rnd.uniform(7, 9.5)), (rnd.choice([6.4, 9.6]), rnd.uniform(6, 8)), (6.4, 5.0)):
+                        if s + w > L - .5: continue
+                        a, b = (np.array(r['line'].interpolate(q).coords[0]) for q in (s, s + w)); d = (b - a) / (np.hypot(*(b - a)) + 1e-9); n = np.array([-d[1], d[0]]) * sg; o = r['w'] / 2 + SIDEW[r['k']] + .45 + rnd.uniform(0, .35); q = Polygon([a + n * o, b + n * o, b + n * (o + dp), a + n * (o + dp)])
+                        if not free(q): continue
+                        h = rnd.random(); f = 1 if h < .56 else 2 if h < .86 or w < 9 or dp < 7 else rnd.randint(3, 6); out.append(shapely.geometry.polygon.orient(q, 1.0)); lv.append(int(f)); ty.append('comm'); s += w + (.12 if rnd.random() < .85 else 1.4); run += w; hit = True; break
+                if not hit: s += 1.; run = 0. if rnd.random() < .1 else run
+                elif run > stop: s += rnd.uniform(3.2, 7); run, stop = 0., rnd.uniform(30, 60)
+    return out, lv, ty
+def tidy_main(R, arr, lv, ty):
+    """Tin shacks and bare shells right at the main roads of ROWS become shops of one or two floors and flats: nothing of the kind stands there in the pictures."""
+    near = [r['line'].intersection(box(a, b, c, d)).buffer(r['w'] / 2 + SIDEW[r['k']] + 6) for r in R if not r['fly'] and r['k'] in SIDEW for n, a, b, c, d in ROWS if n in r['name']]; hit = np.unique(STRtree(arr).query([g for g in near if not g.is_empty], predicate='intersects')[1]); rnd = np.random.RandomState(7); T = TYPES.index; k = 0
+    for b in hit:
+        if ty[b] in (T('slum'), T('shed')) and shapely.area(arr[b]) > 12: ty[b] = T('comm'); lv[b] = 1 if rnd.random() < .6 else 2; k += 1
+        elif ty[b] == T('site') and rnd.random() < .7: ty[b] = T('res'); lv[b] = max(int(lv[b]), rnd.randint(4, 8)); k += 1
+    log('shacks and shells at the main roads made into shops and flats', k)
+
 def init(g): G.update(g)
 
 def simp(g, t): return g.simplify(t, preserve_topology=True)
@@ -303,8 +396,8 @@ def main():
     for i, a in enumerate(sys.argv):
         if a == '--only': only = [int(v) for v in sys.argv[i + 1].split(',')]
         if a == '--jobs': jobs = int(sys.argv[i + 1])
-    lines, areas, nodes = load('lines.json.gz'), load('areas.json.gz'), load('nodes.json.gz'); R = roads(lines); log(len(R), 'road ways')
-    B, tags = buildings(); log(len(B), 'buildings'); BB = np.array(B, dtype=object); kalshi(R); centre(R, BB); fit_widths(R, BB); log('road widths fitted')
+    lines, areas, nodes = load('lines.json.gz'), load('areas.json.gz'), load('nodes.json.gz'); shut = closed(lines, areas); R = east(roads(lines), shut); log(len(R), 'road ways')
+    B, tags = buildings(); inn = shapely.intersects(shut, shapely.centroid(np.array(B, dtype=object))); B = [b for b, i in zip(B, inn) if not i]; tags = [t for t, i in zip(tags, inn) if not i]; log(len(B), 'buildings, left out in the closed ground', int(inn.sum())); BB = np.array(B, dtype=object); kalshi(R); centre(R, BB); fit_widths(R, BB); log('road widths fitted')
     # surfaces
     surf = lambda r, e=0: r['line'].buffer(r['w'] / 2 + e, cap_style=1, quad_segs=4)
     ground = [r for r in R if not r['fly']]; main_ = [surf(r) for r in ground if r['k'] in SIDEW]; lane = [surf(r) for r in ground if r['k'] in ('unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'track')]
@@ -312,7 +405,7 @@ def main():
     walk = [surf(r, SIDEW[r['k']]) for r in ground if r['k'] in SIDEW] + [surf(r, r['side']).difference(park) if r['id'] in PARK else surf(r, r['side']) for r in ground if r.get('side', 0) > .7]; path = [surf(r) for r in ground if r['k'] in ('path', 'footway', 'steps')]
     decks, _ = fly_model(R); low = unary_union([d['low'] for d in decks]);  main_ = [g if g.disjoint(low) else g.difference(low) for g in main_]; walk = [g if g.disjoint(low) else g.difference(low) for g in walk]
     # areas
-    A = dict(water=[], grass=[], pitch=[], dirt=[])
+    A = dict(water=[], grass=[], pitch=[], dirt=[]); free = shut.difference(unary_union([r['line'].buffer(r['w'] / 2 + SIDEW.get(r['k'], .5) + 1.4) for r in R if r['line'].intersects(box(EAST['x0'] - 80, Z0, X1 + 200, Z1))])).intersection(box(EAST['x0'], Z0, X1, Z1)); shutp = [simp(g, .5) for g in poly_list(free.buffer(-1).buffer(1, join_style=2), 300)]; A['grass'] += shutp; log('closed ground', len(shutp), 'pieces', round(sum(g.area for g in shutp) / 1e4, 1), 'ha')
     def ring(e): p = xz(e['geometry']); return shapely.make_valid(Polygon(p)) if len(p) > 3 and np.allclose(p[0], p[-1]) else None
     def rel(e):
         o = [LineString(xz(m['geometry'])) for m in e.get('members', []) if m.get('type') == 'way' and m.get('role') != 'inner' and len(m.get('geometry') or []) > 1]; i = [LineString(xz(m['geometry'])) for m in e.get('members', []) if m.get('type') == 'way' and m.get('role') == 'inner' and len(m.get('geometry') or []) > 1]
@@ -341,7 +434,7 @@ def main():
         if not k: keep[b] = False; continue
         arr[b] = Polygon(max(k, key=lambda k: k.area).exterior); cut += 1
     log('roads cut', cut, 'buildings, removed', int((~keep).sum())); arr = arr[keep]; tags = [t for t, k in zip(tags, keep) if k]
-    arr = shapely.simplify(arr, .18, preserve_topology=True); arr = np.array([shapely.geometry.polygon.orient(g, 1.0) for g in arr], dtype=object); nf = len(arr); fb, fl, ft = infill(R, arr, [park]); arr = np.r_[arr, np.array(fb, dtype=object)]; tags += [{}] * len(fb); log('empty lots of E-Block filled with', len(fb)); lv, ty, db, dm = classify(arr, tags, R); lv[nf:] = fl; ty[nf:] = [TYPES.index(t) for t in ft]; log('levels', np.bincount(lv)[:16], 'types', dict(zip(TYPES, np.bincount(ty, minlength=len(TYPES)))))
+    arr = shapely.simplify(arr, .18, preserve_topology=True); arr = np.array([shapely.geometry.polygon.orient(g, 1.0) for g in arr], dtype=object); nf = len(arr); fb, fl, ft = infill(R, arr, [park]); arr = np.r_[arr, np.array(fb, dtype=object)]; tags += [{}] * len(fb); log('empty lots of E-Block filled with', len(fb)); mb, ml, mt = infill_main(R, arr, [park, *A['water']]) if '--norows' not in sys.argv else ([], [], []); fb += mb; fl += ml; ft += mt; arr = np.r_[arr, np.array(mb, dtype=object)]; tags += [{}] * len(mb); log('shops along the main roads', len(mb)); lv, ty, db, dm = classify(arr, tags, R); lv[nf:] = fl; ty[nf:] = [TYPES.index(t) for t in ft]; tidy_main(R, arr[:nf], lv, ty) if '--norows' not in sys.argv else None; log('levels', np.bincount(lv)[:16], 'types', dict(zip(TYPES, np.bincount(ty, minlength=len(TYPES)))))
     role, own, ln = wall_roles(arr, np.array(main_ + lane, dtype=object), big); log('wall roles', np.bincount(role))
     # ground
     fly = [r['line'] for r in R if r['fly']]; g = dict(low=[low, isle], main=main_, lane=lane, twin=twin, walk=walk, path=path, fly=fly, **A); init({k: (STRtree(v), v) for k, v in g.items()})
@@ -352,7 +445,7 @@ def main():
         with Pool(jobs, init_worker, (g,)) as p: res = dict(p.imap_unordered(ground_chunk, cs, chunksize=6))
     else: res = dict(ground_chunk(c) for c in cs)
     log('ground', len(res), 'chunks', sum(len(v) for v in res.values()), 'pieces', sum(shapely.get_num_coordinates(q) for v in res.values() for _, q in v), 'points')
-    import pickle; pickle.dump(dict(R=R, arr=arr, lv=lv, ty=ty, role=role, own=own, db=db, dm=dm, res=res, cs=cs), open(os.path.join(ROOT, 'data', 'stage1.pkl'), 'wb')); log('saved stage1')
+    import pickle; pickle.dump(dict(R=R, arr=arr, lv=lv, ty=ty, role=role, own=own, db=db, dm=dm, res=res, cs=cs, shut=shutp), open(os.path.join(ROOT, 'data', 'stage1.pkl'), 'wb')); log('saved stage1')
 
 def init_worker(g): init({k: (STRtree(v), v) for k, v in g.items()})
 if __name__ == '__main__': main()

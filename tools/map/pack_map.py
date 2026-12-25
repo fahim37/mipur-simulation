@@ -45,8 +45,15 @@ A.update(bStart=np.r_[0, np.cumsum(np.bincount(cid[order], minlength=NX * NZ))].
 
 # ---------------- flyover
 from mapbox_earcut import triangulate_float64
+for r in R:  # a point every 8 m: the graph's height is straight between two points, the ramps are not
+    if not r['fly']: continue
+    P, V, p2, v2 = np.asarray(r['p'], float), r['nodes'], [], []
+    for j in range(len(P)):
+        p2.append(P[j]); v2.append(V[j]); m = int(math.dist(P[j], P[j + 1]) // 8) if j + 1 < len(P) else 0
+        for c in range(1, m + 1): p2.append(P[j] + (P[j + 1] - P[j]) * c / (m + 1)); v2.append(-(10 ** 13 + r['id'] * 10000 + j * 100 + c))
+    r['p'], r['nodes'] = np.array(p2), v2; r['line'] = LineString(p2)
 decks, ends = fly_model(R); log('flyover meets the ground at', ends); V, I, nV, S, SF, piers = [], [], 0, [], [], []; g = 10.0
-roads_below = unary_union([r['line'].buffer(r['w'] / 2 + .9) for r in R if not r['fly'] and r['k'] not in ('path', 'footway', 'steps') and r['line'].distance(decks[0]['poly']) < 20])
+roads_below = unary_union([r['line'].buffer(r['w'] / 2 + .9) for r in R if not r['fly'] and r['k'] not in ('path', 'footway', 'steps') and min(r['line'].distance(d['poly']) for d in (decks[0], decks[-1])) < 20])
 for di, dk in enumerate(decks):
     deck, HF = dk['poly'], dk['hf']; b = deck.bounds
     for ix in range(int(b[0] // g), int(b[2] // g) + 1):
@@ -58,7 +65,7 @@ for di, dk in enumerate(decks):
         p = shapely.get_coordinates(shapely.segmentize(ring_, 3.0)); h = HF(p); m = (p[1:] + p[:-1]) / 2; hm = (h[1:] + h[:-1]) / 2; open_ = np.zeros(len(m), bool)
         for o in decks:
             if o is not dk: open_ |= (shapely.distance(shapely.points(m), o['poly']) < .9) & (np.abs(o['hf'](m) - hm) < .6)
-        open_ |= hm < .10
+        open_ |= hm < .22
         if ring_.is_ccw != (ri == 0): p, h, open_ = p[::-1], h[::-1], open_[::-1]
         S.append(np.c_[p[:-1, 0], h[:-1], p[:-1, 1], p[1:, 0], h[1:], p[1:, 1]]); SF.append(np.where(open_, 0, 1).astype(np.uint8))
     for r in sorted(dk['lines'], key=lambda r: -r['line'].length):
@@ -114,5 +121,5 @@ meta['stations'] = sorted(st, key=lambda s: s['s']); log('metro', round(ml.lengt
 ZR = dict(suburb=3, quarter=2, neighbourhood=1, locality=1, village=2, city_block=0); meta['zones'] = [[name(e['tags']), e['tags'].get('name:bn') or e['tags'].get('name', ''), round((e['lon'] - LO) * KX), round(-(e['lat'] - LA) * KZ), ZR.get(e['tags']['place'], 1)] for e in nodes if 'place' in e.get('tags', {}) and name(e['tags'])]
 def pts(f): q = np.array([((e['lon'] - LO) * KX, -(e['lat'] - LA) * KZ) for e in nodes if f(e.get('tags', {}))]); q = q[(q[:, 0] > X0) & (q[:, 0] < X1) & (q[:, 1] > Z0) & (q[:, 1] < Z1)]; return i16(q * 7).ravel()
 A.update(ptSignal=pts(lambda t: t.get('highway') == 'traffic_signals'), ptStop=pts(lambda t: t.get('highway') == 'bus_stop'), ptCross=pts(lambda t: t.get('highway') == 'crossing'), ptTree=pts(lambda t: t.get('natural') == 'tree')); meta['ptScale'] = 7
-meta['attribution'] = 'Map data © OpenStreetMap contributors'; n = write_dhk(os.path.join(OUT, 'mirpur.dhk'), A, meta); import gzip as gz
+meta['closed'] = [[round(float(v), 1) for v in shapely.get_coordinates(g.exterior)[:-1].ravel()] for g in D['shut']]; meta['attribution'] = 'Map data © OpenStreetMap contributors'; n = write_dhk(os.path.join(OUT, 'mirpur.dhk'), A, meta); import gzip as gz
 log('mirpur.dhk', round(n / 1e6, 2), 'MB, gzip', round(len(gz.compress(open(os.path.join(OUT, 'mirpur.dhk'), 'rb').read(), 6)) / 1e6, 2)); print({k: f'{v.nbytes // 1024}K' for k, v in A.items()})

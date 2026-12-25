@@ -34,4 +34,4 @@ The script is `docs/voice/voice-script.md`. Put recordings in `assets/voice/raw/
 
 ## Made with
 Map data © OpenStreetMap contributors (ODbL). three.js (MIT). Anek Bangla font (SIL Open Font License).
-Models, textures, signs, animation, music and sound were all made for this game. Shop names and people are invented.
+Base body shapes of the people: MakeHuman (CC0). All other models, textures, signs, animation, music and sound were made for this game. Shop names and people are invented.

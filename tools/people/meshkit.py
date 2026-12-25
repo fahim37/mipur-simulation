@@ -119,8 +119,8 @@ def smooth(p, t, it=1, k=.5, fix=None):
 
 # ---------------------------------------------------------------- cloth
 @njit(cache=True)
-def _cloth(X, w, E, L, ce, B, LB, cb, A, lo, h, margin, mu, half, steps, sub, damp, wind, gy, mid):
-    n = len(X); O = X.copy(); U = np.zeros_like(X); dt = 1 / 60 / sub; n0, n1, n2 = A.shape; ce = ce / dt ** 2; cb = cb / dt ** 2
+def _cloth(X, w, E, L, ce, B, LB, cb, S, LS, cs, A, lo, h, margin, mu, half, steps, sub, damp, wind, gy, mid):
+    n = len(X); O = X.copy(); U = np.zeros_like(X); dt = 1 / 60 / sub; n0, n1, n2 = A.shape; ce = ce / dt ** 2; cb = cb / dt ** 2; cs = cs / dt ** 2
     for st in range(steps):
         for sb in range(sub):
             for i in range(n):
@@ -133,6 +133,12 @@ def _cloth(X, w, E, L, ce, B, LB, cb, A, lo, h, margin, mu, half, steps, sub, da
                     if ww == 0: continue
                     dx, dy, dz = X[i, 0] - X[j, 0], X[i, 1] - X[j, 1], X[i, 2] - X[j, 2]; d = np.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9; s = -(d - LL[q]) / (ww + cc) / d; a, b = s * w[i], s * w[j]
                     X[i, 0] += dx * a; X[i, 1] += dy * a; X[i, 2] += dz * a; X[j, 0] -= dx * b; X[j, 1] -= dy * b; X[j, 2] -= dz * b
+            for q in range(len(S)): # stiffness against tight folds: points a few centimetres apart do not come much closer
+                i, j = S[q, 0], S[q, 1]; ww = w[i] + w[j]
+                if ww == 0: continue
+                dx, dy, dz = X[i, 0] - X[j, 0], X[i, 1] - X[j, 1], X[i, 2] - X[j, 2]; d = np.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9
+                if d < LS[q]:
+                    s = -(d - LS[q]) / (ww + cs) / d; a, b = s * w[i], s * w[j]; X[i, 0] += dx * a; X[i, 1] += dy * a; X[i, 2] += dz * a; X[j, 0] -= dx * b; X[j, 1] -= dy * b; X[j, 2] -= dz * b
             for i in range(n):
                 if w[i] == 0: continue
                 if half == 1 and (mid[i] == 1 or X[i, 0] < 0): X[i, 0] = 0
@@ -148,23 +154,25 @@ def _cloth(X, w, E, L, ce, B, LB, cb, A, lo, h, margin, mu, half, steps, sub, da
                         dx, dy, dz = X[i, 0] - O[i, 0], X[i, 1] - O[i, 1], X[i, 2] - O[i, 2]; dn = dx * gx + dy * g1 + dz * gz; X[i, 0] -= (dx - dn * gx) * mu; X[i, 1] -= (dy - dn * g1) * mu; X[i, 2] -= (dz - dn * gz) * mu
                 for k in range(3): U[i, k] = (X[i, k] - O[i, k]) / dt
     return X
-def drape(p, t, body, scale, pin=None, bend=.0006, stretch=2e-8, margin=.004, mu=.35, half=0, steps=110, sub=10, damp=.992, wind=0., seed=1, gy=9.8, jitter=.0012):
+def drape(p, t, body, scale, pin=None, bend=.0006, stretch=2e-8, margin=.004, mu=.35, half=0, steps=110, sub=10, damp=.992, wind=0., seed=1, gy=9.8, jitter=.0012, start=None, stiff=(.034, .955, 1e-6)):
     """Let a garment hang on the body field. scale(mid points, unit directions) gives the cloth's length compared with the starting shape."""
     A, G = body; e = edges(t); m = (p[e[:, 0]] + p[e[:, 1]]) / 2; d = p[e[:, 0]] - p[e[:, 1]]; L = np.linalg.norm(d, axis=1); L = L * scale(m, d / L[:, None]); k = {}
     f = np.concatenate([t[:, [0, 1, 2]], t[:, [1, 2, 0]], t[:, [2, 0, 1]]]); key = np.sort(f[:, :2], axis=1); o = np.lexsort((key[:, 1], key[:, 0])); key, f = key[o], f[o]; same = (key[1:] == key[:-1]).all(1); B = np.stack([f[:-1, 2][same], f[1:, 2][same]], 1); db = p[B[:, 0]] - p[B[:, 1]]; LB = np.linalg.norm(db, axis=1); mb = (p[B[:, 0]] + p[B[:, 1]]) / 2; LB = LB * scale(mb, db / (LB[:, None] + 1e-9))
     w = np.ones(len(p)); 
     if pin is not None: w[pin(p)] = 0
-    rng = np.random.default_rng(seed); X = p + rng.normal(0, jitter, p.shape) * w[:, None]
+    rng = np.random.default_rng(seed); X = (p if start is None else start) + rng.normal(0, jitter, p.shape) * w[:, None]
+    from scipy.spatial import cKDTree
+    r, kk, cs = stiff; pr = cKDTree(p).query_pairs(r * 1.08, output_type='ndarray'); dl = p[pr[:, 0]] - p[pr[:, 1]]; ln = np.linalg.norm(dl, axis=1); nn = vnormals(p, t); ok = (ln > r * .92) & ((nn[pr[:, 0]] * nn[pr[:, 1]]).sum(1) > .3); pr, dl, ln = pr[ok], dl[ok], ln[ok]; o = rng.permutation(len(pr))[:len(p) * 4]; pr, dl, ln = pr[o], dl[o], ln[o]; LS = ln * scale((p[pr[:, 0]] + p[pr[:, 1]]) / 2, dl / ln[:, None]) * kk
     if half: mid = np.abs(p[:, 0]) < 1e-6; X[mid, 0] = 0; w3 = mid.astype(np.int64)
     else: w3 = np.zeros(len(p), np.int64)
     mg = margin(p) if callable(margin) else np.full(len(p), margin); rng.shuffle(e2 := np.arange(len(e))); rng.shuffle(b2 := np.arange(len(B)))
-    X = _cloth(X.astype(np.float64), w, e[e2], L[e2], stretch, B[b2], LB[b2], bend * 1e-3, A.astype(np.float64), G.lo, G.h, mg.astype(np.float64), mu, half, steps, sub, damp, wind, gy, w3)
+    X = _cloth(X.astype(np.float64), w, e[e2], L[e2], stretch, B[b2], LB[b2], bend * 1e-3, pr.astype(np.int64), LS, cs, A.astype(np.float64), G.lo, G.h, mg.astype(np.float64), mu, half, steps, sub, damp, wind, gy, w3)
     if half: X[mid, 0] = 0
     return X
 
 # ---------------------------------------------------------------- decimation (quadric error, attributes carried along)
 @njit(cache=True)
-def _dec(P, T, At, imp, target, bw, planar, ED, BE):
+def _dec(P, T, At, imp, target, bw, planar, ED, BE, sub, lock):
     n, m = len(P), len(T); Q = np.zeros((n, 10)); alive = np.ones(m, np.bool_); head = np.full(n, -1, np.int64); nxt = np.full(m * 3, -1, np.int64); stamp = np.zeros(n, np.int64); dead = np.zeros(n, np.bool_); bd = np.zeros(n, np.bool_)
     def addp(v, a, b, c, d, w): q = Q[v]; q[0] += w * a * a; q[1] += w * a * b; q[2] += w * a * c; q[3] += w * a * d; q[4] += w * b * b; q[5] += w * b * c; q[6] += w * b * d; q[7] += w * c * c; q[8] += w * c * d; q[9] += w * d * d
     for t in range(m):
@@ -182,6 +190,9 @@ def _dec(P, T, At, imp, target, bw, planar, ED, BE):
         else: tt = 1.0
         if bd[i] and not bd[j]: tt = 0.0
         elif bd[j] and not bd[i]: tt = 1.0
+        if sub: tt = 0.0 if tt < .5 else 1.0
+        if lock[i] and not lock[j]: tt = 0.0
+        elif lock[j] and not lock[i]: tt = 1.0
         if planar:
             if abs(P[i, 0]) < 1e-6 and abs(P[j, 0]) > 1e-6: tt = 0.0
             elif abs(P[j, 0]) < 1e-6 and abs(P[i, 0]) > 1e-6: tt = 1.0
@@ -193,6 +204,7 @@ def _dec(P, T, At, imp, target, bw, planar, ED, BE):
     while cnt > target and len(heap):
         c, i, j, si, sj = heapq.heappop(heap)
         if dead[i] or dead[j] or stamp[i] != si or stamp[j] != sj: continue
+        if lock[i] and lock[j]: continue
         ni = set([np.int64(-1)]); nj = set([np.int64(-1)]); both = 0; k = head[i]
         while k >= 0:
             t = k // 3
@@ -221,7 +233,7 @@ def _dec(P, T, At, imp, target, bw, planar, ED, BE):
                 k = nxt[k]
             if not ok: break
         if not ok: continue
-        P[i] = X; At[i] += (At[j] - At[i]) * tt; Q[i] += Q[j]; imp[i] = max(imp[i], imp[j]); dead[j] = True; bd[i] = bd[i] or bd[j]; stamp[i] += 1; k = head[j]; last = -1
+        P[i] = X; At[i] += (At[j] - At[i]) * tt; Q[i] += Q[j]; imp[i] = max(imp[i], imp[j]); dead[j] = True; bd[i] = bd[i] or bd[j]; lock[i] = lock[i] or lock[j]; stamp[i] += 1; k = head[j]; last = -1
         while k >= 0:
             t = k // 3; T[t, k % 3] = i
             if alive[t] and (T[t, 0] == T[t, 1] or T[t, 1] == T[t, 2] or T[t, 2] == T[t, 0]): alive[t] = False; cnt -= 1
@@ -238,9 +250,9 @@ def _dec(P, T, At, imp, target, bw, planar, ED, BE):
     return P, T[alive], At
 def _bedges(t):
     m = len(t); f = np.arange(m); e = np.concatenate([np.stack([t[:, i], t[:, (i + 1) % 3]], 1) for i in range(3)]); w = np.concatenate([np.stack([f, 0 * f + i], 1) for i in range(3)]); _, inv, c = np.unique(np.sort(e, axis=1), axis=0, return_inverse=True, return_counts=True); return w[c[inv.ravel()] == 1].astype(np.int64)
-def decimate(p, t, target, at=None, imp=None, border_w=4.0, planar=False):
+def decimate(p, t, target, at=None, imp=None, border_w=4.0, planar=False, sub=False, lock=None):
     """Fewer triangles. at: per vertex numbers carried along. Returns p, t, at."""
-    at = p.copy() if at is None else at; P, T, A = _dec(p.astype(np.float64).copy(), t.astype(np.int64).copy(), at.astype(np.float64).copy(), np.ones(len(p)) if imp is None else imp.astype(np.float64).copy(), int(target), border_w, planar, edges(t).astype(np.int64), _bedges(t)); return compact(P, T, A)
+    at = p.copy() if at is None else at; P, T, A = _dec(p.astype(np.float64).copy(), t.astype(np.int64).copy(), at.astype(np.float64).copy(), np.ones(len(p)) if imp is None else imp.astype(np.float64).copy(), int(target), border_w, planar, edges(t).astype(np.int64), _bedges(t), sub, np.zeros(len(p), np.bool_) if lock is None else lock.copy()); return compact(P, T, A)
 
 # ---------------------------------------------------------------- baking
 @njit(cache=True)

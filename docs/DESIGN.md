@@ -26,7 +26,7 @@ No automatic steering. Always something to do, never just standing around.
 - Models face **-z**. `yaw` is three.js `rotation.y`: yaw 0 faces north, positive turns left. Forward = `(-sin yaw, 0, -cos yaw)`.
 - Ground is flat at y = 0 (Mirpur really is flat). Footpaths are at y = 0.16. Raised things: Kalshi flyover, metro viaduct, stations, footbridges.
 - **Traffic drives on the left.**
-- Map covers x -3400..2650, z -4200..3500. Chunks are 256 m squares, `cx = floor(x / 256)`, `cz = floor(z / 256)`.
+- Map covers x -3400..3072, z -4200..3500. East of x 2650 only the strip at Matikata is built; the rest there is closed ground (`map.h.closed`): wall, trees, ponds. Chunks are 256 m squares, `cx = floor(x / 256)`, `cz = floor(z / 256)`.
 - Key places (x, z): Kalshi junction (870, -1690), E-Block, Section 12 grid, about x 150..850, z -2550..-1650; Bauniabadh (1220, -1400), Mirpur 12 (370, -2050), Mirpur 11 station (-347, -1351), Mirpur 10 station (-45, -162), Kazipara (335, 848), Shewrapara (693, 1765), stadium about (-560, 0), Mirpur 1 (-1550, 1000), zoo (-2400, -650), Mirpur DOHS (70, -3330).
 
 ## Tech
@@ -95,7 +95,8 @@ const hero = people.hero;      // group, setOutfit(i), play(clip, {fade, speed, 
 const c = people.crowd.add('man_shirt', seed);  // plain object: x y z yaw clip phase speed scale visible
 people.crowd.remove(c); people.crowd.update(camera, dt);
 ```
-Clips: idle, idle2, talk, phone, walk, walkF, run, sprint, jump, fall, land, roll, punchL, punchR, kick, hit, knock, getup, flee, handsup, cheer, sitcar, drive, sitpass, moto, pedal, sitstool, tea, enterL, enterR, exitL, exitR, batidle, bat, vend, dead-free "lie".
+Clips: idle, idle2, talk, phone, walk, walkF, run, sprint, jump, fall, land, roll, punchL, punchR, kick, hit, knock, getup, flee, handsup, cheer, sitcar, drive, sitpass, moto, pedal, sitstool, tea, enterL, enterR, exitL, exitR, batidle, bat, vend, dead-free "lie". Also film, angry, clap, dance, watch, stop, wave (loops), point, stepback, bowl.
+Base body shapes: MakeHuman (CC0), fitted to our own skeleton; clothes, hair, shoes, textures and clips are made by `tools/people` (`build.py` cloth, `make.py` models and sheets, `MH_DIR` = folder with the MakeHuman data).
 
 ### Facades and signs
 `assets/textures/facade_{a,n,m}.webp`: sheets of 512 px tiles, 8 per row, one tile = one bay **3.2 m wide by 3.2 m tall**. `facade.json` lists the layers with a `kind`.

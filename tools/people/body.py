@@ -33,7 +33,7 @@ def f_head(P, F, fine=False):
     ball = sphere(M, EYE, ER); a, b = lids(M[0], F); lid = sphere(M, EYE + V(0, 0, -.0002), ER + .0016); op = np.maximum(y - a, b - y); op = np.where(np.abs(M[0] - EYE[0]) > .0149, 1, op); lid = smax(lid, -op, .0007); d = smin(d, np.maximum(lid, z + .0600), .0024); d = np.minimum(d, np.maximum(ball, z + .062))
     if fine: d = smax(d, -np.maximum(np.abs(y - a - .0040) - .00020, np.abs(M[0] - EYE[0]) - .0140), .0009)
     ez = rot('y', -24) @ rot('x', 10); e = ell(M, (.0758 * F.wide, 1.6120, .0130), (.0060, .0300, .0180), ez); e = smax(e, -ell(M, (.0818 * F.wide, 1.6120, .0105), (.0052, .0215, .0118), ez), .0035); e = smin(e, ell(M, (.0773 * F.wide, 1.6110, .0170), (.0034, .0150, .0052), ez), .0030); e = smax(e, -ell(M, (.0828 * F.wide, 1.6070, .0060), (.0062, .0085, .0062), ez), .0030); e = smin(e, ell(M, (.0728 * F.wide, 1.6060, -.0010), (.0042, .0062, .0040)), .0030); d = smin(d, e, .0085)
-    r = F.neck; nk = limb(P, (0, 1.400, .032), (0, 1.565, .016), [.0650 * r, .0560 * r, .0535 * r, .0545 * r]); nk = smin(nk, limb(M, (.022, 1.425, -.012), (.054, 1.580, .018), [.0130 * r, .0120 * r, .0140]), .015); nk = smin(nk, sphere(P, (0, 1.4870, -.0245), .0120 * (1 - .8 * fe)), .012); nk = smin(nk, limb(M, (.026, 1.520, .040), (.080, 1.425, .034), [.030, .032, .030]), .040)
+    r = F.neck; nk = limb(P, (0, 1.400, .038), (0, 1.560, .012), [.0600 * r, .0560 * r, .0545 * r, .0550 * r]); nk = smin(nk, limb(M, (.022, 1.425, -.012), (.054, 1.580, .018), [.0130 * r, .0120 * r, .0140]), .015); nk = smin(nk, sphere(P, (0, 1.4870, -.0245), .0120 * (1 - .8 * fe)), .012); nk = smin(nk, limb(M, (.022, 1.515, .036), (.046, 1.440, .034), [.028, .030, .028]), .040)
     return smin(d, nk, .017)
 
 def hairline(P, F):
@@ -58,6 +58,8 @@ def f_beard(P, F, skull, long=.0):
     T = (.0065 + .0020 * st) * sst(0, .009, m); return np.where(m > -.003, skull - T, .01), m
 
 # ---------------------------------------------------------------- arms and hands (right side; mirrored by |x|)
+OUTA = norm(np.cross(AD, V(0, 0, 1))); OUTA = OUTA if OUTA[1] > 0 else -OUTA; DIRA = np.stack([OUTA, V(0, 0, 1), AD], 1); EX = norm(np.cross(AD, V(0, 0, -1)))
+def AXR(a, deg): t = np.radians(deg); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]]); return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
 def hand_parts(M, pinch=0.):
     """Palm, four fingers, thumb in a relaxed curl."""
     R = np.stack([PALM, HD, RADIAL], 1); d = rbox(M, WR + HD * .050 + PALM * .002, (.0125, .0480, .0370), .0125, R); d = smin(d, ell(M, WR + HD * .040 + RADIAL * .024 + PALM * .009, (.0125, .0290, .0150), R), .012); d = smin(d, ell(M, WR + HD * .045 - RADIAL * .026 + PALM * .007, (.0110, .0330, .0120), R), .010)
@@ -67,25 +69,47 @@ def hand_parts(M, pinch=0.):
         f = np.minimum(limb(M, a - u * .012, b, [r * 1.08, r * .96, r * 1.03]), np.minimum(limb(M, b, c, [r * 1.03, r * .90, r * .95]), limb(M, c, e, [r * .95, r * .90, r * .76]))); F.append(f)
     d = smin(d, np.minimum(np.minimum(F[0], F[2]), np.minimum(F[1], F[3])), .0055)
     a = THUMB - HD * .010 - RADIAL * .006; b = a + norm(HD * .78 + RADIAL * .56 + PALM * .26) * .040; c = b + norm(HD * .90 + RADIAL * .22 + PALM * .30) * .030; e = c + norm(HD * .95 + RADIAL * .02 + PALM * .32) * .021; return smin(d, np.minimum(limb(M, a, b, [.0135, .0118, .0100]), np.minimum(limb(M, b, c, [.0102, .0092, .0098]), limb(M, c, e, [.0098, .0096, .0076]))), .010)
-def f_arm(P, k=1.0):
-    M = mir(P); u = limb(M, SH + AD * .015 + V(-.004, -.006, 0), EL, [.0430 * k, .0490 * k, .0480 * k, .0430 * k, .0395 * k]); u = smin(u, ell(M, SH + AD * .055 + V(.004, .004, 0), (.040 * k, .058 * k, .050 * k)), .02); u = smin(u, limb(M, SH + (EL - SH) * .30 + V(0, 0, -.012), SH + (EL - SH) * .85 + V(0, 0, -.010), [.028 * k, .034 * k, .028 * k]), .016)
-    f = limb(M, EL, WR, [.0400 * k, .0425 * k, .0385 * k, .0315 * k, .0265 * k, .0245 * k], bow=(0, 0, .004)); f = smin(f, limb(M, EL + (WR - EL) * .62, WR + HD * .012, [.0260 * k, .0250 * k, .0245 * k], side=PALM, flat=.80), .012); d = smin(u, f, .020); return smin(d, hand_parts(M), .013)
-
+def f_arm(P, k=1.0, bend=0., dx=0.):
+    """Right arm (mirrored by |x|). bend: elbow flexion in degrees, dx: the whole arm this much nearer to the body."""
+    M = mir(P); M = (M[0] + dx, M[1], M[2]) if dx else M; F = M
+    if bend: R = AXR(EX, bend); q = [M[i] - EL[i] for i in range(3)]; F = tuple(R[0][i] * q[0] + R[1][i] * q[1] + R[2][i] * q[2] + EL[i] for i in range(3))
+    u = limb(M, SH + AD * .004, EL, [.0420 * k, .0445 * k, .0440 * k, .0410 * k, .0380 * k, .0360 * k]); u = smin(u, ell(M, SH + AD * .060 + OUTA * .010, (.034 * k, .034 * k, .062 * k), DIRA), .020) # upper arm, deltoid
+    u = smin(u, limb(M, SH + AD * .10 + V(0, 0, -.014), SH + AD * .25 + V(0, 0, -.011), [.024 * k, .031 * k, .025 * k]), .016); u = smin(u, limb(M, SH + AD * .08 + V(0, 0, .014), SH + AD * .22 + V(0, 0, .012), [.026 * k, .030 * k, .024 * k]), .016) # biceps, triceps
+    f = limb(F, EL, WR, [.0365 * k, .0400 * k, .0385 * k, .0320 * k, .0262 * k, .0235 * k], bow=(0, 0, .003)); f = smin(f, limb(F, EL + HD * .02 + RADIAL * .010, EL + HD * .12 + RADIAL * .006, [.026 * k, .031 * k, .022 * k]), .014); f = smin(f, limb(F, EL + (WR - EL) * .64, WR + HD * .012, [.0260 * k, .0255 * k, .0250 * k], side=PALM, flat=.74), .012); d = smin(u, f, .020); return smin(d, hand_parts(F), .013)
 # ---------------------------------------------------------------- torso, legs, feet
 class Shape:
-    def __init__(s, **k): s.sh = 1.; s.chest = 1.; s.waist = 1.; s.hip = 1.; s.depth = 1.; s.belly = 0.; s.bust = 0.; s.leg = 1.; s.arm = 1.; s.butt = 1.; s.__dict__.update(k)
-BY = [.780, .84, .90, .96, 1.02, 1.08, 1.15, 1.22, 1.29, 1.35, 1.40, 1.44]
+    def __init__(s, **k): s.sh = 1.; s.fem = 0; s.armx = 0.; s.chest = 1.; s.waist = 1.; s.hip = 1.; s.depth = 1.; s.belly = 0.; s.bust = 0.; s.leg = 1.; s.arm = 1.; s.butt = 1.; s.__dict__.update(k)
+# cross-sections of the trunk: height, half width, front, back (metres, lean adult of 1.74 m)
+MAN = np.array([[.840, .146, -.074, .080], [.880, .158, -.086, .092], [.920, .163, -.092, .095], [.960, .159, -.094, .088], [1.00, .150, -.093, .077], [1.04, .142, -.092, .069], [1.08, .138, -.092, .068], [1.12, .138, -.093, .073], [1.17, .142, -.096, .083], [1.22, .149, -.100, .095], [1.27, .156, -.102, .104], [1.32, .160, -.098, .109], [1.36, .157, -.086, .108], [1.40, .138, -.067, .101], [1.44, .096, -.044, .088], [1.475, .060, -.030, .074]])
+FEM = np.array([[.840, .152, -.074, .084], [.880, .168, -.086, .098], [.920, .172, -.090, .100], [.960, .164, -.090, .090], [1.00, .149, -.087, .076], [1.04, .134, -.083, .066], [1.08, .124, -.080, .063], [1.12, .121, -.080, .066], [1.17, .126, -.083, .076], [1.22, .134, -.086, .086], [1.27, .140, -.088, .093], [1.32, .142, -.085, .097], [1.36, .138, -.076, .096], [1.40, .121, -.060, .090], [1.44, .083, -.040, .080], [1.475, .053, -.027, .068]])
 def f_torso(P, S):
-    a, w, h = S.chest, S.waist, S.hip; x = [.150 * h, .165 * h, .168 * h, .157 * h, .144 * w, .139 * w, .146 * (a + w) / 2, .157 * a, .163 * a, .160 * a, .128 * a, .080]; dz = [.088, .104, .108, .100, .094 * w, .094 * w, .101, .110, .113, .104, .085, .066]; dz = [v * S.depth for v in dz]; M = mir(P)
-    d = loft(P, BY, x, dz, cz=[.010, .012, .012, .008, .006, .006, .008, .010, .012, .016, .020, .022], n=2.25); d = smin(d, limb(M, (.045, 1.416, .020), SH + V(-.004, -.020, 0), [.040, .040, .042]), .045); d = smin(d, ell(M, (.074 * h, .900, .052), (.078 * h, .085, .070 * S.butt)), .035)
-    if S.belly: d = smin(d, ell(P, (0, 1.06, -.045), (.115, .115, .078 * S.belly)), .05)
-    if S.bust: d = smin(d, ell(M, (.070, 1.255, -.075), (.060, .058, .056 * S.bust)), .030)
-    else: d = smin(d, ell(M, (.068, 1.290, -.072), (.070, .045, .040)), .035)
+    T = FEM if S.fem else MAN; y = P[1]; ys = T[:, 0]; k = np.interp(ys, [.84, .95, 1.03, 1.12, 1.25, 1.45], [S.hip, S.hip, S.waist, S.waist, S.chest, S.chest]); M = mir(P); zf, zb = cint(y, ys, T[:, 2] * k * S.depth), cint(y, ys, T[:, 3] * k * S.depth); cz = (zf + zb) * .5; rx = cint(y, ys, T[:, 1] * k); rz = (zb - zf) * .5; n = 2.35
+    q = (np.abs(P[0] / rx) ** n + np.abs((P[2] - cz) / rz) ** n) ** (1 / n); d = (q - 1) * np.minimum(rx, rz) * .92; d = np.maximum(d, np.maximum(ys[0] - y, y - ys[-1])); w = S.sh
+    d = smin(d, ell(P, (0, .846, .006), (.108, .064, .080)), .035) # floor of the pelvis
+    d = smin(d, ell(M, (.076 * S.hip, .892, .048), (.080 * S.hip, .092, .076 * S.butt)), .032) # seat
+    d = smin(d, limb(M, (.020, 1.488, .036), (.150 * w, 1.424, .018), [.028, .036, .030]), .034) # trapezius, slopes from the neck to the shoulder
+    d = smin(d, limb(M, (.090, 1.390, .016), (.160 * w, 1.388, .012), [.046, .046]), .034); d = smin(d, limb(M, (.018, 1.430, -.036), (.150 * w, 1.440, -.004), [.007, .007]), .016) # shoulder girdle, collar bone
+    d = smin(d, ell(M, (.088, 1.325, .078), (.052, .080, .032)), .030) # shoulder blade
+    if S.belly: d = smin(d, ell(P, (0, 1.050, -.040), (.118, .120, .080 * S.belly + .030)), .05)
+    if S.fem: d = smin(d, ell(M, (.066, 1.262, -.066), (.056, .056, .050 * S.bust)), .032)
+    else: d = smin(d, ell(M, (.066, 1.305, -.072), (.066, .050, .028)), .034)
     return d
 def f_legs(P, S):
-    M = mir(P); k = S.leg; t = limb(M, HIP + V(-.004, -.01, .004), KN, [.0900 * k, .0880 * k, .0790 * k, .0680 * k, .0590 * k]); s = limb(M, KN, AN + V(0, .01, 0), [.0580 * k, .0560 * k, .0560 * k, .0490 * k, .0390 * k, .0350 * k]); s = smin(s, ell(M, (.096, .375, .030), (.044 * k, .105, .042 * k)), .020); return smin(t, s, .024)
-def f_body(P, S): return smin(smin(f_torso(P, S), f_legs(P, S), .030), limb(P, (0, 1.40, .030), (0, 1.56, .016), [.0650, .0560, .0550]), .020)
-def f_collide(P, S): return smin(f_body(P, S), f_arm(P, S.arm), .020)
+    M = mir(P); k = S.leg; g = np.minimum(M[0] * 0 + 1, 1); t = limb(M, (.090, .890, .004), KN, [.0840 * k, .0800 * k, .0715 * k, .0610 * k, .0520 * k]); t = smin(t, ell(M, (.058, .755, .008), (.052 * k, .110, .064 * k)), .030) # thigh, inner thigh
+    t = smin(t, ell(M, (.098, .690, -.026), (.054 * k, .170, .050 * k)), .030); t = smin(t, ell(M, (.090, .690, .036), (.050 * k, .150, .046 * k)), .030) # front and back of the thigh
+    s = limb(M, KN, AN + V(0, .01, 0), [.0510 * k, .0490 * k, .0470 * k, .0410 * k, .0335 * k, .0315 * k]); s = smin(s, ell(M, (.088, .385, .030), (.038 * k, .092, .036 * k)), .020); s = smin(s, ell(M, (.106, .392, .024), (.032 * k, .090, .032 * k)), .020); d = smin(t, s, .020); return smin(d, ell(M, (.094, .500, -.036), (.026, .036, .020)), .016)
+def f_neck(P, S=None): return limb(P, (0, 1.400, .038), (0, 1.560, .012), [.0600, .0560, .0545, .0550])
+def f_body(P, S): return smin(smin(f_torso(P, S), f_legs(P, S), .022), f_neck(P), .024)
+# the pose clothes are draped in: arms hanging, elbows a little bent. Shoulder rotation about z, then the elbow
+HANG, FLEX = 28., 12.
+def _unhang(M, S):
+    """Points of the hanging arm (|x| side) back into the bind pose of the arm, and which part they belong to."""
+    dx = 0.; c, s = np.cos(np.radians(HANG)), np.sin(np.radians(HANG)); x, y = M[0] - SH[0], M[1] - SH[1]; A = (SH[0] + c * x - s * y, SH[1] + s * x + c * y, M[2]); return A
+def f_arm_hang(P, S):
+    """The arm as it hangs: turned down about the shoulder, elbow bent."""
+    M = _unhang(mir(P), S); return f_arm(M, S.arm, bend=FLEX, dx=S.armx)
+def f_collide(P, S, hang=False):
+    a = f_arm_hang(P, S) if hang else f_arm(P, S.arm, dx=S.armx); return smin(f_body(P, S), a, .016 if hang else .020)
 def f_foot(P):
     M = mir(P); z = M[2]; zz = [-.170, -.150, -.110, -.06, 0, .045, .070, .080]; w = cint(z, zz, [.022, .040, .0440, .0390, .0290, .0300, .0230, .010]); cx = cint(z, zz, [.103, .102, .1005, .0985, .0955, .095, .095, .095]); top = cint(z, zz, [.018, .024, .034, .052, .075, .078, .060, .045])
     d = smax(np.sqrt((np.abs(M[0] - cx) / w) ** 2 + (np.maximum(M[1] - .012, 0) / top) ** 2) * .03 - .03, .008 - M[1], .006); d = np.maximum(d, np.maximum(-.168 - z, z - .082)); d = smin(d, limb(M, AN + V(0, -.01, .0), AN + V(0, .12, -.004), [.0360, .0330, .0350]), .022)
@@ -94,11 +118,3 @@ def f_foot(P):
 def f_sandal(P):
     M = mir(P); z = M[2]; zz = [-.192, -.170, -.12, -.07, -.01, .045, .080, .090]; w = cint(z, zz, [.012, .034, .0470, .0445, .0350, .0360, .0300, .012]); cx = cint(z, zz, [.103, .103, .1020, .1000, .0960, .0950, .0950, .0950]); s = np.maximum(np.abs(M[0] - cx) - w, np.abs(M[1] - .0065) - .0065); s = np.maximum(s, np.maximum(-.190 - z, z - .090))
     foot = f_foot(P); st = np.maximum(np.abs(foot - .0022) - .0022, np.minimum(np.abs(z + .085 + (M[0] - .1) * .25) - .017, np.abs(z + .030 - (M[1] - .05) * .9) - .009)); st = np.maximum(st, .010 - M[1]); st = np.maximum(st, M[1] - .085); return np.minimum(s, st)
-def f_sneaker(P, laces=True):
-    M = mir(P); z = M[2]; zz = [-.190, -.168, -.12, -.07, -.01, .045, .080, .092]; w = cint(z, zz, [.012, .033, .0470, .0450, .0365, .0375, .0310, .012]); cx = cint(z, zz, [.102, .102, .1020, .1000, .0960, .0950, .0950, .0950]); toe = np.maximum(-z - .12, 0) * .16; y = M[1] - toe; hs = cint(z, [-.19, -.10, 0, .088], [.022, .025, .030, .036])
-    s = np.sqrt(np.maximum(np.abs(M[0] - cx) - w + .010, 0) ** 2 + np.maximum(np.abs(y - hs / 2) - hs / 2 + .008, 0) ** 2) - .009; s = np.maximum(s, np.maximum(-.190 - z, z - .094)); u = limb(M, (.096, .058, .046), (.1005, .041, -.140), [.0390, .0430, .0445, .0430, .0370, .0270]); u = np.maximum(u, .012 - M[1]); c = limb(M, (.095, .055, .034), (.095, .118, .034), [.0430, .0415, .0420]); up = smin(u, c, .022); up = smax(up, -limb(M, (.095, .098, .030), (.095, .150, .030), [.0330, .0360]), .004); up = smin(up, limb(M, (.096, .098, -.010), (.0965, .130, -.016), [.0130, .0150], side=(1, 0, 0), flat=1.6), .006)
-    if laces:
-        for i in range(4): q = -.030 - i * .021; up = np.minimum(up, limb(M, (.076, .084 - i * .009, q), (.117, .084 - i * .009, q), [.0036, .0036]))
-    return smin(s, up, .003)
-def f_loafer(P):
-    M = mir(P); z = M[2]; zz = [-.200, -.178, -.13, -.07, -.01, .045, .078, .088]; w = cint(z, zz, [.010, .025, .0400, .0415, .0340, .0350, .0290, .012]); cx = cint(z, zz, [.102, .102, .1015, .1000, .0960, .0950, .0950, .0950]); h = np.where(z > .012, .022, .011); s = np.maximum(np.abs(M[0] - cx) - w, np.abs(M[1] - h / 2 - .001) - h / 2); s = np.maximum(s, np.maximum(-.199 - z, z - .086)); u = limb(M, (.096, .052, .042), (.1010, .030, -.158), [.0360, .0400, .0410, .0390, .0330, .0200]); u = np.maximum(u, .010 - M[1]); c = limb(M, (.095, .055, .034), (.095, .092, .034), [.0400, .0370, .0370]); return smin(s, smin(u, c, .022), .003)

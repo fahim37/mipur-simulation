@@ -9,7 +9,7 @@ def stitch(R, d, w=.0011, f=240): return line(d, w) * (.5 + .5 * np.sin((R[:, 0]
 def cloth(kind, **k):
     """kind picks the details. k: hem, slv (sleeve length in metres), neck (radius), and so on."""
     def f(name, S, N, R):
-        x, y, z = R.T; ax = np.abs(x); fr = z < .01; c = base(R); m = np.zeros(len(R)); a = np.zeros(len(R)); hem, L = k.get('hem', 0), k.get('slv', 9); arm = on_arm(R); al = along(R); nk = neck_open(R, k.get('neck', .072), tilt=k.get('ntilt', .25), front=k.get('nfront', 0)) if y.max() > 1.36 else np.full(len(R), 9.); up = y > 1.0
+        x, y, z = R.T; ax = np.abs(x); fr = z < .01; c = base(R); m = np.zeros(len(R)); a = np.zeros(len(R)); hem, L = k.get('hem', 0), k.get('slv', 9); arm = on_arm(R); al = along(R); nk = neck_open(R, k.get('neck', .072), tilt=k.get('ntilt', .25), front=k.get('nfront', 0)) if y.max() > 1.36 else np.full(len(R), 9.); nk = np.maximum(nk, (1.488 + .52 * np.clip(z + .004, -.070, .018) - y) * sst(.0, .03, z)); up = y > 1.0
         dhem = np.where(arm, L - al, y - hem); rgb = None
         if kind in ('tee', 'shirt', 'panjabi', 'kameez', 'kurti', 'vest', 'gown', 'fshirt', 'uniform', 'blouse'): c *= 1 - .22 * line(dhem - .018, .0012) - .16 * sst(.004, .0, dhem); c *= 1 - .20 * line(np.where(ax > .12, (R - [0, 0, 0]) @ V(0, 0, 0) + al * 0 + (ax - .172 - (1.40 - y) * .10), 9), .0014) * (y > 1.24) * (y < 1.45)
         if kind == 'tee': rib = nk < .019; c *= np.where(rib & (y > 1.36), .90 + .08 * np.sin(np.arctan2(x, z) * 160), 1); c *= 1 - .25 * line(nk - .019, .0012); b = fr & ~arm; w = k.get('art', 0); m = np.where(b & (w > 0), np.maximum(sst(.0015, 0, np.abs(y - 1.262) - .0085), np.maximum(sst(.0015, 0, np.abs(y - 1.235) - .0085), sst(.0015, 0, np.abs(y - 1.208) - .0085))) * sst(.118, .114, ax) * (.82 + .18 * vnoise(x * 420, y * 420, z * 420, 6)), 0)
@@ -38,15 +38,6 @@ def cloth(kind, **k):
         if rgb is not None: c3 = np.where(a[:, None] > .5, rgb, c3)
         return out(c3, a, m)
     return f
-def hands(hero):
-    """Skin of arms and hands: knuckles, creases, nails, lighter palm."""
-    def f(name, S, N, R):
-        m = np.stack([np.abs(R[:, 0]), R[:, 1], R[:, 2]], 1); q = m - WR; s, r, p = q @ HD, q @ RADIAL, q @ PALM; nn = np.stack([N[:, 0] * np.sign(R[:, 0]), N[:, 1], N[:, 2]], 1); pn = nn @ PALM; x, y, z = R.T; c = np.ones((len(R), 3)) * (1 + .07 * fbm(x * 60, y * 60, z * 60, 3) + .05 * vnoise(x * 800, y * 800, z * 800, 4))[:, None]; pal = sst(.1, .6, pn) * sst(-.005, .015, s); c *= 1 + pal[:, None] * np.array((.38, .30, .26)); kn = np.exp(-((s - .094) / .010) ** 2) * sst(.0, -.5, pn) + .8 * np.exp(-((s - .128) / .007) ** 2) * sst(.0, -.5, pn); c *= 1 - kn[:, None] * np.array((.22, .28, .28)); c *= 1 + .12 * (vnoise(x * 300, y * 300, z * 300, 7) * kn)[:, None]; c *= 1 - .10 * sst(.0, -.5, pn)[:, None] * sst(-.01, .02, s)[:, None]
-        el = np.exp(-(((m - EL) ** 2).sum(1)) / .035 ** 2); c *= 1 - .15 * el[:, None]; return out(c)
-    return f
-def hair(F, k=.30):
-    def f(name, S, N, R): s = flow(pts(S), F.seed); c = np.clip(1 + k * 2 * s, .25, 2); return out(c, o=np.clip(.50 + .5 * sst(-.35, .45, s), 0, 1))
-    return f
 def shoe(kind):
     """Uppers take the person's shoe colour; soles, laces and straps have their own."""
     def f(name, S, N, R):
@@ -56,8 +47,3 @@ def shoe(kind):
         if kind == 'sandal': so = y < .0135; c = np.where(so[:, None], (.16, .13, .11), c); a = np.where(so, 1., a)
         return out(c, a)
     return f
-def feet(name, S, N, R): x, y, z = np.abs(R[:, 0]), R[:, 1], R[:, 2]; c = np.repeat((base(R, .7) * (.92 - .10 * sst(.03, .0, y)))[:, None], 3, 1); nail = np.zeros(len(R)); 
-def feet(name, S, N, R):
-    x, y, z = np.abs(R[:, 0]), R[:, 1], R[:, 2]; c = np.repeat((base(R, .7) * (.94 - .16 * sst(.035, .005, y)))[:, None], 3, 1); nail = np.zeros(len(R))
-    for tx, l in ((.079, -.178), (.0965, -.176), (.1110, -.168), (.1235, -.157), (.1345, -.145)): nail = np.maximum(nail, sst(1.1, .8, np.sqrt(((x - tx) / .0052) ** 2 + ((z - l + .002) / .0060) ** 2)) * (N[:, 1] > .2))
-    return out(c * (1 + nail[:, None] * np.array((.45, .40, .42))))

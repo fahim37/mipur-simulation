@@ -20,8 +20,8 @@ def weights(p, mode, side=None, rest=None):
     def trunk(w):
         a, b, c = sst(.950, 1.060, y), sst(1.085, 1.235, y), sst(1.425, 1.485, y); hd = sst(1.500, 1.560, y + np.maximum(-z - .02, 0) * .55); W[:, 0] += w * (1 - a); W[:, 1] += w * a * (1 - b); cl = sst(.030, .125, ax) * sst(1.27, 1.375, y) * .8; W[:, 2] += w * b * (1 - c) * (1 - cl); put('clav', w * b * (1 - c) * cl); W[:, 3] += w * c * (1 - hd); W[:, 4] += w * c * hd
     if mode == 'head': trunk(np.ones(n))
-    elif mode in ('torso', 'arm'):
-        rr = p if rest is None else rest; m0 = np.stack([np.abs(rr[:, 0]), rr[:, 1], rr[:, 2]], 1); q = m0 - SH; t = q @ AD; d = np.minimum(seg(m0, SH, EL), seg(m0, EL, WR + HD * .1)); w = sst(-.050, .055, t) * (1 - sst(.086, .130, d)); w = np.where(ax < .10, 0, w)
+    elif mode in ('torso', 'arm', 'vest'): # vest: hardly follows the arms
+        rr = p if rest is None else rest; m0 = np.stack([np.abs(rr[:, 0]), rr[:, 1], rr[:, 2]], 1); q = m0 - SH; t = q @ AD; d = np.minimum(seg(m0, SH, EL), seg(m0, EL, WR + HD * .1)); w = sst(-.050, .055, t) * (1 - sst(.086, .130, d)); w = np.where(ax < .10, 0, w) * (.25 if mode == 'vest' else 1)
         e = sst(-.042, .042, (m - EL) @ norm(AD + HD)) * w; r = (m - WR) @ HD; f = ((m - EL) @ HD) / .2577; tw = sst(.25, .72, f) * e; h = sst(-.016, .020, r) * e; put('arm', w - e); put('fore', e - tw); put('twist', tw - h); put('hand', h)
         low = 1 - w; c = sst(.965, .830, y - ax * .10 + np.maximum(-z, 0) * .15) * low; bw = np.interp(y, [.45, .85], [.105, .040]); k = sst(-1, 1, x / bw); s = sst(.565, .425, y) * .85; trunk(low - c)
         for nm, kk in (('R', k), ('L', 1 - k)): W[:, BI['thigh' + nm]] += c * kk * (1 - s); W[:, BI['shin' + nm]] += c * kk * s

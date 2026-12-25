@@ -5,7 +5,7 @@
 // which also covers vehicles just outside the picture. Nothing is allocated per frame.
 import * as THREE from 'three';
 import { worldMat, depthMat } from '../render/shade.js';
-import { CAST } from '../render/shadows.js';
+import { CAST, NearMap } from '../render/shadows.js';
 import { loadVehicles } from './models.js'; import { OCC } from '../render/occlude.js';
 
 const STRIDE = 40, MAXW = 6;
@@ -102,7 +102,7 @@ class Batch {
 
 export async function createFleet({ scene, Q = {}, lod = null }) {
   const lib = await loadVehicles({ aniso: Q.aniso || 4, low: !!Q.low }), root = new THREE.Group(); root.name = 'fleet'; root.matrixAutoUpdate = false; scene.add(root);
-  const low = !!Q.low, near = lod?.[0] ?? (low ? 11 : 18), mid = lod?.[1] ?? (low ? 38 : 75), far = lod?.[2] ?? (low ? 260 : 650), reach = { near: low ? 26 : 60, far: low ? 0 : 170 }, /* metres to which vehicles throw shadows: with the middle shape, with the simple one */ types = {}, meta = {}, all = [];
+  const low = !!Q.low, near = lod?.[0] ?? (low ? 11 : 18), mid = lod?.[1] ?? (low ? 38 : 75), far = lod?.[2] ?? (low ? 260 : 650), reach = { near: low ? 26 : 60, far: low ? 0 : 170 }, /* metres to which vehicles throw shadows: into the nearest map (middle shape, only those that reach into it), into the middle one (simple shape) */ first = Q.casc && new NearMap(Q.casc[0]), types = {}, meta = {}, all = [];
   for (const name in lib.types) {
     const t = lib.types[name], M = t.meta, wh = Array.from({ length: MAXW }, (_, i) => { const w = t.wheels[i]; return w ? new THREE.Vector4(w.x, w.y, w.z, w.steer || 0) : new THREE.Vector4(); }), S = M.steer || { p: [0, 0, 0], a: [0, 1, 0] };
     const uniforms = { uAtlas: { value: lib.atlas }, uDirt: { value: lib.dirt }, uWh: { value: wh }, uStP: { value: new THREE.Vector3(...S.p) }, uStA: { value: new THREE.Vector3(...S.a).normalize() }, uCr: { value: new THREE.Vector3(...(M.crank ? [M.crank.r, M.crank.y, M.crank.z] : [0, 0, 0])) },
@@ -111,15 +111,15 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
     const body = worldMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: SURF }), depth = depthMat({ name: 'veh:' + name, defines, uniforms, vertPars: VPARS, vert: VERT + 'pos -= nrm * 0.018;', side: THREE.FrontSide });
     const glass = t.lods[0].glass && worldMat({ name: 'vehglass:' + name, uniforms, vertPars: VPARS, vert: VERT, fragPars: FPARS, surf: GLASS, transparent: true, depthWrite: false }); const b = t.lods.map(() => new Batch(root, 8));
     t.lods.forEach((l, i) => b[i].mesh(l.body, body)); if (glass) { const g = b[0].mesh(t.lods[0].glass, glass); g.renderOrder = 5; }
-    const s1 = new Batch(root, 8), s2 = new Batch(root, 8); s1.mesh(t.lods[1].body, body, depth).userData.casc = low ? 1 : 3; /* close by: never needed in the farthest map */ if (reach.far) s2.mesh(t.lods[2].body, body, depth).userData.casc = 2; /* only the middle map: the farthest one is redrawn too seldom for things that move */
-    types[name] = { name, b, s1, s2, M, list: [], paints: M.paints || PAINTS.any, r: Math.hypot(M.len, M.wid, M.hei) / 2 + 0.2, cy: M.hei / 2, cz: M.cz || 0, shade: (low ? 0.62 : 0.5) * (M.mass < 150 ? 0.55 : 1), scale: Math.max(0.75, Math.min(1.9, M.len / 4.2)), tris: t.lods.map(l => l.body.tris + (l.glass?.tris || 0)) }; meta[name] = { ...M, wheels: t.wheels };
+    const s0 = new Batch(root, 8), s2 = new Batch(root, 8); s0.mesh(t.lods[1].body, body, depth).userData.casc = 1; if (reach.far) s2.mesh(t.lods[2].body, body, depth).userData.casc = 2; /* only the middle map: the farthest one is redrawn too seldom for things that move */
+    types[name] = { name, b, s0, s2, M, list: [], paints: M.paints || PAINTS.any, r: Math.hypot(M.len, M.wid, M.hei) / 2 + 0.2, cy: M.hei / 2, cz: M.cz || 0, shade: (low ? 0.62 : 0.5) * (M.mass < 150 ? 0.55 : 1), scale: Math.max(0.75, Math.min(1.9, M.len / 4.2)), tris: t.lods.map(l => l.body.tris + (l.glass?.tris || 0)) }; meta[name] = { ...M, wheels: t.wheels };
   }
   // soft contact shade under every vehicle nearby: one draw for all of them (matters most where there is no screen-space occlusion)
   const under = new Batch(root, 32), shade = worldMat({ name: 'vehshade', transparent: true, depthWrite: false, offset: -2, raw: true, vertPars: 'in vec4 iPaint; out float vK;', vert: 'vK = iPaint.w;', fragPars: 'in float vK;', surf: 'vec2 q = smoothstep( vec2( 0.5 ), vec2( 0.24, 0.36 ), abs( vUv - 0.5 ) ); s.alb = vec3( 0.012, 0.011, 0.010 ); alpha = q.x * q.y * vK * ( 1.0 - 0.5 * uNight );' });
   { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = under.mesh({ attributes: { position: g.attributes.position, normal: g.attributes.normal, uv: g.attributes.uv }, index: g.index }, shade); m.renderOrder = -1; }
   const stats = { drawn: [0, 0, 0], shadow: 0 }, FULL = low ? 3 : 6, best = new Float64Array(FULL).fill(1e9); let limit = 1e9; // only the nearest few vehicles are drawn in full detail (limit: distance of the last of them in the frame before)
   const fleet = {
-    meta, types: Object.keys(types), stats, reach, tris: Object.fromEntries(Object.entries(types).map(([k, t]) => [k, t.tris])), group: root, list: all,
+    meta, types: Object.keys(types), stats, reach, first, tris: Object.fromEntries(Object.entries(types).map(([k, t]) => [k, t.tris])), group: root, list: all,
     add(type, o = {}) {
       const T = types[type]; if (!T) throw new Error('no vehicle type ' + type); const seed = o.seed ?? all.length * 1.37 + 0.5, r = rnd(seed), paint = o.paint ?? T.paints[Math.floor(r * T.paints.length)];
       const h = { type, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, steer: 0, wheel: 0, crank: null, susp: [0, 0, 0, 0], brake: 0, reverse: 0, head: 0, indL: 0, indR: 0, siren: 0, damage: 0, door: T.M.doorOpen || 0, dirt: o.dirt ?? 0.25 + 0.5 * rnd(seed + 3) + (T.M.dirt || 0), rider: false, visible: true, seed, hit: [0, 0, 0, 0], ...o, _T: T, _lod: 2, _d: new Float32Array(STRIDE) };
@@ -131,7 +131,7 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
     impact(h, x, z, amount) { const s = Math.sin(h.yaw), c = Math.cos(h.yaw), dx = x - h.x, dz = z - h.z, M = h._T.M, lx = dx * c - dz * s, lz = dx * s + dz * c, k = Math.min(1, h.hit[3] + amount); if (amount > h.hit[3] * 0.6) { h.hit[0] = Math.max(-M.wid / 2, Math.min(M.wid / 2, lx)); h.hit[1] = Math.min(0.75, M.hei * 0.45); h.hit[2] = Math.max(-M.len / 2, Math.min(M.len / 2, lz)); } h.hit[3] = k; h.damage = Math.min(1, h.damage + amount * 0.6); },
     /** sunOnly: fill only the shadow stand-ins (nothing visible is drawn). */
     update(camera, dt = 0, sunOnly = false) {
-      _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_pm); const cp = camera.matrixWorld.elements, cx = cp[12], cy = cp[13], cz = cp[14], zoom = camera.isPerspectiveCamera ? Math.tan(camera.fov * 0.00872665) / 0.4663 : 1; stats.drawn[0] = stats.drawn[1] = stats.drawn[2] = 0; stats.shadow = 0; limit = best[FULL - 1]; best.fill(1e9);
+      _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_pm); const cp = camera.matrixWorld.elements, cx = cp[12], cy = cp[13], cz = cp[14], zoom = camera.isPerspectiveCamera ? Math.tan(camera.fov * 0.00872665) / 0.4663 : 1; stats.drawn[0] = stats.drawn[1] = stats.drawn[2] = 0; stats.shadow = 0; limit = best[FULL - 1]; best.fill(1e9); first?.aim(camera);
       for (const k in types) {
         const T = types[k], M = T.M, L = T.list; if (!L.length) { if (T.live) T.live = false; else continue; } else T.live = true;
         for (let i = 0; i < L.length; i++) {
@@ -143,9 +143,9 @@ export async function createFleet({ scene, Q = {}, lod = null }) {
           if (seen) { for (let q = FULL - 1; q >= 0 && dist < best[q]; q--) { if (q < FULL - 1) best[q + 1] = best[q]; best[q] = dist; } const k0 = h._lod === 0 ? 1.12 : 1, k1 = h._lod < 2 ? 1.1 : 1, l = dist * zoom < near * k0 * (T.scale > 1.3 ? 1.3 : T.scale) && dist <= limit * (h._lod === 0 ? 1.1 : 1) + 0.01 ? 0 : d < mid * k1 ? 1 : 2; h._lod = l; if (d < far) { T.b[l].push(h); stats.drawn[l]++; } }
           if (seen && d < mid) { // contact shade: the same matrix, stretched to the footprint
             const n = under.n, k = Math.min(1, (mid - d) / (mid * 0.3)); under.push(h); const U = under.data, o = n * STRIDE, L_ = M.len * 1.12, W_ = M.wid * 1.45, e = _m.elements; for (let a = 0; a < 3; a++) { U[o + a] = e[a] * W_; U[o + 8 + a] = e[8 + a] * L_; U[o + 12 + a] = e[12 + a] + e[8 + a] * T.cz + e[4 + a] * 0.025; } U[o + 19] = T.shade * k; }
-          if (sh === 1) { T.s1.push(h); stats.shadow++; } else if (sh === 2) { T.s2.push(h); stats.shadow++; }
+          if (sh) { stats.shadow++; if (sh === 1 && (!first || first.touches(h.x, h.y + T.cy, h.z, T.r + Math.abs(T.cz)))) T.s0.push(h); if (reach.far) T.s2.push(h); }
         }
-        for (const b of T.b) b.flush(); T.s1.flush(); T.s2.flush();
+        for (const b of T.b) b.flush(); T.s0.flush(); T.s2.flush();
       }
       under.flush();
     },
