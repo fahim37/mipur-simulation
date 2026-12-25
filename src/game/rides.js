@@ -1,6 +1,6 @@
 // Hiring a rickshaw, CNG or bike: get in the back, name a place, watch Mirpur go by, pay at the end.
 import { Follow, lookAhead } from './follow.js'; const W0 = { x: 0, z: 0 }, cl = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const HIRE = { rickshaw: { v: 9.2, base: 20, km: 40, bn: 'রিকশা' }, van: { v: 7.8, base: 15, km: 30, bn: 'ভ্যান' }, easybike: { v: 11, base: 15, km: 25, bn: 'অটো' }, cng: { v: 15, base: 60, km: 45, bn: 'সিএনজি' }, motorbike: { v: 17, base: 40, km: 30, bn: 'বাইক' } };
+export const HIRE = { rickshaw: { v: 12, base: 20, km: 40, bn: 'রিকশা' }, van: { v: 7.8, base: 15, km: 30, bn: 'ভ্যান' }, easybike: { v: 15, base: 15, km: 25, bn: 'অটো' }, cng: { v: 21, base: 60, km: 45, bn: 'সিএনজি' }, motorbike: { v: 17, base: 40, km: 30, bn: 'বাইক' } };
 export class Rides {
   constructor(g) { this.g = g; this.cur = null; }
   can(b) { return !!(HIRE[b.type] && b.occ[0] && (b.M.seats?.length || 0) > 1 && b.hp > 0 && !b.chase && Math.abs(b.speed) < 9); }

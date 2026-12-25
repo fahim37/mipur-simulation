@@ -18,12 +18,12 @@ An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and
 | Fire | left click | RT | gun button; keep the finger on it and drag to move the aim |
 | Change weapon | Q or mouse wheel | LB, RB | button with the weapon and the rounds |
 | Reload | R | left on the cross | round arrow, while aiming (by itself when empty) |
-| Gas, brake, steer | W, S, A D | RT, LT, left stick | pedals; stick, arrows or tilt (Settings) |
+| Gas, brake, steer | W, S, A D | RT, LT, left stick | large arrows on one side, gas and brake on the other (can be swapped in Settings; stick or tilt too); brake with an arrow held drifts |
 | Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | buttons; lights and radio behind the three dots |
 | Look back, change camera | X, C | R3, down | drag |
 | Map, phone, pause | M, T, Esc | View, up, Menu | small map; three dots at the top (phone, map, radio, lights); pause |
 
-On a phone the buttons are drawn small and faint so that the street stays in view; how big and how strong they are, and left-handed use, is under Settings, Touch. With a gamepad connected they go away.
+On a phone the driving buttons are large, the others small so that the street stays in view; how big and how strong they are, and left-handed use, is under Settings, Touch. With a gamepad connected they go away.
 
 The full list is in the game under Controls. Hints come once, at the moment they are needed; Settings, "Hints" turns them off. The game speaks Bangla, English or both (Settings).
 

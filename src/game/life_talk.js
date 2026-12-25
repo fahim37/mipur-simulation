@@ -43,7 +43,7 @@ export class Talk {
     if (k === 'coin' && P.money < 10) { g.toast(SAY.poor.bn, SAY.poor.en); this.busy = 0.4; return; } const place = k === 'way' ? this.place() : null; P.hero?.play(k === 'coin' ? 'give' : k === 'greet' ? 'salam' : 'talk', { layer: 'upper', fade: 0.15 }); this.hero(MINE[k], place?.n); this.busy = 1.3;
     this.next = () => { if (this.who !== p) return; const good = p.mem > 0 && p.memT > this.p.t; let t = pick(S), clip = 'talk';
       if (k === 'greet') { if (good) t = pick(SAY.friend); clip = 'salam'; } else if (k === 'way') { clip = 'point'; c.yaw = p.ey = Math.atan2(-(place.x - c.x), -(place.z - c.z)); p.js = 1; g.waypoint = { x: place.x, z: place.z }; g.wayRoute = null; g.sfx?.('ui_ok', P, 0.4); } else if (k === 'coin') { P.money -= 10; g.sfx?.('coin', P); this.p.remember(p, 1); clip = 'give'; } else if (k === 'annoy') { clip = 'angry'; if (this.angry++) return this.fed(p); }
-      else if (k === 'chat') { if (!this.fav && !this.seller && !this.p.world.city?.none && (p.nt * 5.7) % 1 < FAVOUR && !p.asked && this.offerTo(p)) return; if (g.voice && R() < 0.45) { g.voice.calm = 0; const l = g.voice.say('idle', p); if (l) t = null; } if (R() < 0.3) clip = 'laugh'; }
+      else if (k === 'chat') { if (!this.fav && !this.seller && !this.p.world.city?.none && (p.nt * 5.7) % 1 < FAVOUR && !p.asked && this.offerTo(p)) return; if (g.voice && R() < 0.45) { g.voice.calm = g.voice.rest = 0; const l = g.voice.say('idle', p); if (l) t = null; } if (R() < 0.3) clip = 'laugh'; }
       if (k === 'annoy' && g.voice?.say('shove', p)) t = null; if (t) this.say(p, t); c.clip = clip; c.phase = 0; this.busy = t ? 1.2 + t.bn.length * 0.045 : 3.4; };
   }
   /** He has had enough. */
