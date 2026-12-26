@@ -8,7 +8,7 @@ pl = []
 for k in range(4):
     rows = []; e = np.linspace(0, H, N + 1).round().astype(int)
     for m in range(N):
-        a = np.asarray(Image.open(os.path.join(d, f'L{m}_{k}.png')))[..., 3] > 127; s = (2.5 / a.shape[0], 9.7 / a.shape[1]); h = e[m + 1] - e[m]
+        a = np.asarray(Image.open(os.path.join(d, f'L{m}_{k}.png')))[..., 3] > 127; s = (2.5 / a.shape[0], 8.15 / a.shape[1]); h = e[m + 1] - e[m]
         f = np.full(a.shape, -1.) if not a.any() else np.ones(a.shape) if a.all() else np.where(a, edt(a, sampling=s), -edt(~a, sampling=s)) / SP
         g = np.asarray(Image.fromarray((np.clip(f, -1, 1) * 127.5 + 127.5).astype(np.float32), 'F').resize((W, h - 4), Image.BOX)); rows.append(np.pad(g, ((2, 2), (0, 0)), 'edge'))
     pl.append(np.concatenate(rows))

@@ -2,7 +2,9 @@
 import * as THREE from 'three'; import { Ctx, stems } from './kit.js'; import { trim } from './over.js'; import { toGeometry, TileMesh, tileDepth, shed } from './meshes.js'; import { tile } from './grid.js'; import { CAST } from '../render/shadows.js';
 export class Cells {
   constructor(size = 256) { this.size = size; this.m = new Map(); }
-  at(x, z) { const k = Math.floor(x / this.size) + ':' + Math.floor(z / this.size); let c = this.m.get(k); if (!c) this.m.set(k, c = new Ctx()); return c; }
+  /** Trees in their light form, see tree() in kit.js. Set by region.js while it builds for a phone. */
+  static light = false;
+  at(x, z) { const k = Math.floor(x / this.size) + ':' + Math.floor(z / this.size); let c = this.m.get(k); if (!c) { this.m.set(k, c = new Ctx(1024)); c.light = Cells.light; } return c; }
   build(scene, S, far = 1e9, name = 'cell') {
     const raw = (g, leaf) => { const R = g.raw(); leaf ? trim(R, true) : g.kind === 'uber' && trim(R, true, stems(R)); return R; }; /* no branch over a flyover */
     const out = []; for (const c of this.m.values()) for (const [g, m, sh, dep] of [[c.base, S.prop, 1], [c.p, S.prop, 1], [c.s, S.sign, 0], [c.g, S.grille, 0], [c.l, S.leaf, 1, S.leafD], [c.cloth, S.cloth, 0]]) { if (!g || !g.n) continue; const G = raw(g, m === S.leaf); if (scene.isScene) { // in the running game: one tiled mesh per material, like the rest of the city (the structures worker joins its meshes itself)

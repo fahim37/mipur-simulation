@@ -106,8 +106,9 @@ export const SENSE = {
   },
   /** Standing and staring: turns to it, keeps the distance he likes (backwards, not turned away), then goes on. */
   gawk(p, c, dt) {
+    if (this.gkK !== this.k) { this.gkK = this.k; this.gkN = 0; } const go = p.road && !p.keep && (p.kd !== 'fight' || ++this.gkN > 2); if (go && p.t > 2.2) p.t = 2.2; /* a short look in the lane, then on; at a quarrel two may stay */
     const x = p.src ? p.src.x : p.gx, z = p.src ? p.src.z : p.gz, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1, big = this.face(c, Math.atan2(-dx, -dz), dt), walk = p.woman ? 'walkF' : 'walk'; if ((p.dl -= dt) > 0) { c.clip = big ? walk : 'idle'; c.speed = big ? 0.6 : 1; return; } if (p.how === 'push' && p.t > 0) return this.pushStep(p, c, dt, dx, dz, d);
-    if (p.kd === 'fight' && p.t < 0.8 && d < 13 && (this.g.brawl.foes.length || this.sc)) p.t = 0.8 + p.nt * 1.6; const off = d - p.far, m = p.how === 'back' ? (off < 0 ? -1.15 : 0) : p.t > 1.2 && off > 1.5 && d < 22 ? 1.35 : p.far > 40 ? (d < 5 ? -1.3 : 0) : off < -1.2 ? -0.9 : 0;
+    if (!go && p.kd === 'fight' && p.t < 0.8 && d < 13 && (this.g.brawl.foes.length || this.sc)) p.t = 0.8 + p.nt * 1.6; const off = d - p.far, m = p.how === 'back' ? (off < 0 ? -1.15 : 0) : p.t > 1.2 && off > 1.5 && d < 22 ? 1.35 : p.far > 40 ? (d < 5 ? -1.3 : 0) : off < -1.2 ? -0.9 : 0;
     if (m) { const l = this.goBy(p, c, dx / d, dz / d, m, dt), on = l > dt * 0.4; if (p.how === 'back') { if (!on && p.t > 0.5) p.t = 0.5; c.clip = on && this.clips.backoff ? 'backoff' : p.gc; } else c.clip = on ? walk : p.gc; c.speed = on ? Math.abs(m) : 1; c.rate = on && m < 0 ? -1 : 1; }
     else { c.rate = 1; if (big && p.gc !== 'film' && p.gc !== 'film2') { c.clip = walk; c.speed = 0.6; } else { if (c.clip !== p.gc && !(c.done && p.gc === 'point')) { c.clip = p.gc; c.phase = p.nt; } c.speed = 1; } }
     if (p.t < 0) { c.rate = 1; const s = p.src; p.src = null; p.kd = ''; if (p.how === 'back') this.bolt(p, s ? s.x : p.gx, s ? s.z : p.gz, 3 + R() * 3); else this.resume(p); }

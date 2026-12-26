@@ -5,15 +5,15 @@ import RECTS from '../../assets/textures/signs_old.json';
 
 export const rng = (seed) => { let s = seed | 0; const f = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (n) => (f() * n) | 0; f.pick = (a) => a[(f() * a.length) | 0]; f.chance = (p) => f() < p; return f; };
 
-/** Picks from a list, but not what the last few calls gave: neighbours get different shop names. keep: how many to remember. */
-export const fresh = (keep = 14) => { const last = []; return (r, L) => { let v = r.pick(L); for (let t = 0; t < 6 && last.includes(v); t++) v = r.pick(L); last.push(v); while (last.length > keep) last.shift(); return v; }; };
+/** Picks from a list, but not what the last calls gave: neighbours get different shop names. Squares that lie side by side (cx, cz) prefer different thirds of a long list, so the next street has other names than this one. keep: how many to remember. */
+export const fresh = (cx = 0, cz = 0, keep = 36) => { const last = [], own = rng(cx * 7919 + cz * 104729 + 5), g = ((cx + 2 * cz) % 3 + 3) % 3; return (r, L) => { r(); const big = L.length > 40; let i = 0, v; for (let t = 0; t < 24; t++) { i = (own() * L.length) | 0; if (big && t < 16 && i % 3 !== g) continue; v = L[i]; if (!last.includes(v)) break; } v = L[i]; last.push(v); while (last.length > Math.min(keep, L.length * 0.7)) last.shift(); return v; }; };
 
 const cellR = (i, c, r, e) => { const a = i % c, b = (i / c) | 0; return [a / c + e, (b + 1) / r - e, (a + 1) / c - e, b / r + e]; };
 export const WIN = (i) => cellR(i, 8, 5, 0.0012);
 export const GRL = (i) => cellR(i, 4, 2, 0.003);
 export const LEAF = (i) => cellR(i, 4, 4, 0.004);
 export const CLOTH = (i) => cellR(i, 4, 4, 0.0012);
-export const SIGN = (n) => { const r = RECTS[n], e = 1.5; return [(r[0] + e) / 4096, (r[1] + r[3] - e) / 4096, (r[0] + r[2] - e) / 4096, (r[1] + e) / 4096]; };
+export const SIGN = (n) => { const r = RECTS[n], e = 1.5; return [(r[0] + e) / 4096, (r[1] + r[3] - e) / 5120, (r[0] + r[2] - e) / 4096, (r[1] + e) / 5120]; };
 export const SHOPS = Object.keys(RECTS).slice(0, 24);
 
 export const K = {
@@ -31,7 +31,8 @@ const W1 = mat(0, [1, 1, 1]);
 
 /** One street chunk: a builder per material, all sharing a frame. */
 export class Ctx {
-  constructor() { this.u = new Geo('uber', 8192); this.w = new Geo('atlas', 2048); this.s = new Geo('atlas', 256); this.g = new Geo('atlas', 1024); this.l = new Geo('leaf', 1024); this.base = this.u; this.p = new Geo('uber', 4096); this.c = this.cloth = null; this.all = [this.u, this.p, this.w, this.s, this.g, this.l]; for (const a of this.all) if (a.kind !== 'uber') a.setMat(W1); }
+  /** cap: how many corners there is room for at the start (it grows by itself): a landmark's cell needs few, a street square many. */
+  constructor(cap = 8192) { this.u = new Geo('uber', cap); this.w = new Geo('atlas', cap >> 2); this.s = new Geo('atlas', 256); this.g = new Geo('atlas', cap >> 3); this.l = new Geo('leaf', cap >> 3); this.base = this.u; this.p = new Geo('uber', cap >> 1); this.c = this.cloth = null; this.all = [this.u, this.p, this.w, this.s, this.g, this.l]; for (const a of this.all) if (a.kind !== 'uber') a.setMat(W1); }
   /** Send small props to a second mesh that is only drawn nearby. Returns the previous setting. */
   fine(on) { const was = this.u === this.p, m = this.u.m; this.u = on ? this.p : this.base; this.u.m = m; return was; }
   /** small(1) ... small(0): what is built in between is drawn only close by (2: up to the middle distance). Returns the previous setting. */
@@ -71,11 +72,12 @@ export function foliage(C, x, y, z, rad, n, cell, R, { flat = 0.8, size = 0.9, s
 }
 const h01 = (k) => { const s = Math.sin(k) * 43758.5453; return s - Math.floor(s); };
 /** Clipped hedge of the medians, drawn with the closed leaf cell 15. N: points along its front edge [x, z, nx, nz, top], n = towards the road; wid metres deep, from y0 up. Loose twigs break the straight edge. A bay is 0.68 m (phones: 1 m and more), about ten triangles. */
-export function hedge(C, N, wid, y0, R, { D = 2, tint = [0.84, 0.86, 0.74] } = {}) {
+export function hedge(C, N, wid, y0, R, { D = 2, tint = [0.84, 0.86, 0.74], back = 0 } = {}) { /* back: seen from both sides, so it gets a second front */
   const sc = D > 1 ? 0.68 : 1, g = C.l, c = LEAF(15), e = 0.018, r = [c[0] + e, c[1] - e, c[2] - e, c[3] + e], sw = g.sway; g.sway = 0; const V = (h) => r[1] + (r[3] - r[1]) * Math.min(1, Math.max(0.12, h / sc)), rows = D > 1 && wid > 0.85 ? 2 : 1, X = N.map(([x, z, nx, nz, t]) => { const h = h01(x * 3.1 + z * 7.7), k = h01(x * 5.3 - z * 2.9), o = 0.12 * (h - 0.5); return { fx: x + nx * o, fz: z + nz * o, bx: x - nx * wid, bz: z - nz * wid, nx, nz, t: t + 0.14 * (k - 0.5), k }; });
   for (let i = 0; i < X.length - 1; i++) { const a = X[i], b = X[i + 1], s = 0.8 + 0.2 * a.k, u0 = a.k > 0.5 ? r[2] : r[0], u1 = a.k > 0.5 ? r[0] : r[2], M = (k, ao) => ({ ...W1, c: tint.map(v => v * s * k), ao }), lo = M(0.6, 0.4), hi = M(0.95, 0.95), top = M(1, 1), q = (p, f, y, u, v, nx, ny, nz, m) => { g.setMat(m); return g.v(p[f + 'x'], y, p[f + 'z'], nx, ny, nz, u, v); };
     g.grow(4 + rows * 4, 6 + rows * 6); let j = q(a, 'f', y0, u0, r[1], a.nx * 0.78, 0.35, a.nz * 0.78, lo); q(b, 'f', y0, u1, r[1], b.nx * 0.78, 0.35, b.nz * 0.78, lo); q(b, 'f', b.t, u1, V(b.t - y0), b.nx * 0.7, 0.6, b.nz * 0.7, hi); q(a, 'f', a.t, u0, V(a.t - y0), a.nx * 0.7, 0.6, a.nz * 0.7, hi); g.tri(j, j + 1, j + 2); g.tri(j, j + 2, j + 3);
     for (let k = 0; k < rows; k++) { const P = (p, t, y, u, v, n) => { g.setMat(top); return g.v(p.fx + (p.bx - p.fx) * t, y, p.fz + (p.bz - p.fz) * t, p.nx * n, 1 - n * 0.17, p.nz * n, u, v); }, t0 = k / rows, t1 = (k + 1) / rows, n0 = k ? 0 : 0.3, U0 = k ? u1 : u0, U1 = k ? u0 : u1, v1 = V(wid / rows), h0 = k ? 0.05 : 0, h1 = k + 1 < rows ? 0.05 : 0.03; j = P(a, t0, a.t + h0, U0, r[1], n0); P(b, t0, b.t + h0, U1, r[1], n0); P(b, t1, b.t + h1, U1, v1, 0); P(a, t1, a.t + h1, U0, v1, 0); g.tri(j, j + 1, j + 2); g.tri(j, j + 2, j + 3); }
+    if (back) { g.grow(4, 6); j = q(b, 'b', y0, u0, r[1], b.nx * -0.78, 0.35, b.nz * -0.78, lo); q(a, 'b', y0, u1, r[1], a.nx * -0.78, 0.35, a.nz * -0.78, lo); q(a, 'b', a.t + 0.03, u1, V(a.t - y0), a.nx * -0.7, 0.6, a.nz * -0.7, hi); q(b, 'b', b.t + 0.03, u0, V(b.t - y0), b.nx * -0.7, 0.6, b.nz * -0.7, hi); g.tri(j, j + 1, j + 2); g.tri(j, j + 2, j + 3); }
     if (D > 1 || i % 2) { const t = R(); foliage(C, a.fx + (b.fx - a.fx) * t - a.nx * 0.14, a.t + 0.02, a.fz + (b.fz - a.fz) * t - a.nz * 0.14, D > 1 ? 0.22 : 0.27, D > 1 ? 2 : 1, a.k < 0.6 ? 1 : a.k < 0.8 ? 8 : 11, R, { size: 1.4, flat: 0.45, sway: 0.5, tint }); } }
   g.sway = sw;
 }
@@ -93,12 +95,13 @@ export function frond(C, x, y, z, yaw, len, wid, lift, droop, cell, R) {
 /** Cells of the leaf sheet meant for crowns: 0 long, 8 round, 10 thin and dry, 11 feathery. 1 and the flowering ones are for bushes. */
 export const crown = (cell, R) => (cell === 1 ? 8 : cell === 11 && R() < 0.35 ? 8 : cell);
 export function tree(C, x, y, z, h, R, { cell = 11, spread = 1, D = 2 } = {}) {
+  const few = D < 2 && C.light; /* a phone in the joined regions: fewer, larger cards that cover as much, thinner branches with three sides. 150 triangles instead of 260 */
   { const q = roomIn(C.u.m, x, z, h, h * 0.62 * spread); h = q[0]; spread *= q[1]; } /* beside a flyover narrow, under one low: over.js */
-  cell = crown(cell, R); const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, 7, 0.12 * h / 7);
-  const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 30 : 13, cell !== 6 && R() < 0.10 ? 10 : cell, R, { size: D > 1 ? 0.92 : 1.15 }); }
-  foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 32 : 14, cell, R, { size: D > 1 ? 0.92 : 1.15 });
+  cell = crown(cell, R); const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, few ? 5 : 7, 0.12 * h / 7);
+  const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, few ? 3 : 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 30 : few ? 8 : 13, cell !== 6 && R() < 0.10 ? 10 : cell, R, { size: D > 1 ? 0.92 : few ? 1.46 : 1.15 }); }
+  foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 32 : few ? 9 : 14, cell, R, { size: D > 1 ? 0.92 : few ? 1.43 : 1.15 });
 }
-export function palm(C, x, y, z, h, R, D = 2) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
+export function palm(C, x, y, z, h, R, D = 2) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), D < 2 && C.light ? 4 : 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
 export function banana(C, x, y, z, h, R) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(mat(L.fabric, '#7f8a4c', { rough: 1.6, dirt: 0.9 })); u.rod([x, y, z], [x, y + h * 0.55, z], 0.03 + h * 0.027, 8, 0.02 + h * 0.018); const n = 7; for (let i = 0; i < n; i++) frond(C, x, y + h * 0.52, z, i / n * 6.283 + R() * 0.5, h * (0.62 + R() * 0.2), h * 0.26, 1.15 - R() * 0.4, 1.7, 2, R); }
 
 const POTC = ['#a65c3c', '#b06a48', '#8d4a30', '#2d6ea5', '#c9b896', '#3c7a53', '#d9d5c9', '#c23b33'];

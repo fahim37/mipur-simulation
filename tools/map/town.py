@@ -17,6 +17,7 @@ CENTRE = P_((1640, 5230), (2150, 5230), (2900, 5700), (2900, 6900), (2640, 7560)
 ELEPHANT = P_((1330, 6200), (2130, 6050), (2400, 7100), (2560, 7600), (1480, 7700), (1330, 7420))
 SHAHBAG = P_((2380, 7380), (2660, 7560), (2660, 7800), (2380, 7800))
 VARSITY = P_((1700, 7800), (2720, 7800), (3400, 8200), (3560, 8960), (1700, 8960))
+LORRIES = P_((2690, 5400), (3005, 5400), (3005, 5548), (2690, 5548))   # truck stand of Tejgaon
 TEJGAON = P_((2620, 4180), (3840, 3560), (3840, 5560), (2900, 5560), (2620, 5300))
 # floors, front, colour of single houses: x, z, floors, type (None = leave)
 G = 'tower:0:'; R = 'tower:1:'; A = 'tower:2:'; M = 'tower:3:'   # glass all over, ribbons of windows, panels, mixed
@@ -61,6 +62,20 @@ HOUSES = [
  # Gulshan Avenue east side, Kemal Ataturk Avenue and the east end of Road 11 once more (Street View, October 2023)
  (4942, 2621, 8, A + 'd9cba0'), (4942, 2665, 11, R + '4a5054'), (4940, 2701, 7, 'flat:0:e9ece8'), (4943, 2586, 5, G + '5f9a98'), (4947, 2514, 8, M + '4a5258'), (4960, 2453, 14, 'site'), (4945, 2539, 6, 'flat:0:cfcdc8'), (4946, 2392, 13, 'site'),
  (3788, 1422, 14, G + '6f93b8'), (3817, 1433, 12, G + '4f7fa8'), (3846, 1438, 11, G + '5f7f9a'), (3907, 1445, 2, 'flat:0:e4dfd2'), (3880, 1486, 7, G + '7fa3bf'), (4138, 1827, 14, G + '3f68b0'), (4104, 1817, 5, 'flat:0:e9e6dc'), (4122, 1874, 8, M + '8f989c'),
+ # Gulshan Avenue near z 2200, Kemal Ataturk Avenue x 3880 to 4100, Road 11 near x 4050, long side of the big shopping centre (Street View, October 2023)
+ (4931, 2188, 14, R + '9fa09b'), (4931, 2218, 4, 'site'), (4954, 2269, 12, A + 'd4d5d3'), (4946, 2324, 15, R + '4a3338'),
+ (3907, 1445, 3, 'flat:0:f0eee8'), (3921, 1494, 14, G + '3f68b0'), (3941, 1496, 5, 'comm:-1:cfc0a0'), (3956, 1500, 2, 'comm:-1:cfc0a0'), (3898, 1487, 2, 'comm:-1:b3aea3'), (3905, 1489, 2, 'comm:-1:cfcfca'), (3910, 1491, 4, 'comm:-1:d9d2c4'), (4055, 1523, 9, M + '5a4a42'), (4090, 1528, 8, M + 'd2b04a'),
+ (4824, 1981, 7, R + 'c9a45a'), (4828, 1945, 15, G + '4f7f9a'), (4833, 2015, 6, R + 'a0583c'), (4460, 740, 9, 'flat:1:e9e6dc'),  # shopping house with the big arch (its front: kuril_places.js), blue glass tower behind it
+ # Road 11 between x 3600 and 3980 (October 2023)
+ (3610, 1801, 10, R + 'cfc4b0'), (3634, 1808, 10, G + '7fa08c'), (3656, 1812, 7, 'flat:1:e0ded6'), (3772, 1786, 7, M + 'd6d9d6'), (3797, 1789, 4, 'flat:0:e6dcc6'), (3831, 1830, 14, A + 'd9d6cc'), (3748, 1823, 3, 'flat:0:e9e6dc'), (3770, 1821, 2, 'flat:0:f0eee8'), (3787, 1823, 2, 'flat:0:9a5040'), (3799, 1826, 2, 'flat:0:d9d2c4'),
+ (3862, 1836, 12, G + '4f7f88'), (3878, 1794, 1, 'comm:-1:8f4a3a'), (3894, 1795, 2, 'comm:-1:cfcfca'), (3918, 1800, 7, G + '5f9a98'), (3929, 1804, 15, G + '3f7fb8'), (3941, 1804, 15, M + '6b6a68'), (3904, 1841, 3, 'flat:0:9a6a52'), (3933, 1844, 2, 'flat:0:f0eee8'), (3948, 1847, 3, 'flat:0:d9d2c4'), (3977, 1853, 13, R + 'aab8ba'),
+ # the road south of Gulshan 1: tower in a lattice (its dress: lattice() in src/world/kuril_places.js) and the blue-green one beside it (October 2023)
+ (4933, 3051, 14, G + 'a9c4cf'), (4924, 3016, 18, M + '4f9aa8'),
+ # Gulshan Avenue z 1400 to 1980 and 2320 to 2930, Road 11 east of x 4090 (Street View, October 2023)
+ (4845, 1791, 22, G + '8fb0bd'), (4854, 1826, 10, R + 'e6e6e2'), (4960, 2453, 9, R + '3f68b0'), (4890, 2464, 7, M + 'c9ced0'), (4871, 2568, 8, G + '8f989c'), (4890, 2529, 6, 'flat:0:f0eee8'), (4860, 2641, 9, R + '4a5258'),
+ (4934, 2724, 11, G + '8fb4c4'), (4859, 2840, 13, R + 'cfc0a0'), (4857, 2852, 13, R + 'cfc0a0'), (4858, 2789, 18, G + '8fb0bd'),
+ (4095, 1870, 8, M + 'cfc4b0'), (4108, 1873, 8, M + 'b9c0c2'), (4191, 1829, 9, 'flat:0:e9ece8'), (4207, 1835, 10, 'flat:1:ded6c4'), (4231, 1839, 10, M + '8f989c'), (4270, 1849, 11, R + 'b9bcba'), (4303, 1858, 7, G + '8fb4c4'), (4329, 1864, 14, R + '4a5258'),
+ (4046, 1823, 2, 'flat:0:d9d2c4'), (4016, 1822, 14, A + 'e6e6e2'), (4039, 1862, 11, M + 'b09a80'), (5644, -731, 9, A + 'e4e7e7'),
 ]
 # outlines of their own: x, z of the mapped house that goes, [polygon round (0, 0), floors, type]
 def ring(a, b, n=20, t=0., x=0., z=0.): return [(x + a * math.cos(u) * math.cos(t) - b * math.sin(u) * math.sin(t), z + a * math.cos(u) * math.sin(t) + b * math.sin(u) * math.cos(t)) for u in (2 * math.pi * k / n for k in range(n))]
@@ -74,18 +89,27 @@ SHAPES = [
  (5781, 1895, True, [(rect(24, 20, .1, 4, -36), 17, R + 'd6d2c8'), (rect(24, 20, .1, 6, 26), 15, R + 'd6d2c8')]),  # shopping centre with two blocks of flats on it
  (5313, -556, False, [(ring(13.5, 13.5, 22), 14, R + 'e2e6e8')]),  # round tower at Pragati Sarani
  (4697, 1346, False, [(rect(36, 8, .14, -1, -8.2), 15, G + '8fb4c4'), (rect(36, 8, .14, 0, 0), 16, R + 'b5713f'), (rect(36, 7, .14, 1, 7.7), 15, G + '5f94c4')]),  # shopping house at Gulshan 2: a brown middle between two walls of glass
+ (3978, 1454, False, []), (3955, 1461, False, []),  # only garden behind the overgrown wall there
  (3815, 1518, True, [(rect(46, 20, .12, 0, -14), 24, A + 'e2e0da')]),  # hotel on Kemal Ataturk Avenue: pale slab on a wide grey podium
  ]
 HOUSES_S = [  # Street View, November 2025
+ (799.5, 3397.5, 14, 'comm:-1:b0b8c2'),  # the long office front at Agargaon
  # Kazi Nazrul Islam Avenue, Farmgate to Karwan Bazar, west side, then east side, north to south
  (2205, 5562, 5, 'site'), (2230, 5645, 10, M + '4f5a63'), (2256, 5675, 8, 'comm:-1:b3aea3'), (2264, 5699, 14, M + 'b9c0c2'), (2298, 5775, 4, 'comm:-1:cfbfa0'), (2312, 5824, 4, 'comm:-1:cfbfa0'), (2317, 5857, 6, 'comm:-1:ddd6c6'), (2325, 5884, 6, R + 'e2dfd6'), (2330, 5897, 7, 'flat:0:a9b5a4'), (2347, 5907, 7, 'flat:1:cdb593'), (2343, 5922, 7, 'flat:1:cdb593'), (2351, 5936, 7, 'flat:1:c2a27c'), (2352, 5952, 10, G + '6f9fc0'), (2370, 5995, 5, G + '8d9270'), (2375, 6018, 5, G + '8d9270'), (2384, 6049, 13, G + '3f7fb8'), (2437, 6212, 12, G + '3f6f9a'),
  (2234, 5437, 8, G + '5f7f9a'), (2318, 5697, 7, 'comm:-1:a4544e'), (2333, 5724, 5, 'comm:-1:cfcfca'), (2341, 5763, 5, 'comm:-1:a8685a'), (2353, 5813, 11, G + '9fb2ba'), (2361, 5832, 10, R + '5f9a98'), (2368, 5858, 10, R + '7f9cb8'), (2393, 5849, 12, G + '5f7f9a'), (2385, 5893, 9, 'tower:2:efeeea'), (2391, 5916, 4, R + 'e6e6e2'), (2438, 5948, 13, R + 'cbb9a0'), (2446, 6004, 15, G + 'a9c6dc'), (2443, 6031, 10, M + '7fa0c0'), (2508, 6182, 18, 'tower:2:f0efec'), (2518, 6213, 18, 'tower:2:f0efec'), (2489, 6134, 11, R + 'd6d2c8'),
+ (2149, 5446, 6, M + 'c9a45a'),  # Farmgate, north west corner: blue glass and tan bands
+ # the same avenue once more, and Fuller Road: staff flats of the university on open pillars (November 2025)
+ (2271, 5593, 2, 'comm:-1:a8685a'), (2277, 5613, 2, 'comm:-1:a8685a'), (2293, 5619, 2, 'comm:-1:8f8a82'), (2292, 5640, 2, 'comm:-1:8f8a82'), (2327, 5675, 3, 'comm:-1:cfcfca'),
+ (2229, 5588, 1, 'comm:-1:8a9db0'), (2227, 5602, 1, 'comm:-1:8a9db0'), (2235, 5616, 3, 'comm:-1:9a5a4a'), (2230, 5645, 12, M + '4f5a63'), (2271, 5745, 5, 'comm:-1:cfbfa0'), (2278, 5755, 5, 'comm:-1:cfbfa0'), (2288, 5754, 5, 'comm:-1:cfbfa0'), (2284, 5743, 5, 'comm:-1:cfbfa0'), (2298, 5775, 11, A + 'e4dcc4'), (2304, 5797, 5, 'comm:-1:cfbfa0'), (2332, 5750, 5, 'comm:-1:a8685a'), (2368, 5858, 10, A + 'cfd3d4'), (2330, 5897, 7, 'flat:0:9cc0a4'), (2443, 6031, 11, A + 'cfd6d8'), (2528, 6245, 11, R + 'cdb898'),
+ (2392, 8412, 11, 'flat:1:e4d3c6'), (1969, 8238, 5, 'flat:0:d4d2ca'),
  # Shahbag
  (2831, 7486, 9, R + 'e9e0c8'), (2711, 7519, 9, R + 'e6dcc6'), (2724, 7436, 8, R + 'e4dfd2'), (2836, 7125, 7, R + 'f0efec'),
  # Bangla Motor crossing, Tejgaon
  (2787, 6754, 13, 'flat:0:d2d0c8'), (2742, 6835, 14, A + 'c9cac6'), (2627, 6811, 6, G + '4f86a8'), (2595, 6730, 10, M + 'cfd6d8'), (3267, 5119, 11, A + 'e6eaee'),
 ]
-SHAPES_S = [(2680, 7589, 'abs', [([(2610.3, 7574.6), (2655, 7575.2), (2655, 7591.6), (2609.8, 7583.6)], 8, 'comm:-1:ddd0b0'), ([(2655.4, 7580.1), (2734.9, 7581.3), (2731.7, 7590), (2728.2, 7595), (2722.1, 7600.9), (2717.6, 7603.6), (2709.8, 7604.6), (2655.4, 7594.95)], 2, 'comm:-1:d9c07e')]),  # market of Shahbag: eight floors over an arcade (dhaka_places.js), the end at the crossing low and yellow
+SHAPES_S = [(2819, 5499, False, []), (2791, 5534, False, []),  # the open yard of the truck stand (src/world/dhaka_life.js puts lorries there)
+ (2683, 5440, 'new', [([(2673, 5429), (2694, 5429), (2694, 5451), (2673, 5451)], 3, 'mosque')]),  # mosque of Satrasta
+ (2680, 7589, 'abs', [([(2610.3, 7574.6), (2655, 7575.2), (2655, 7591.6), (2609.8, 7583.6)], 8, 'comm:-1:ddd0b0'), ([(2655.4, 7580.1), (2734.9, 7581.3), (2731.7, 7590), (2728.2, 7595), (2722.1, 7600.9), (2717.6, 7603.6), (2709.8, 7604.6), (2655.4, 7594.95)], 2, 'comm:-1:d9c07e')]),  # market of Shahbag: eight floors over an arcade (dhaka_places.js), the end at the crossing low and yellow
  (2450, 6356, False, [(ring(17.5, 17.5, 22), 10, 'site')]),  # round frame of raw concrete at the south-west corner of Karwan Bazar
  (2713, 6782, True, [(rect(42, 20, -.35, 4, 4), 17, G + '5f9fc8'), (ring(12.5, 12.5, 20, 0, -8, -6), 17, R + '9cc6da')]),  # tower with a round blue glass front at Bangla Motor
  (2846, 7183, False, [(rect(58, 20, -.27, 18, -13), 11, R + 'f0efec'), (rect(40, 22, -.27, 24, 9), 4, 'tower:2:efeeea')])]  # the hotel: white slabs; its round block and glass bow are in src/world/dhaka_places.js
@@ -123,6 +147,7 @@ def south(d, x, z, ar, db, lv, name):
         if ar > 900: return 4 + int(a * 2.4), ('tower:1:' if c < .4 else 'flat:0:') + (pick(RED) if q < .5 else pick(CREAM))
         if ar > 260: return 3 + int(a * 2.6), 'flat:%d:' % (c * 2) + (pick(RED) if q < .45 else pick(CREAM))
         return 1 + int(a * 2.6), 'flat:0:' + (pick(RED) if q < .3 else pick(CREAM))
+    if d == 'l': return (1, 'shed') if ar > 60 else (1, 'comm')  # truck stand: workshops of one floor under rusty tin, open yards
     if d == 't':  # Tejgaon: workshops and factories under tin, stores of 2 to 5 floors, new offices at the main roads
         if ar > 1500: return (1, 'shed') if q < .5 else (3 + int(a * 3), 'comm:-1:' + pick(['b3aea3', 'cfc4b6', '9fa8a4', 'c4b494']))
         if main and ar > 420 and q < .4: k, col = pick(BLUE); return 7 + int(a * 7), f'tower:{k}:{col}'
@@ -132,10 +157,10 @@ def south(d, x, z, ar, db, lv, name):
 def dress(arr, lv, ty, db, dm, types):
     arr = np.array(arr, dtype=object); lv = np.array(lv); names = [types[i] for i in ty]; c = shapely.get_coordinates(shapely.centroid(arr)); ar = shapely.area(arr); inn = {k: shapely.contains_xy(g, c) for k, g in dict(g=GULSHAN, b=BARIDHARA, n=BANANI, m=MOHAKHALI).items()}
     if c[:, 1].max() > 7000:
-        D2 = [(k, shapely.contains_xy(g, c)) for k, g in (('s', SHAHBAG), ('u', VARSITY), ('a', AGARGAON), ('d', DHANMONDI), ('c', CENTRE), ('e', ELEPHANT), ('t', TEJGAON))]; n = {}
+        D2 = [(k, shapely.contains_xy(g, c)) for k, g in (('l', LORRIES), ('s', SHAHBAG), ('u', VARSITY), ('a', AGARGAON), ('d', DHANMONDI), ('c', CENTRE), ('e', ELEPHANT), ('t', TEJGAON))]; n = {}
         for i in range(len(arr)):
             d = next((k for k, v in D2 if v[i]), None)
-            if not d or names[i] in ('mosque', 'site', 'slum') or names[i] in ('school', 'hospital') and d not in 'us': continue
+            if not d or names[i] in ('mosque', 'slum') or names[i] == 'site' and d != 'l' or names[i] in ('school', 'hospital') and d not in 'us': continue
             q = south(d, *c[i], ar[i], db[i], int(lv[i]), names[i])
             if q: lv[i], names[i] = q; n[d] = n.get(d, 0) + 1
         print('town: houses by district', n)
@@ -160,6 +185,16 @@ def dress(arr, lv, ty, db, dm, types):
     for i in np.where((c[:, 0] > 3030) & (c[:, 0] < 3085) & (c[:, 1] > 2400) & (c[:, 1] < 2800) & (db < 40))[0]:
         x, z = c[i]
         if ar[i] > 45: names[i] = 'comm:-1:' + ('cfc8b0', '8b8780', 'cfc4b6')[int(h(x, z, 9) * 3)]; lv[i] = 3 + int(h(x, z, 6) * 2.6)
+    # two neighbours never get the same front in the same colour: the later one takes a look of the same quarter (270 m) that nobody beside it has
+    seen = {}; swapped = 0
+    for i in range(len(arr)):
+        if not names[i].startswith(('tower:', 'flat:')) or lv[i] < 4: continue
+        x, z = c[i]; R_ = 45 if names[i][0] == 't' else 26; k = (int(x // 45), int(z // 45)); by = {n for u in (-1, 0, 1) for w in (-1, 0, 1) for X, Z, n in seen.get((k[0] + u, k[1] + w), ()) if math.hypot(X - x, Z - z) < R_}
+        if names[i] in by:
+            L = sorted({n for u in range(-6, 7) for w in range(-6, 7) for _, _, n in seen.get((k[0] + u, k[1] + w), ()) if n.startswith(names[i][:5])} - by)
+            if L: names[i] = L[int(h(x, z, 21) * len(L))]; swapped += 1
+        seen.setdefault(k, []).append((x, z, names[i]))
+    print('town: neighbours with the same front, changed', swapped)
     t = STRtree(arr); near = lambda x, z, m: (t.query_nearest(Point(x, z), max_distance=m)[:1].tolist() or [None])[0]; find = lambda x, z: next(iter(t.query(Point(x, z), predicate='intersects')), None) if len(t.query(Point(x, z), predicate='intersects')) else near(x, z, 14); miss = []
     south_ = c[:, 1].max() > 7000
     for x, z, n, k in (HOUSES_S if south_ else HOUSES):
@@ -168,11 +203,12 @@ def dress(arr, lv, ty, db, dm, types):
         lv[i] = n; names[i] = k or names[i]
     more = []; gone = np.zeros(len(arr), bool)
     for x, z, stay, L in (SHAPES_S if south_ else SHAPES):
-        i = find(x, z)
+        i = find(x, z) if stay != 'new' else int(t.nearest(Point(x, z)))  # new: no house of the map there, only its distances to the roads are taken from the next one
         if i is None: miss.append((x, z)); continue
-        if stay is True: lv[i], names[i] = KEEP[(x, z)]
+        if stay == 'new': pass
+        elif stay is True: lv[i], names[i] = KEEP[(x, z)]
         else: gone[i] = True
-        o = Point(0, 0) if stay == 'abs' else arr[i].centroid
+        o = Point(0, 0) if stay in ('abs', 'new') else arr[i].centroid
         for p, n, k in L: more.append((shapely.geometry.polygon.orient(Polygon([(o.x + u, o.y + v) for u, v in p]), 1.0), n, k, db[i], dm[i]))
     print('town: special houses', len(HOUSES_S if south_ else HOUSES), 'not found', miss)
     ok = ~gone; arr = np.array([*arr[ok], *[m[0] for m in more]], dtype=object); lv = np.r_[lv[ok], [m[1] for m in more]].astype(np.uint8); names = [n for n, o in zip(names, ok) if o] + [m[2] for m in more]; db = np.r_[db[ok], [m[3] for m in more]]; dm = np.r_[dm[ok], [m[4] for m in more]]
@@ -240,9 +276,12 @@ YARDS = {'kuril': dict(
           [(5398, -614), (5439, -616), (5468, -622), (5470, -606), (5467, -594), (5430, -590), (5400, -589)],         # car park behind the grey and orange sheets
           [(5464, -808), (5502, -815), (5514, -758), (5492, -757), (5456, -752)]],                                    # car park between the shell and the mall
     grass=[[(4625, 1304), (4634, 1298), (4647, 1299), (4662, 1311), (4647, 1319), (4640, 1319)], [(4607, 1316), (4602, 1325), (4602, 1335), (4605, 1344), (4615, 1336), (4616, 1331)], [(4615, 1366), (4634, 1356), (4637, 1357), (4650, 1374), (4640, 1380), (4627, 1377)], [(4665, 1336), (4672, 1327), (4676, 1337), (4675, 1352), (4672, 1359), (4664, 1342)],  # the four corner islands of Gulshan 2
+           [(3943, 1452), (3966, 1443), (3990, 1436), (4056, 1436), (4056, 1472), (4040, 1471), (3947, 1458.5)],
            [(5383, -687), (5389, -692), (5516, -721), (5526, -671), (5462, -652), (5392, -637), (5381, -641), (5376, -653)]],                # inside the fence of the fun fair
     dirt=[[(5355, -836), (5386, -838), (5440, -815), (5428, -772), (5430, -728), (5444, -721), (5400, -710), (5373, -716.5), (5358, -720)]], # site of the shell, behind its hoarding
-    trees=[(4859, 1935, 4840, 1845, 11, 11), (4803, 1880, 4768, 1772, 12, 10), (4636, 1307, 4652, 1308, 8, 7), (4607, 1326, 4608, 1337, 9, 7), (4632, 1366, 4640, 1370, 8, 7), (4670, 1338, 4671, 1348, 9, 7), (5386, -684, 5379, -652, 8, 7), (5394, -691, 5478, -709.5, 9, 8), (5396, -640, 5450, -651, 9, 8), (5484, -659, 5520, -669, 9, 8), (5524, -676, 5517, -712, 9, 8), (5404, -604.5, 5464, -606, 12, 5), (5503, -806, 5510, -764, 9, 6), (5378, -600, 5390, -622, 8, 7)])}
+    trees=[(4859, 1935, 4840, 1845, 11, 11), (4803, 1880, 4768, 1772, 12, 10), (4636, 1307, 4652, 1308, 8, 7), (4607, 1326, 4608, 1337, 9, 7), (4632, 1366, 4640, 1370, 8, 7), (4670, 1338, 4671, 1348, 9, 7), (5386, -684, 5379, -652, 8, 7), (5394, -691, 5478, -709.5, 9, 8), (5396, -640, 5450, -651, 9, 8), (5484, -659, 5520, -669, 9, 8), (5524, -676, 5517, -712, 9, 8), (5404, -604.5, 5464, -606, 12, 5), (5503, -806, 5510, -764, 9, 6), (5378, -600, 5390, -622, 8, 7),
+           (3952, 1455, 4046, 1468, 8, 9), (3962, 1446, 4048, 1458, 9, 11), (3990, 1440, 4046, 1447, 10, 12), (4030, 1816, 4037, 1826, 6, 9), (4192, 1881, 4308, 1898, 8, 11), (4197, 1890, 4290, 1904, 10, 10)]),  # garden behind the overgrown wall of Kemal Ataturk Avenue; the green corner of Road 11
+  'dhaka': dict(dirt=[[(2787, 5442), (2813, 5446), (2813, 5534), (2787, 5536)]])}
 def yards(nm, key): return [Polygon(p) for p in YARDS.get(nm, {}).get(key, [])]
 def yard_trees(nm):
     o = []
@@ -287,7 +326,8 @@ def apart(R, sidew, log, gap=2.0, ease=30.):
 GREEN, PARK, SITE, MARKET, HOUSE = 'green', 'park', 'site', 'market', 'house'
 MIX = {'g': ((GREEN, .42), (PARK, .72), (SITE, 1)), 'e': ((HOUSE, .58), (MARKET, .72), (PARK, .82), (SITE, .92), (GREEN, 1)), 'h': ((GREEN, 1),), 'u': ((GREEN, .94), (PARK, 1)), 'a': ((GREEN, .8), (PARK, .9), (HOUSE, 1)), 't': ((HOUSE, .5), (MARKET, .75), (PARK, .92), (SITE, 1))}
 KIND = {'kuril': ((lambda x, z: any(g.contains(Point(x, z)) for g in (GULSHAN, BARIDHARA, BANANI)), 'g'), (lambda x, z: z < -1450 or x < 4980 and z < 640, 'h')), 'dhaka': ((lambda x, z: x > 1650 and z > 7350 or x > 2850 and z > 6900, 'u'), (lambda x, z: x < 2150 and z < 5400, 'a'), (lambda x, z: x > 2620 and z < 5560, 't'))}  # g: Gulshan and Banani; h: highway land; u: university and ministers' road; a: Agargaon, round the parliament; t: Tejgaon; else e
-LEAVE = {'kuril': [(5300, -850, 5560, -560)], 'dhaka': [(2770, 8700, 2925, 8850), (2560, 7600, 2740, 7770), (2680, 8170, 2830, 8350), (3310, 8740, 3470, 8860), (3140, 8560, 3230, 8650), (2455, 6280, 2530, 6350), (1790, 5304, 2145, 5368), (2768, 7104, 2950, 7222), (-9999, -9999, 1000, 3625), (-9999, -9999, 2650, 3512)]}  # x0, z0, x1, z1: built by hand, open places, and the seam to the finished map
+LEAVE = {'kuril': [(5300, -850, 5560, -560)], 'dhaka': [(2786, 5425, 2850, 5542), (2770, 8700, 2925, 8850), (2560, 7600, 2740, 7770), (2680, 8170, 2830, 8350), (3310, 8740, 3470, 8860), (3140, 8560, 3230, 8650), (2455, 6280, 2530, 6350), (1790, 5304, 2145, 5368), (2768, 7104, 2950, 7222), (-9999, -9999, 1000, 3625), (-9999, -9999, 2650, 3512)]}  # x0, z0, x1, z1: built by hand, open places, and the seam to the finished map
+FORCE = {'dhaka': [((2230, 5480, 2320, 5600), GREEN), ((2690, 5400, 3005, 5548), MARKET)]}  # plots that were looked at: trees behind a wall on the east side of Farmgate; sheds round the truck stand
 def biggest(q, ang, s=1.5):
     """Largest upright rectangle in polygon q after turning it by -ang: middle x, z, width along ang, depth."""
     c, k = math.cos(ang), math.sin(ang); P = shapely.transform(q, lambda a: np.c_[a[:, 0] * c + a[:, 1] * k, -a[:, 0] * k + a[:, 1] * c]); x0, y0, x1, y1 = P.bounds; X, Y = np.meshgrid(np.arange(x0 + s / 2, x1, s), np.arange(y0 + s / 2, y1, s)); I = shapely.contains_xy(P, X, Y); H = np.zeros(I.shape[1], int); best = (0,)
@@ -317,7 +357,7 @@ def fill(nm, dom, roads, surf, sidew, used, arr, lv, names, db, dm, log):
             x, z, w, d = r; ang = math.atan2(b.y - a.y, b.x - a.x); w = min(w, 84); d = min(d, 62)
             if (-math.sin(-ang)) * (o.x - x) - math.cos(-ang) * (o.y - z) < 0: ang += math.pi  # local -z looks at the road
             yaw = -ang; ex, ez = math.cos(yaw), -math.sin(yaw); fx, fz = math.sin(yaw), math.cos(yaw); W = lambda u, v: (x + ex * u + fx * v, z + ez * u + fz * v); R = lambda u0, v0, u1, v1: Polygon([W(u0, v0), W(u1, v0), W(u1, v1), W(u0, v1)])
-            rect = R(-w / 2, -d / 2, w / 2, d / 2); rest = rest.difference(rect.buffer(1.2, join_style=2)); m = MIX[next((k for f, k in KIND.get(nm, ()) if f(x, z)), 'e')]; k = next(k for k, v in m if h(x, z, 40) <= v)
+            rect = R(-w / 2, -d / 2, w / 2, d / 2); rest = rest.difference(rect.buffer(1.2, join_style=2)); m = MIX[next((k for f, k in KIND.get(nm, ()) if f(x, z)), 'e')]; k = next(k for k, v in m if h(x, z, 40) <= v); k = next((k_ for b, k_ in FORCE.get(nm, []) if b[0] < x < b[2] and b[1] < z < b[3]), k)
             if k in (PARK, MARKET) and (d < 15 or w < 18): k = GREEN if m is MIX['g'] else HOUSE
             if k == SITE and (w < 20 or d < 18): k = GREEN
             n[k] = n.get(k, 0) + 1

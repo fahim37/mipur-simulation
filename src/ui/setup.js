@@ -8,7 +8,7 @@ const groupOf = (b) => ['steer', 'foot', 'car', 'fly'].find((k) => b.parentEleme
 export const movable = (t) => [...t.r.querySelectorAll('.set:is(.foot,.car,.steer,.fly) .tb')].filter((b) => !WITH[nameOf(b)]);
 /** Puts all buttons where the settings say. */
 export function applyPads(t, set) {
-  const P = set.pads || {}, ts = +getComputedStyle(t.x.root).getPropertyValue('--ts') || 1, W = innerWidth / ts, H = innerHeight / ts; let own = false;
+  const P = set.pads || {}; if (P.foot && P.v !== 2) { const st = P.foot.stick; delete P.foot; if (st) P.foot = { stick: st }; } /* moved before 27 Dec 2026, when the buttons on foot stood elsewhere: the distances no longer fit */ const ts = +getComputedStyle(t.x.root).getPropertyValue('--ts') || 1, W = innerWidth / ts, H = innerHeight / ts; let own = false;
   for (const b of t.r.querySelectorAll('.set:is(.foot,.car,.steer,.fly) .tb')) { const g = groupOf(b), n = nameOf(b), q = P[g]?.[WITH[n] || n]; if (q) own = true; b.style.translate = q && (q[0] || q[1]) ? `${((g === 'steer' && t.left ? -1 : 1) * q[0] * W).toFixed(1)}px ${(q[1] * H).toFixed(1)}px` : ''; b.style.scale = q && q[2] !== 1 ? q[2] : ''; }
   const s = P.foot?.stick; if (s) own = true; const S = t.r.style; for (const [k, v] of [['--stx', s && (t.left ? -1 : 1) * s[0] * innerWidth + 'px'], ['--sty', s && s[1] * innerHeight + 'px'], ['--stk', s && s[2]]]) v ? S.setProperty(k, v) : S.removeProperty(k);
   t.r.classList.toggle('own', own);
@@ -31,7 +31,7 @@ export class Setup {
   show() { this.r.querySelector('em').textContent = Math.round((this.q?.v[2] ?? 1) * 100) + '%'; for (const k of ['less', 'more']) this.r.querySelector(`[data-k=${k}]`).disabled = !this.q; }
   /** e: a button or the stick */
   pick(e) { this.q?.e.classList.remove('sel'); if (!e) { this.q = null; this.show(); return; } const st = e === this.t.st, g = st ? 'foot' : groupOf(e), n = st ? 'stick' : nameOf(e), v = this.P[g]?.[n]; this.q = { e, g, n, st, v: v ? [...v] : [0, 0, 1] }; e.classList.add('sel'); this.show(); }
-  keep() { const q = this.q; if (q.v[0] || q.v[1] || q.v[2] !== 1) (this.P[q.g] ??= {})[q.n] = q.v; else if (this.P[q.g]) delete this.P[q.g][q.n]; }
+  keep() { const q = this.q; this.P.v = 2; if (q.v[0] || q.v[1] || q.v[2] !== 1) (this.P[q.g] ??= {})[q.n] = q.v; else if (this.P[q.g]) delete this.P[q.g][q.n]; }
   /** Which way x counts: everything of a left-handed player is mirrored, so the same settings fit when he changes sides. */
   sign() { return this.t.left ? -1 : 1; }
   move(dx, dy) { const v = this.q.v; v[0] += dx / innerWidth * this.sign(); v[1] += dy / innerHeight; this.keep(); applyPads(this.t, this.x.set); }

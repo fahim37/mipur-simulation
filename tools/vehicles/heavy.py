@@ -1,4 +1,5 @@
 """Buses, trucks and vans."""
+import json, os
 from parts import *
 from light import guard, tassel
 GLOSS = TEX
@@ -60,7 +61,7 @@ def busbody(k, S):
         if lod == 0: lid(k, b.ring(np.linspace(0, b.U, 30)) + A(.03, 0, 0), H, [0, .6, 1.1], [-4, 0, 5], INNER, '#a8ad9c', flip=True, off=-.062)
         if lod < 2: under(k, b, 20); [well(k, b, z, R + .01, Ra, S.get('inner', .72)) for z in (zF, zR)]
         if lod == 0:
-            for z in np.arange(z0 + .5, z1, .92): r = b.ring(np.array([b.sz(z, 1.2)[0, 0]]), 2.0)[0]; xs = np.linspace(r[0], 0, 6); k.tube(np.stack([xs, H(xs, np.full(6, r[2])) + .004, np.full(6, r[2])], 1), .016, 4, caps=False, mat=S.get('upmat') or PAINT, col=S.get('upcol', '#e4e4e4'), flat=.6)
+            for z in np.arange(z0 + .5, z1, .92) if S.get('ribs', True) else []: r = b.ring(np.array([b.sz(z, 1.2)[0, 0]]), 2.0)[0]; xs = np.linspace(r[0], 0, 6); k.tube(np.stack([xs, H(xs, np.full(6, r[2])) + .004, np.full(6, r[2])], 1), .016, 4, caps=False, mat=S.get('upmat') or PAINT, col=S.get('upcol', '#e4e4e4'), flat=.6)
     for sd in (1, -1):
         for z, s in ((zF, 1), (zR, 0)): k.wheels.append(dict(geo='w' if s else 'd', x=sd * (S['tx'] if s else S['tx'] - .02), y=R, z=z, steer=s))
     nw = q(18, 11, 7) if S.get('corner') else None; wheel(k, 'w', R, R * .56, .23, 'steel', nw, S.get('rimcol', '#b9bbb8')); wheel(k, 'd', R, R * .56, .23 if lod else .40, 'steel', nw, S.get('rimcol', '#b9bbb8')); return b, hy
@@ -75,70 +76,65 @@ def bus_seats(k, xs, zs, y, col='#5a2430', w=.80, frame='#8f9294', bars=True, te
 
 def liv(m, *c): return dict(m=m, c=[int(v, 16) for v in c])
 # the colours of the buses: body paint, scheme of livery.js, colours of its four layers. The paint list and this list go together (same seed).
-LIVBOX = [[4.45, 1.60, .95, 1.42], [4.49, .62, .70, 1.33], [4.25, 1.75, 1.03, 1.37], [4.45, 1.45, 1.00, 1.36], [4.45, 1.60, 1.06, 1.42]]  # per scheme: middle and half width (m from the front), heights of the name
-LIVERY = [('1d62b8', liv(0, '143a80', '58b4e6', 'f2f4f2', 'f0c23a')), ('2456b5', liv(1, '16306e', '2f9b4a', 'd8262c', 'f4e9c8')), ('efb51c', liv(2, 'c9202a', '1f55a8', 'f4f2ea', 'b01820')), ('b81f2a', liv(3, '6e1420', '2c8a45', 'f2a0b8', 'f6e27a')), ('1f7d46', liv(4, 'f2efe2', 'e0b21c', 'c42a20', 'f8f4e6')),
-    ('6a2f8c', liv(0, '3a1656', 'e06aa8', 'f6eee0', 'ffd23a')), ('c4262a', liv(1, '5c0f16', '3aa05a', 'f0b21c', 'fff2d0')), ('e4e2da', liv(2, '1f8a4c', 'c42a2e', 'f6f4ee', 'b01820')), ('1c8a86', liv(3, '0d4a4c', '7ac04a', 'f0643c', 'fbe9a8')), ('d8d5cb', liv(4, 'c42a2e', '1f55a8', '2f8a4a', 'a3141e')), ('2f8f4a', liv(1, '14502a', '9ad04a', 'd8262c', 'fff6d6')), ('5a3aa0', liv(3, '2c1a5e', '46a85a', 'f7c23a', 'ffffff'))]
+LIVLEN = 8.15  # metres from the nose to the tail in livery.js
+LIVBOX = [[4.05, .98, .62, 1.34], [4.05, .98, .50, 1.10], [4.32, 1.10, 1.09, 1.38], [4.22, 1.10, .78, 1.36], [4.22, 1.10, 1.05, 1.38]]  # per scheme: middle and half width (m from the front), heights of the name
+LIVERY = [('f1f1ee', liv(0, '14161a', 'c4161c', '1d3f94', '16264f')), ('f0a81c', liv(1, '15171b', 'c8571a', 'fff3d8', '1a1410')), ('e4561f', liv(2, '5a2a86', 'f3efe6', 'fffdf5', 'ffe25a')), ('f3c722', liv(3, 'c9201f', 'e8641c', '8c1218', 'b3121a')), ('f2f2ee', liv(4, '1f7fc4', 'd8262c', '1c3f8c', 'c01a22')),
+    ('e9e6dd', liv(0, '14161a', '1c6fb8', '8fb2cf', '1a3a78')), ('22252b', liv(1, '0f1114', 'b9a06a', 'd9cfae', 'e8d9a6')), ('c4262a', liv(2, '17753f', 'f3efe6', 'fffdf5', 'ffe25a')), ('ece4cc', liv(3, '1d7a46', 'e0a81c', 'c9201f', 'b3121a')), ('f2f2ee', liv(4, '1d8a4c', 'f0a01c', '14623a', 'c01a22')), ('8e1b24', liv(0, '14161a', 'e9e4d6', 'c9a24a', 'f3e6c0')), ('dfe3e4', liv(1, '7c1420', 'c9ccce', '9aa3a8', '7c1420'))]
+PARTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bus_parts.json')))  # rounded parts modelled in Blender: [fine, coarse] each
+
+
+def part(k, name, mat, col, sym, **kw):
+    m = PARTS[name][0 if k.lod == 0 else 1]; k.emit(np.asarray(m['P'], f64), None, np.asarray(m['T']), mat, col, sym=sym, **kw)
 
 
 def bus(k):
-    """The Dhaka local: a long coachbuilt single-decker, door always open behind the front wheel, painted by hand (LIVERY)."""
-    R, zF, zR, Ra = .43, -2.50, 2.50, .55; q = k.q; row = [(-3.36, -2.46), (-2.38, -1.93), (-1.85, -1.05), (-.97, -.10), (-.02, .85), (.93, 1.80), (1.88, 2.75), (2.83, 3.70), (3.78, 4.65), (4.73, 5.44)]
-    S = dict(liv=True, corner=1, R=R, zF=zF, zR=zR, Ra=Ra, tx=1.04, W=curve((.40, 1.17), (.75, 1.215), (1.9, 1.215), (2.5, 1.19), (2.95, 1.13)), zf=curve((.40, -3.94), (.70, -4.01), (1.1, -4.01), (1.5, -3.98), (2.4, -3.88), (2.95, -3.78)), zr=curve((.40, 5.64), (.8, 5.70), (1.6, 5.70), (2.4, 5.66), (2.95, 5.58)), y0=curve((-4.1, .42), (5.8, .46)), y1=2.86, roll=.17, disp=dents(4, .007, 14, (-3.8, 5.5), deep=.05),
-        zlines=[-3.5, -2.5, -1.95, -1.05, -.45, .1, .65, 1.2, 1.85, 2.5, 3.15, 3.75, 4.3, 5.0], ylines=[.62, .80, .98, 1.18, 1.42, 2.25], sheet=dict(name='', z0=-4.0, z1=5.70, y0=.42, y1=2.92), rows=[(1.46, 2.24, row)], ws=[([(.03, 1.48), (1.05, 1.48), (1.01, 2.30), (.03, 2.32)], [.03, .08, .08, .03])], rw=[([(.05, 1.58), (.92, 1.58), (.90, 2.22), (.05, 2.22)], .07)],
-        lamp=[(.60, .74), (1.02, .74), (1.02, .98), (.60, .98)], grille=[(-.001, .72), (.52, .72), (.52, 1.00), (-.001, 1.00)], tail=[(.95, .66), (1.08, .66), (1.08, 1.00), (.95, 1.00)], doors=[(-1.85, -1.05, 2.26)], bars=False, crown=.09, open=.6, incol='#b4bca4')
-    b, hy = busbody(k, S); us = [0, b.k[1], b.k[2], b.U]; fr = lambda n, w, y0, h: (lambda P, V: k.rect(n, np.stack([.5 - P[:, 0] / w, (P[:, 1] - y0) / h], 1).clip(0, 1))); rr = lambda n, w, y0, h: (lambda P, V: k.rect(n, np.stack([.5 + P[:, 0] / w, (P[:, 1] - y0) / h], 1).clip(0, 1))); X = 1.215
+    """The Dhaka coach: short body, raked windscreen, dark window band, door always open behind the front wheel; half of the paints are coaches, half are city buses (LIVERY)."""
+    R, zF, zR, Ra = .45, -2.10, 2.10, .56; q = k.q; X = 1.18; row = [(-2.94, -2.06), (-1.98, -1.53), (-1.45, -.65), (-.57, .40), (.46, 1.43), (1.49, 2.46), (2.52, 3.49), (3.55, 4.32)]
+    S = dict(liv=True, corner=1, R=R, zF=zF, zR=zR, Ra=Ra, tx=1.01, W=curve((.34, 1.13), (.70, X), (1.9, X), (2.5, 1.16), (2.98, 1.10)), zf=curve((.34, -3.52), (.60, -3.60), (1.05, -3.61), (1.5, -3.56), (2.4, -3.33), (2.98, -3.10)), zr=curve((.34, 4.46), (.8, 4.55), (1.6, 4.55), (2.4, 4.50), (2.98, 4.38)), y0=curve((-3.7, .36), (4.6, .42)), y1=2.94, roll=.16, rf=.26, rr=.20, bowf=.20, disp=dents(4, .0025, 5, (-1.5, 4.3), deep=.02),
+        zlines=[-3.0, -2.1, -1.55, -1.05, -.6, .0, .6, 1.2, 1.55, 2.1, 2.65, 3.2, 3.9], ylines=[.60, .80, 1.02, 1.20, 1.42, 2.34], sheet=dict(name='', z0=-3.60, z1=4.55, y0=.42, y1=2.92), rows=[(1.44, 2.32, row)], ws=[([(-.001, 1.14), (1.10, 1.18), (1.04, 2.60), (-.001, 2.64)], [0, .10, .12, 0])], rw=[([(-.001, 1.62), (.92, 1.62), (.88, 2.34), (-.001, 2.34)], [0, .08, .10, 0])],
+        lamp=[(.58, .74), (1.13, .80), (1.15, 1.05), (.64, .99)], grille=[(-.001, .74), (.50, .74), (.56, .96), (-.001, .98)], tail=[(.98, .72), (1.09, .72), (1.09, 1.22), (.98, 1.22)], doors=[(-1.45, -.65, 2.26)], bars=False, ribs=False, crown=.07, open=.35, incol='#c9ccc6', rimcol='#c6c9cc')
+    b, hy = busbody(k, S); fr = lambda n, w, y0, h: (lambda P, V: k.rect(n, np.stack([.5 - P[:, 0] / w, (P[:, 1] - y0) / h], 1).clip(0, 1))); rr = lambda n, w, y0, h: (lambda P, V: k.rect(n, np.stack([.5 + P[:, 0] / w, (P[:, 1] - y0) / h], 1).clip(0, 1)))
+    def on(x, y, off=.0): p = b.S(*b.fx(abs(x), y)[0][:, None], off)[0]; return A(p[0] * (1 if x >= 0 else -1), p[1], p[2])  # a point on the nose
     if k.lod < 2:
-        for sd in (1, -1):  # name and flowers under the windscreen, a sticker along its top edge, the painted rear
-            nf = 3 if k.lod else 5; g = b.front([(-.01, 1.10), (.62, 1.10), (.62, 1.42), (-.01, 1.42)], .3); b.fill(k, g, np.linspace(0, .7, nf), [0, 1], DECAL, uvf=fr('busfront', 1.24, 1.10, .32), off=.006, side=sd, var=3)
-            g = b.front([(.035, 2.14), (1.0, 2.14), (1.0, 2.285), (.035, 2.285)], .3); b.fill(k, g, np.linspace(0, 1.2, nf), [0, 1], DECAL, uvf=fr('wind', 2.02, 2.14, .145), off=q(.004, .010), side=sd, var=4)
-            g = b.rear([(-.01, .92), (.60, .92), (.60, 1.52), (-.01, 1.52)], .3); b.fill(k, g, [b.U - 1.3, b.U], [0, 1], DECAL, uvf=rr('busrear', 1.20, .92, .60), off=.010, side=sd, var=4)
+        for sd in (1, -1):  # where it goes, along the top edge of the windscreen, and the painted tail
+            nf = 3 if k.lod else 6; g = b.front([(-.001, 2.33), (.82, 2.33), (.82, 2.59), (-.001, 2.59)], .3); b.fill(k, g, np.linspace(0, 1.0, nf), [0, 1], TEX, '#ffffff', uvf=fr('boards', 1.62, 2.33, .26), off=q(.008, .012), side=sd, var=2)
+            g = b.rear([(-.001, .98), (.52, .98), (.52, 1.50), (-.001, 1.50)], .3); b.fill(k, g, [b.U - 1.2, b.U], [0, 1], DECAL, uvf=rr('busrear', 1.04, .98, .52), off=.010, side=sd, var=4)
+            if k.lod == 0: b.fill(k, b.front([(-.001, 1.035), (.50, 1.035), (.52, 1.065), (-.001, 1.065)], .3), np.linspace(0, .6, 4), [0, 1], CHROME, '#d3d6d8', off=.012, side=sd)
+    else: k.quad((.82, 2.33, -3.40), (-.82, 2.33, -3.40), (-.82, 2.59, -3.32), (.82, 2.59, -3.32), TEX, '#ffffff', 'boards', var=2, sym=False)
+    if k.lod < 2:  # bumper lip, bright trim, hanging mirrors, air unit
+        part(k, 'lip', PAINT, '#ffffff', False); part(k, 'trim', CHROME, '#c9ccce', False) if k.lod == 0 else None; part(k, 'unit', MATTE, '#dfe1e0', False); part(k, 'arm', MATTE, '#17181a', True); part(k, 'pod', PAINT, '#ffffff', True)
+        for s in (1, -1): k.quad((s * 1.27 - .10, 1.72, -3.605), (s * 1.27 + .10, 1.72, -3.605), (s * 1.27 + .10, 2.22, -3.605), (s * 1.27 - .10, 2.22, -3.605), CHROME, '#9aa0a4', sym=False)
+    else: k.box((0, 3.05, .65), (1.18, .20, 2.2), 0, MATTE, '#dfe1e0', sym=False); [k.box((s * 1.27, 1.98, -3.67), (.25, .62, .13), 0, PAINT, '#ffffff', sym=False) for s in (1, -1)]
     with k.on(sym=False):
-        with k.at((0, 2.475, -3.93), rx=.115): k.box((0, 0, 0), (1.76, .29, .05), .008, MATTE, '#222222'); k.quad((.85, -.13, -.028), (-.85, -.13, -.028), (-.85, .13, -.028), (.85, .13, -.028), TEX, '#ffffff', 'boards', var=2)
         if k.lod < 2:
-            k.prism([(-1.22, -3.55), (-1.235, -3.96), (-.75, -4.12), (.75, -4.12), (1.235, -3.96), (1.22, -3.55), (1.16, -3.55), (1.16, -3.90), (-1.16, -3.90), (-1.16, -3.55)], 'y', .42, .64, MATTE, '#c9a21c', bevel=.02 if k.lod == 0 else 0); k.box((0, .53, 5.76), (2.38, .20, .09), .02 if k.lod == 0 else 0, MATTE, '#2b2c2e')
-            plate(k, 0, .56, -4.14, back=False, green=True, w=.46, h=.16); plate(k, 0, .80, 5.735, green=True, w=.46, h=.16)
-            for s, seg in ((1, [(-3.40, 5.40)]), (-1, [(-3.40, -1.93), (-.97, 5.40)])):
-                for z0, z1 in seg: k.box((s * (X + .012), 1.425, (z0 + z1) / 2), (.03, .035, z1 - z0), 0, CHROME, '#a9adb0', faces=[(0, s), (1, 1), (1, -1)])
-            if k.lod == 0: [k.box((s * (X + .008), .505, 4.6), (.03, .05, .9), 0, MATTE, '#2b2c2e', faces=[(0, s), (1, 1)]) for s in (1, -1)]
-            # roof rack: stands inwards so that people can sit on the edge of the roof
-            ry = 3.10; n = q(5, 3); xr = .80; za, zb = -2.7, 4.7
-            for x in (-xr, xr): k.tube(fillet([(x, 2.92, za), (x, ry + .06, za), (x, ry + .06, zb), (x, 2.92, zb)], .08, q(2, 1)), .018, n, caps=False, mat=MATTE, col='#4a4c4e')
-            for z in (za, zb): k.bar((-xr, ry + .06, z), (xr, ry + .06, z), .018, n, caps=False, mat=MATTE, col='#4a4c4e')
-            for z in np.linspace(za + .4, zb - .4, q(8, 4)): k.bar((-xr, ry - .06, z), (xr, ry - .06, z), .014, q(4, 3), caps=False, mat=MATTE, col='#55585a')
-            if k.lod == 0:
-                for x in (-xr, xr): k.bar((x, ry - .06, za), (x, ry - .06, zb), .013, 4, caps=False, mat=MATTE, col='#4a4c4e'); [k.bar((x, 2.90, z), (x, ry + .06, z), .013, 4, caps=False, mat=MATTE, col='#4a4c4e') for z in np.linspace(za + 1.2, zb - 1.2, 4)]
-                k.lathe([(.22, -.10), (.40, -.10), (.41, 0), (.40, .10), (.22, .10), (.20, 0), (.22, -.10)][::-1], 16, (.25, ry + .06, 3.4), 'y', RUBBER, RUB)
-            k.box((-.30, ry + .10, 2.0), (.75, .30, .55), .03 if k.lod == 0 else 0, MATTE, '#8a7a55'); k.box((-.26, ry + .06, 1.2), (.6, .22, .42), .03 if k.lod == 0 else 0, MATTE, '#3d5a7a')
-            for x in (.66, 1.0): k.tube(fillet([(x, .98, 5.81), (x, 2.75, 5.81), (x, 3.02, 5.46), (min(x, xr), 3.12, zb)], .1, q(2, 1)), .016, n, caps=False, mat=MATTE, col='#4a4c4e')
-            for y in np.linspace(1.15, 2.7, q(5, 3)): k.bar((.66, y, 5.81), (1.0, y, 5.81), .012, q(4, 3), caps=False, mat=MATTE, col='#4a4c4e')
-        for s in (-1, 1):  # wing mirrors on long arms
-            if k.lod < 2: k.tube(fillet([(s * 1.03, 2.38, -3.82), (s * 1.38, 2.34, -4.04), (s * 1.42, 1.74, -4.06)], .08, q(2, 1)), .012, q(5, 3), caps=False, mat=MATTE, col='#1b1c1d'); k.box((s * 1.41, 1.88, -4.06), (.20, .36, .05), .02 if k.lod == 0 else 0, MATTE, '#1b1c1d'); k.quad((s * 1.41 - .085, 1.72, -4.032), (s * 1.41 + .085, 1.72, -4.032), (s * 1.41 + .085, 2.04, -4.032), (s * 1.41 - .085, 2.04, -4.032), CHROME, '#9aa0a4')
-        if k.lod < 2:
-            k.quad((-1.14, .93, 5.58), (1.14, .93, 5.58), (1.14, .93, -3.75), (-1.14, .93, -3.75), INNER, '#c4bcaa')
+            k.box((0, .52, 4.60), (2.26, .22, .10), .03 if k.lod == 0 else 0, MATTE, '#232527'); plate(k, 0, .50, -3.70, back=False, green=True, w=.46, h=.15); plate(k, 0, .82, 4.578, green=True, w=.46, h=.15)
+            for s in (1, -1): k.quad(*[tuple(on(s * x * (-1 if s > 0 else 1) * -1, .46, .085) + A(0, dy, 0)) for x, dy in ((((.86, -.035), (.62, -.035), (.62, .035), (.86, .035)) if s > 0 else ((.62, -.035), (.86, -.035), (.86, .035), (.62, .035))))], HEAD, '#ffe9b8')  # fog lamps in the lip
+            for s, seg in ((1, [(-2.98, 4.36)]), (-1, [(-2.98, -1.53), (-.57, 4.36)])):
+                for z0, z1 in seg: k.box((s * (X + .008), 1.405, (z0 + z1) / 2), (.02, .022, z1 - z0), 0, CHROME, '#b9bdc0', faces=[(0, s), (1, 1), (1, -1)])
+            k.quad((-1.11, .93, 4.44), (1.11, .93, 4.44), (1.11, .93, -3.32), (-1.11, .93, -3.32), INNER, '#b9b4aa')
         if k.lod == 1:  # what one sees through the open door
-            k.quad((-.72, .70, -1.05), (-.72, .70, -1.85), (-.72, .93, -1.85), (-.72, .93, -1.05), MATTE, '#55585a'); k.box((-.96, .46, -1.45), (.44, .03, .78), 0, MATTE, '#6a6d6e'); k.box((-1.02, 1.42, -1.82), (.32, 1.62, .03), 0, MATTE, '#8f938c')
+            k.quad((-.72, .70, -.65), (-.72, .70, -1.45), (-.72, .93, -1.45), (-.72, .93, -.65), MATTE, '#55585a'); k.box((-.94, .46, -1.05), (.42, .03, .78), 0, MATTE, '#6a6d6e'); k.box((-.99, 1.42, -1.42), (.32, 1.62, .03), 0, MATTE, '#8f938c')
         if k.lod == 0:
-            wiper(k, (.75, 1.47, -3.995), ((.30, 1.58, -4.005), (.72, 2.12, -3.93))); wiper(k, (-.15, 1.47, -4.035), ((-.62, 1.58, -4.01), (-.20, 2.12, -3.965)))
-            for z in (zF, zR): k.bar((-1.0, R, z), (1.0, R, z), .07, 5, mat=MATTE, col='#1a1a1b')
-            k.lathe([(0, .5), (.20, .5), (.22, .46), (.22, -.46), (.20, -.5), (0, -.5)], 10, (.80, .48, .2), 'z', MATTE, '#2d2e30'); k.bar((-.55, .38, 3.6), (-.55, .38, 5.82), .045, 7, mat=MATTE, col='#4d3a2c')
-            # doorway: steps, rails, folded door leaf with the notice, rails to hold on to
-            zd0, zd1 = -1.85, -1.05; zm = (zd0 + zd1) / 2; k.box((-.95, .70, zm), (.46, .03, .78), 0, MATTE, '#8a8e90', uv='footboard'); k.quad((-.72, .70, zd1), (-.72, .70, zd0), (-.72, .93, zd0), (-.72, .93, zd1), MATTE, '#55585a'); k.box((-.96, .46, zm), (.44, .03, .78), 0, MATTE, '#8a8e90', uv='footboard')
-            for z in (zd0 + .04, zd1 - .04): k.tube(fillet([(-1.19, .95, z), (-1.255, 1.0, z), (-1.255, 1.78, z), (-1.19, 1.83, z)], .04, 2), .014, 5, mat=CHROME, col='#d0d2d3')
-            k.box((-1.02, 1.42, zd0 + .03), (.32, 1.62, .03), 0, MATTE, '#c4c8c0'); k.box((-1.02, 1.86, zd0 + .048), (.22, .56, .012), 0, MATTE, '#15181a')
-            for z in (zd0 + .06, zd1 + .10, .9): k.bar((-.42 if z < 0 else .40, .93, z), (-.42 if z < 0 else .40, 2.90, z), .017, 6, caps=False, mat=CHROME, col='#d8b03a')
-            # cab: engine cover with a cloth, dashboard, garland, partition behind the driver, his seat
-            k.box((0, 1.12, -3.20), (.66, .40, 1.05), .06, INNER, '#4a4036'); k.box((0, 1.33, -3.20), (.60, .02, .80), 0, INNER, '#ffffff', uv='seatfab'); k.prism([(-3.88, 1.0), (-3.48, 1.0), (-3.46, 1.30), (-3.54, 1.40), (-3.92, 1.42)], 'x', -1.02, 1.02, INNER, '#3a352c', bevel=.015); steer_wheel(k, .66, 1.64, -3.26, R=.235, tilt=.95, rim=.016)
-            with k.at((.66, 1.36, -3.475), rx=-.62): k.quad((.26, -.06, .0), (-.26, -.06, .0), (-.26, .10, .0), (.26, .10, .0), INNER, '#ffffff', 'dash')
+            for a, c, d in ((.78, .24, .70), (-.10, -.66, -.20)): wiper(k, tuple(on(a, 1.17, .015)), (tuple(on(c, 1.27, .022)), tuple(on(d, 1.95, .022))))
+            for y in (.72, .76, .80): k.box((0, y, 4.572), (1.2, .018, .02), 0, MATTE, '#3a3d40')  # slots of the engine cover
+            for z in (zF, zR): k.bar((-.98, R, z), (.98, R, z), .07, 5, mat=MATTE, col='#1a1a1b')
+            k.lathe([(0, .5), (.20, .5), (.22, .46), (.22, -.46), (.20, -.5), (0, -.5)], 10, (.78, .48, .1), 'z', MATTE, '#2d2e30'); k.bar((-.55, .38, 3.0), (-.55, .38, 4.68), .045, 7, mat=MATTE, col='#4d3a2c')
+            zd0, zd1 = -1.45, -.65; zm = (zd0 + zd1) / 2; k.box((-.92, .70, zm), (.44, .03, .78), 0, MATTE, '#8a8e90', uv='footboard'); k.quad((-.70, .70, zd1), (-.70, .70, zd0), (-.70, .93, zd0), (-.70, .93, zd1), MATTE, '#55585a'); k.box((-.93, .46, zm), (.42, .03, .78), 0, MATTE, '#8a8e90', uv='footboard')
+            for z in (zd0 + .04, zd1 - .04): k.tube(fillet([(-1.16, .95, z), (-1.22, 1.0, z), (-1.22, 1.78, z), (-1.16, 1.83, z)], .04, 2), .014, 5, mat=CHROME, col='#d0d2d3')
+            k.box((-.99, 1.42, zd0 + .03), (.32, 1.62, .03), 0, MATTE, '#c4c8c0'); k.box((-.99, 1.86, zd0 + .048), (.22, .56, .012), 0, MATTE, '#15181a')
+            for z in (zd0 + .06, zd1 + .10, 1.1): k.bar((-.42 if z < 0 else .40, .93, z), (-.42 if z < 0 else .40, 2.92, z), .017, 6, caps=False, mat=CHROME, col='#d0d2d3')
+            # cab
+            k.box((0, 1.10, -2.78), (.62, .36, .95), .06, INNER, '#3a3a3c'); k.prism([(-3.44, .95), (-3.08, .95), (-3.06, 1.20), (-3.14, 1.28), (-3.46, 1.24)], 'x', -1.0, 1.0, INNER, '#26272a', bevel=.015); steer_wheel(k, .64, 1.58, -2.86, R=.225, tilt=.95, rim=.016)
+            with k.at((.64, 1.27, -3.075), rx=-.62): k.quad((.26, -.06, .0), (-.26, -.06, .0), (-.26, .10, .0), (.26, .10, .0), INNER, '#ffffff', 'dash')
             k.chunks[-1]['T'] = k.chunks[-1]['T'][:, ::-1]; k.chunks[-1]['N'] = -k.chunks[-1]['N']
-            for f in (0, 1): k.quad(*[(x, y, -3.80 + .01 * f) for x, y in (((-1.0, 2.14), (1.0, 2.14), (1.0, 2.40), (-1.0, 2.40)) if f else ((1.0, 2.14), (-1.0, 2.14), (-1.0, 2.40), (1.0, 2.40)))], DECAL, '#ffffff', 'garland')
-            k.box((.74, 1.55, -2.18), (.84, 1.22, .025), 0, INNER, '#c9ccc4'); k.quad((.38, 1.80, -2.162), (1.10, 1.80, -2.162), (1.10, 1.94, -2.162), (.38, 1.94, -2.162), INNER, '#ffffff', 'doorart')
-            seat(k, .66, 1.42, -2.76, .48, .46, .56, '#3a3432', head=False); k.box((.66, 1.14, -2.76), (.40, .40, .40), 0, MATTE, '#2c2d2e')
-            for x in (-.36, .36): k.tube([(x, 2.60, -1.9), (x, 2.60, 5.2)], .015, 5, caps=False, mat=CHROME, col='#d8b03a'); [k.bar((x, 2.60, z), (x, 2.90, z), .010, 3, caps=False, mat=CHROME, col='#c8cacb') for z in (-1.6, .6, 2.8, 5.0)]
-            for z in (-.6, 1.6, 3.8): k.box((0, 2.885, z), (.10, .03, .60), 0, MATTE, '#eef2ec')
-    zr = (-1.70, -.94, -.18, .58, 1.34, 2.10, 2.86, 3.62, 4.38); zl = (-.42, .34, 1.10, 1.86, 2.62, 3.38, 4.14); bus_seats(k, (.74,), zr, .93, tex='seatfab'); bus_seats(k, (-.74,), zl, .93, tex='seatfab'); bus_seats(k, (0,), (5.10,), .93, w=2.1, tex='seatfab', bars=False)
-    P = lambda s, z, x: person_meta(s * x, 1.42, z); near = [P(1, z, x) for z in zr[::2] for x in (.94, .54)] + [P(-1, z, x) for z in zl[::2] for x in (.94, .54)]; rest = [P(1, z, x) for z in zr[1::2] for x in (.94, .54)] + [P(-1, z, x) for z in zl[1::2] for x in (.94, .54)] + [P(1, 5.10, x) for x in (-.8, -.27, .27, .8)]
-    return dict(len=9.72, wid=2.45, hei=3.05, cz=.85, wheelbase=5.0, track=2.08, wheelR=R, mass=7600, **{'class': 'bus'}, seats=[person_meta(.66, 1.46, -2.74, pose='drive')] + near + rest, doors=[dict(x=1.36, z=-2.90), dict(x=-1.46, z=-1.45)], hang=dict(x=-1.13, y=.72, z=-1.45, yaw=1.57), floor=.95, rail=2.60, eye=[.66, 2.13, -2.86], stand=[dict(x=0, z=z, yaw=y) for z, y in ((-1.5, 0), (-.8, 1.57), (-.1, -1.57), (.6, 0), (1.3, 1.57), (2.0, -1.57), (2.7, 3.14), (3.4, 1.57), (4.1, -1.57))], roof=dict(y=2.93, x=1.02, z0=-2.6, z1=4.6),
-                head=[[.81, .86, -4.03], [-.81, .86, -4.03]], tail=[[1.01, .83, 5.74], [-1.01, .83, 5.74]], exhaust=[-.55, .38, 5.85], cam=dict(dist=11.5, h=3.5), horn='bus', livbox=LIVBOX, hub=dict(x=.66, y=1.64, z=-3.26, r=.235, tilt=.95), vars=[PLV, [.25, 0, 4, 3.3], [.25, 0, 4, 5.7], [.25, 0, 4, 9.1]], paints=[int(p, 16) for p, _ in LIVERY], liv=[l for _, l in LIVERY], dirt=.30)
+            k.box((.72, 1.50, -1.78), (.80, 1.12, .025), 0, INNER, '#d5d6d2'); seat(k, .64, 1.42, -2.36, .48, .46, .56, '#2c2d31', head=True); k.box((.64, 1.14, -2.36), (.40, .40, .40), 0, MATTE, '#2c2d2e')
+            for x in (-.36, .36): k.tube([(x, 2.62, -1.5), (x, 2.62, 4.0)], .015, 5, caps=False, mat=CHROME, col='#d0d2d3')
+            for s in (1, -1): k.box((s * .92, 2.52, 1.6), (.36, .05, 4.9), 0, INNER, '#e4e5e2')  # luggage shelves
+            for z in (-.4, 1.4, 3.2): k.box((0, 2.95, z), (.12, .03, .80), 0, MATTE, '#eef2ec')
+    zr = (-1.30, -.54, .22, .98, 1.74, 2.50, 3.26); zl = (-.02, .74, 1.50, 2.26, 3.02); bus_seats(k, (.72,), zr, .93, tex='seatfab', frame='#d0d2d3'); bus_seats(k, (-.72,), zl, .93, tex='seatfab', frame='#d0d2d3'); bus_seats(k, (0,), (3.98,), .93, w=2.05, tex='seatfab', bars=False)
+    P = lambda s, z, x: person_meta(s * x, 1.42, z); near = [P(1, z, x) for z in zr[::2] for x in (.91, .52)] + [P(-1, z, x) for z in zl[::2] for x in (.91, .52)]; rest = [P(1, z, x) for z in zr[1::2] for x in (.91, .52)] + [P(-1, z, x) for z in zl[1::2] for x in (.91, .52)] + [P(1, 3.98, x) for x in (-.78, -.26, .26, .78)]
+    return dict(len=8.32, wid=2.38, hei=3.16, cz=.48, wheelbase=4.2, track=2.02, wheelR=R, mass=7000, **{'class': 'bus'}, seats=[person_meta(.64, 1.46, -2.34, pose='drive')] + near + rest, doors=[dict(x=1.33, z=-2.50), dict(x=-1.42, z=-1.05)], hang=dict(x=-1.10, y=.72, z=-1.05, yaw=1.57), floor=.95, rail=2.62, eye=[.64, 2.13, -2.46], stand=[dict(x=0, z=z, yaw=y) for z, y in ((-1.1, 0), (-.45, 1.57), (.2, -1.57), (.85, 0), (1.5, 1.57), (2.1, -1.57), (2.7, 3.14), (3.3, 1.57))], roof=dict(y=3.0, x=.98, z0=-2.2, z1=3.5),
+                head=[[.86, .88, -3.52], [-.86, .88, -3.52]], tail=[[1.03, .97, 4.60], [-1.03, .97, 4.60]], exhaust=[-.55, .38, 4.70], cam=dict(dist=10.4, h=3.4), horn='bus', livbox=LIVBOX, livlen=LIVLEN, hub=dict(x=.64, y=1.58, z=-2.86, r=.225, tilt=.95), vars=[PLV, [.25, 0, 4, 3.3], [.25, 0, 4, 5.7], [.25, 0, 4, 9.1]], paints=[int(p, 16) for p, _ in LIVERY], liv=[l for _, l in LIVERY], dirt=.16)
 
 
 def onebox(k, S):
@@ -326,26 +322,26 @@ def leguna(k):
 
 
 def ddbus(k):
-    R, zF, zR, Ra = .48, -2.45, 2.45, .60; q = k.q; lo = [(-3.30, -2.45), (-2.35, -1.60), (-1.50, -.55), (-.45, .50), (.60, 1.55), (1.65, 2.60), (2.70, 3.65), (3.75, 4.75)]; up = [(-3.55, -2.55), (-2.45, -1.45), (-1.35, -.35), (-.25, .75), (.85, 1.85), (1.95, 2.95), (3.05, 4.05), (4.15, 4.90)]
-    S = dict(corner=1, R=R, zF=zF, zR=zR, Ra=Ra, tx=1.06, W=curve((.36, 1.18), (.8, 1.235), (2.4, 1.24), (3.6, 1.22), (4.3, 1.15)), zf=curve((.36, -4.02), (.8, -4.10), (1.3, -4.10), (2.2, -4.02), (3.0, -3.98), (3.7, -3.90), (4.3, -3.76)), zr=curve((.36, 5.28), (1.0, 5.35), (3.2, 5.34), (4.3, 5.26)), y0=.38, y1=4.18, roll=.20, rf=.24, rr=.16, bowf=.14, disp=dents(9, .004, 5, (-3.8, 5.0), (.7, 1.1), .03, 1.24),
-        zlines=[-3.35, -2.95, -2.45, -1.95, -1.55, -.5, .55, 1.6, 2.0, 2.45, 2.9, 3.7, 4.5], ylines=[.66, .95, 1.25, 2.05, 2.90, 3.60], sheet=dict(name='none', z0=-4, z1=5.3, y0=.38, y1=1.24), var=0, rows=[(1.28, 2.02, lo), (2.92, 3.58, up)], ws=[([(.03, 1.20), (1.03, 1.20), (1.00, 2.10), (.03, 2.12)], [.03, .10, .08, .03]), ([(.03, 2.90), (1.02, 2.90), (.99, 3.62), (.03, 3.64)], [.03, .08, .08, .03])], rw=[([(.05, 1.45), (.95, 1.45), (.95, 2.0), (.05, 2.0)], .07), ([(-.001, 2.95), (.85, 2.95), (.85, 3.55), (-.001, 3.55)], [0, .07, .07, 0])], lamp=[(.60, .74), (1.02, .74), (1.02, .97), (.60, .97)], grille=[(-.001, .72), (.50, .72), (.50, .98), (-.001, .98)], tail=[(.96, .80), (1.09, .80), (1.09, 1.14), (.96, 1.14)], doors=[(-1.52, -.50, 2.22)], crown=.05, open=.35, incol='#a9b0a4')
+    R, zF, zR, Ra = .48, -2.45, 1.95, .60; q = k.q; lo = [(-3.30, -2.45), (-2.35, -1.60), (-1.50, -.55), (-.45, .50), (.60, 1.55), (1.65, 2.60), (2.70, 3.65)]; up = [(-3.55, -2.55), (-2.45, -1.45), (-1.35, -.35), (-.25, .75), (.85, 1.85), (1.95, 2.95), (3.05, 4.05)]
+    S = dict(corner=1, R=R, zF=zF, zR=zR, Ra=Ra, tx=1.06, W=curve((.36, 1.18), (.8, 1.235), (2.4, 1.24), (3.6, 1.22), (4.3, 1.15)), zf=curve((.36, -4.02), (.8, -4.10), (1.3, -4.10), (2.2, -4.02), (3.0, -3.98), (3.7, -3.90), (4.3, -3.76)), zr=curve((.36, 4.33), (1.0, 4.40), (3.2, 4.39), (4.3, 4.31)), y0=.38, y1=4.18, roll=.20, rf=.24, rr=.16, bowf=.14, disp=dents(9, .004, 5, (-3.8, 4.1), (.7, 1.1), .03, 1.24),
+        zlines=[-3.35, -2.95, -2.45, -1.95, -1.55, -.5, .55, 1.05, 1.5, 1.95, 2.4, 3.1, 3.7], ylines=[.66, .95, 1.25, 2.05, 2.90, 3.60], sheet=dict(name='none', z0=-4, z1=4.35, y0=.38, y1=1.24), var=0, rows=[(1.28, 2.02, lo), (2.92, 3.58, up)], ws=[([(.03, 1.20), (1.03, 1.20), (1.00, 2.10), (.03, 2.12)], [.03, .10, .08, .03]), ([(.03, 2.90), (1.02, 2.90), (.99, 3.62), (.03, 3.64)], [.03, .08, .08, .03])], rw=[([(.05, 1.45), (.95, 1.45), (.95, 2.0), (.05, 2.0)], .07), ([(-.001, 2.95), (.85, 2.95), (.85, 3.55), (-.001, 3.55)], [0, .07, .07, 0])], lamp=[(.60, .74), (1.02, .74), (1.02, .97), (.60, .97)], grille=[(-.001, .72), (.50, .72), (.50, .98), (-.001, .98)], tail=[(.96, .80), (1.09, .80), (1.09, 1.14), (.96, 1.14)], doors=[(-1.52, -.50, 2.22)], crown=.05, open=.35, incol='#a9b0a4')
     b, hy = busbody(k, S)
     with k.on(sym=False):
         with k.at((0, 2.50, -4.055), rx=.05): k.box((0, 0, 0), (1.80, .32, .04), .008, MATTE, '#191919'); k.quad((.86, -.14, -.024), (-.86, -.14, -.024), (-.86, .14, -.024), (.86, .14, -.024), TEX, '#ffffff', 'board')
-        k.prism([(-1.22, -3.55), (-1.25, -3.92), (-.80, -4.20), (.80, -4.20), (1.25, -3.92), (1.22, -3.55), (1.16, -3.55), (1.16, -3.86), (-1.16, -3.86), (-1.16, -3.55)], 'y', .36, .62, MATTE, '#232425', bevel=.02 if k.lod == 0 else 0) if k.lod < 2 else None; k.box((0, .52, 5.40), (2.40, .24, .08), .015, MATTE, '#232425')
-        plate(k, 0, .50, -4.225, back=False, green=True, w=.46, h=.16); plate(k, 0, .84, 5.385, green=True, w=.46, h=.16)
+        k.prism([(-1.22, -3.55), (-1.25, -3.92), (-.80, -4.20), (.80, -4.20), (1.25, -3.92), (1.22, -3.55), (1.16, -3.55), (1.16, -3.86), (-1.16, -3.86), (-1.16, -3.55)], 'y', .36, .62, MATTE, '#232425', bevel=.02 if k.lod == 0 else 0) if k.lod < 2 else None; k.box((0, .52, 4.45), (2.40, .24, .08), .015, MATTE, '#232425')
+        plate(k, 0, .50, -4.225, back=False, green=True, w=.46, h=.16); plate(k, 0, .84, 4.435, green=True, w=.46, h=.16)
         for s in (1, -1):
-            x = s * 1.262; f = (lambda a, c, e, g, n, c1='#ffffff': k.quad((x, e, c), (x, e, a), (x, g, a), (x, g, c), TEX if n == 'ddside' else PAINT, c1, n)) if s > 0 else (lambda a, c, e, g, n, c1='#ffffff': k.quad((x, e, a), (x, e, c), (x, g, c), (x, g, a), TEX if n == 'ddside' else PAINT, c1, n)); f(1.10, 4.30, 2.10, 2.82, 'ddside'); f(-3.10, .70, 2.26, 2.70, 'ddtext')
+            x = s * 1.262; f = (lambda a, c, e, g, n, c1='#ffffff': k.quad((x, e, c), (x, e, a), (x, g, a), (x, g, c), TEX if n == 'ddside' else PAINT, c1, n)) if s > 0 else (lambda a, c, e, g, n, c1='#ffffff': k.quad((x, e, a), (x, e, c), (x, g, c), (x, g, a), TEX if n == 'ddside' else PAINT, c1, n)); f(.90, 4.05, 2.10, 2.82, 'ddside'); f(-3.10, .70, 2.26, 2.70, 'ddtext')
             if k.lod < 2: k.tube(fillet([(s * 1.05, 2.18, -3.98), (s * 1.42, 2.14, -4.14), (s * 1.46, 1.62, -4.16)], .08, q(3, 1)), .013, q(6, 3), mat=MATTE, col='#1b1c1d')
             k.box((s * 1.45, 1.76, -4.16), (.20, .38, .05), .02, MATTE, '#1b1c1d'); k.quad((s * 1.45 - .085, 1.59, -4.132), (s * 1.45 + .085, 1.59, -4.132), (s * 1.45 + .085, 1.93, -4.132), (s * 1.45 - .085, 1.93, -4.132), CHROME, '#9aa0a4')
-        if k.lod < 2: k.quad((-1.16, .82, 5.2), (1.16, .82, 5.2), (1.16, .82, -3.85), (-1.16, .82, -3.85), INNER, '#c4bcaa'); k.quad((-1.18, 2.42, 5.2), (1.18, 2.42, 5.2), (1.18, 2.42, -3.85), (-1.18, 2.42, -3.85), INNER, '#55524b'); k.quad((1.18, 2.38, 5.2), (-1.18, 2.38, 5.2), (-1.18, 2.38, -3.85), (1.18, 2.38, -3.85), INNER, '#ffffff')
+        if k.lod < 2: k.quad((-1.16, .82, 4.25), (1.16, .82, 4.25), (1.16, .82, -3.85), (-1.16, .82, -3.85), INNER, '#c4bcaa'); k.quad((-1.18, 2.42, 4.25), (1.18, 2.42, 4.25), (1.18, 2.42, -3.85), (-1.18, 2.42, -3.85), INNER, '#55524b'); k.quad((1.18, 2.38, 4.25), (-1.18, 2.38, 4.25), (-1.18, 2.38, -3.85), (1.18, 2.38, -3.85), INNER, '#ffffff')
         if k.lod == 0:
             wiper(k, (.75, 1.19, -4.10), ((.30, 1.30, -4.13), (.72, 1.95, -4.035))); wiper(k, (-.15, 1.19, -4.16), ((-.62, 1.30, -4.12), (-.20, 1.95, -4.08))); k.box((0, 1.0, -3.30), (.60, .40, .9), .05, INNER, '#3f3a33') if False else None; k.prism([(-3.86, .90), (-3.52, .90), (-3.50, 1.16), (-3.58, 1.24), (-3.90, 1.24)], 'x', -.98, .98, INNER, '#2a2824', bevel=.015); steer_wheel(k, .68, 1.50, -3.32, R=.235, tilt=.95, rim=.016); seat(k, .68, 1.28, -2.86, .48, .46, .56, '#2b2b2d', head=False)
-            for x in (-.42, .42): k.tube([(x, 2.22, -2.4), (x, 2.22, 4.8)], .015, 5, mat=CHROME, col='#e0b81c')
+            for x in (-.42, .42): k.tube([(x, 2.22, -2.4), (x, 2.22, 3.9)], .015, 5, mat=CHROME, col='#e0b81c')
             for z in (-1.46, -.56): k.tube(fillet([(-1.20, .90, z), (-1.27, .95, z), (-1.27, 1.75, z), (-1.20, 1.80, z)], .04, 3), .014, 6, mat=CHROME, col='#e0b81c')
             k.box((-.98, .60, -1.01), (.46, .03, 1.0), .004, MATTE, '#6a6d6e'); [k.bar((-1.0, R, z), (1.0, R, z), .07, 6, mat=MATTE, col='#1a1a1b') for z in (zF, zR)]
-    bus_seats(k, (.74,), (-1.4, -.4, .6, 3.4, 4.3), .82, '#1f3f7a', bars=False); bus_seats(k, (-.74,), (.2, 1.2, 3.4, 4.3), .82, '#1f3f7a', bars=False); bus_seats(k, (.74, -.74), (-3.0, -2.0, -1.0, 0., 1.0, 2.0, 3.0, 4.0), 2.42, '#1f3f7a', bars=False)
-    return dict(len=9.50, wid=2.50, hei=4.24, cz=.63, wheelbase=4.90, track=2.12, wheelR=R, mass=11000, **{'class': 'bus'}, seats=[person_meta(.68, 1.32, -2.84, pose='drive')] + [person_meta(s * x, 1.31, z) for s, zz in ((1, (-1.4, .6, 3.4)), (-1, (.2, 3.4))) for z in zz for x in (.92, .54)] + [person_meta(s * x, 2.91, z) for s in (1, -1) for z in (-3.0, -1.0, 1.0, 3.0) for x in (.92, .54)], doors=[dict(x=1.40, z=-2.90), dict(x=-1.48, z=-1.0)], hang=dict(x=-1.14, y=.62, z=-1.0, yaw=1.57), head=[[.75, .85, -4.08], [-.75, .85, -4.08]], tail=[[1.02, .97, 5.40], [-1.02, .97, 5.40]], exhaust=[-.55, .38, 5.4], cam=dict(dist=12.5, h=4.6), horn='bus', hub=dict(x=.68, y=1.50, z=-3.32, r=.235, tilt=.95), paints=[0xa8161d, 0xa8161d, 0x9c1a20], vars=[PLV], dirt=.1, floor=.84, rail=2.22, eye=[.68, 1.98, -2.96], stand=[dict(x=0, z=z, yaw=y) for z, y in ((-1.1, 0), (-.3, 1.57), (.5, -1.57), (1.3, 0), (2.1, 1.57), (2.9, -1.57))], roof=dict(y=4.22, x=1.05, z0=-3.2, z1=4.6))
+    bus_seats(k, (.74,), (-1.4, -.4, .6, 1.7, 3.3), .82, '#1f3f7a', bars=False); bus_seats(k, (-.74,), (.2, 1.2, 3.3), .82, '#1f3f7a', bars=False); bus_seats(k, (.74, -.74), (-3.0, -2.0, -1.0, 0., 1.0, 2.0, 3.0, 3.85), 2.42, '#1f3f7a', bars=False)
+    return dict(len=8.65, wid=2.50, hei=4.24, cz=.15, wheelbase=4.40, track=2.12, wheelR=R, mass=11000, **{'class': 'bus'}, seats=[person_meta(.68, 1.32, -2.84, pose='drive')] + [person_meta(s * x, 1.31, z) for s, zz in ((1, (-1.4, .6, 3.3)), (-1, (.2, 3.3))) for z in zz for x in (.92, .54)] + [person_meta(s * x, 2.91, z) for s in (1, -1) for z in (-3.0, -1.0, 1.0, 3.0) for x in (.92, .54)], doors=[dict(x=1.40, z=-2.90), dict(x=-1.48, z=-1.0)], hang=dict(x=-1.14, y=.62, z=-1.0, yaw=1.57), head=[[.75, .85, -4.08], [-.75, .85, -4.08]], tail=[[1.02, .97, 4.45], [-1.02, .97, 4.45]], exhaust=[-.55, .38, 4.45], cam=dict(dist=11.8, h=4.6), horn='bus', hub=dict(x=.68, y=1.50, z=-3.32, r=.235, tilt=.95), paints=[0xa8161d, 0xa8161d, 0x9c1a20], vars=[PLV], dirt=.1, floor=.84, rail=2.22, eye=[.68, 1.98, -2.96], stand=[dict(x=0, z=z, yaw=y) for z, y in ((-1.1, 0), (-.4, 1.57), (.3, -1.57), (1.0, 0), (1.7, 1.57), (2.4, -1.57))], roof=dict(y=4.22, x=1.05, z0=-3.2, z1=3.7))
 
 
 TYPES = dict(bus=bus, doubledecker=ddbus, micro=microbus, ambulance=ambulance, pickup=pickup, truck=truck, leguna=leguna)

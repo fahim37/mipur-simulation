@@ -2,7 +2,7 @@
 import { T, LMIN, LMAX } from './tiles.js'; import { svg, BLIPS } from './icons.js'; import { canvas, INK } from './paint.js'; import { el, two, lab, clamp, dist, dig } from './text.js'; import { mark, arrow, trace } from './minimap.js'; import { PLACES, nameOf, nearest } from './places.js';
 const FONT = '"Anek Bangla","Noto Sans Bengali",sans-serif', same = (a, b) => !a || !b || a === b || a.replace(/\W/g, '').toLowerCase() === b.replace(/\W/g, '').toLowerCase();
 const LEGEND = [['line', '#f7e8bd', 'প্রধান সড়ক', 'Main road'], ['line', '#ff9d3c', 'ফ্লাইওভার', 'Flyover'], ['line', '#18b877', 'মেট্রো রেল', 'Metro rail'], ['line', '#ff2f8e', 'পথ', 'Your route'], ['area', '#2f6b41', 'পার্ক ও মাঠ', 'Park, field'], ['area', '#1674a0', 'জলাশয়', 'Water'], ['blip', 'police', 'পুলিশ', 'Police'], ['blip', 'bus', 'বাসের ড্রাইভারি', 'Drive a bus'], ['blip', 'fun', 'রাস্তার মজা', 'Street fun']];
-const BIG = new Set(['job', 'arms', 'garage', 'bank', 'objective', 'person', 'vehicle', 'mine', 'enemy', 'mission']); /* marks that stay when the whole town is in view */
+const BIG = new Set(['job', 'arms', 'garage', 'bank', 'objective', 'person', 'vehicle', 'mine', 'enemy', 'mission', 'field', 'heli', 'plane']); /* marks that stay when the whole town is in view */
 export class WorldMap {
   constructor(tiles, ctx) {
     this.t = tiles; this.x = ctx; const m = this.map = tiles.map, r = this.r = el('div', 'wm'); this.c = el('canvas', '', null, r); this.c.tabIndex = 0; this.c.setAttribute('aria-label', 'Map of Mirpur'); this.g = this.c.getContext('2d', { alpha: false }); this.cur = el('div', 'cur', svg('plus'), r);

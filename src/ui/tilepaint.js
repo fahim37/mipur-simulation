@@ -8,12 +8,13 @@ const GROUP = [6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0], FILL = ['lane', 'street',
 // thinnest a group may get, in CSS pixels, per level -4..2 (0 = not drawn)
 const MINW = [[0, 0, 0, .9, 1.4, 2, 3], [0, 0, .75, 1.15, 2, 3, 4], [0, .5, .85, 1.3, 2.2, 3.2, 4.4], [.7, 1, 1.5, 2, 3, 4.2, 6], [1, 1.5, 2, 2.6, 3.6, 5, 7], [1.3, 1.9, 2.5, 3.2, 4.4, 6, 8], [1.6, 2.1, 2.7, 3.4, 4.6, 6.4, 8.5]];
 
-import { Rooms, OLD } from '../map/parts.js';
+import { Rooms, OLD } from '../map/parts.js'; import { STRIP } from '../world/field_data.js';
 /** The arrays the painter needs, in a form that can be posted to a worker. Each one is a copy: a view of the map file would take the whole file along. */
 export function tileData(map) {
   const A = map.A, n = map.slots, start = new Uint32Array(n + 1); let c = 0; for (let k = 0; k < n; k++) { start[k] = c; c += map.eBins.get(k)?.length || 0; } start[n] = c;
   const idx = new Uint32Array(c); for (let k = 0; k < n; k++) { const a = map.eBins.get(k); if (a) idx.set(a, start[k]); }
   const a = {}; for (const k of ['gStart', 'gKind', 'gRings', 'gLen', 'gXZ', 'bStart', 'bN', 'bXZ', 'bLv', 'bTy', 'eK', 'eF', 'eW', 'eN', 'eXZ', 'mXZ', 'cK', 'cN', 'cXZ', 'cS']) if (A[k]) a[k] = A[k].slice();
+  if (map.skip) for (let b = 0, e = a.bStart[OLD]; b < e; b++) if (map.skip[b]) a.bN[b] = 0; // houses that made room for a landmark
   if (map.rooms) for (const k of ['bStart', 'gStart']) a[k].fill(0, OLD + 1); // parts that are here on the page: the painter gets its own
   return { a, start, idx, CH: map.CH, at: map.at.slice(), cx0: map.cx0, cz0: map.cz0, nx: map.nx, nz: map.nz, bounds: map.h.bounds, st: map.h.stations.map((s) => s.s), ground: map.h.ground, btypes: map.h.btypes, parts: map.h.parts, bO: map.bO, gO: map.gO, rO: map.rO, eO: map.eO };
 }
@@ -36,6 +37,7 @@ export class Painter {
     };
     if (L >= -1) ground('dirt', COL.dirt); ground('grass', COL.grass); ground('pitch', COL.pitch); ground('water', COL.water); if (L >= 0) ground('path', COL.path);
     if (L >= 0) this.buildings(g, x0, z0, W, px, L);
+    if (L >= -2) { const { x, z, ux, uz, l } = STRIP; g.lineCap = 'butt'; for (const [w, c, d] of [[Math.max(25, 3 * px), '#9fb0b3', []], [Math.max(1.2, .7 * px), '#f4f6f4', [12, 10]]]) { g.beginPath(); g.moveTo(x, z); g.lineTo(x + ux * l, z + uz * l); g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d); g.stroke(); } g.setLineDash([]); } // the flying ground
     // roads
     const buckets = new Map(), fly = [], st = ++this.stamp, mw = MINW[L - LMIN];
     for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) { const q = key(cx, cz); if (q < 0) continue; for (let j = this.start[q]; j < this.start[q + 1]; j++) { const e = this.idx[j]; if (this.seen[e] === st) continue; this.seen[e] = st; if (a.eF[e] & 2) { fly.push(e); continue; } const gr = GROUP[a.eK[e]]; if (!mw[gr]) continue; const w = Math.max(a.eW[e] / 10 * s, mw[gr] * k), bk = gr * 512 + Math.round(w * 2); let l = buckets.get(bk); if (!l) buckets.set(bk, l = []); l.push(e); } }

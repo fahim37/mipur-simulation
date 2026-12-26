@@ -45,3 +45,8 @@ export function tile(d, { size = 32, lod = true, stride = 3, sc = 1, thin = fals
 }
 /** Puts tiled mesh b behind tiled mesh a (same attributes) so both go out in one call. d.from = first tile of b: only those cast shadows. */
 export function join(a, b) { const d = { n: a.n + b.n, from: a.R.length / 6 }; for (const k in a) if (ArrayBuffer.isView(a[k]) && !'IRB'.includes(k)) { d[k] = new a[k].constructor(a[k].length + b[k].length); d[k].set(a[k]); d[k].set(b[k], a[k].length); } d.I = new (d.n > 65535 ? Uint32Array : Uint16Array)(a.I.length + b.I.length); d.I.set(a.I); for (let i = 0; i < b.I.length; i++) d.I[a.I.length + i] = b.I[i] + a.n; d.R = new Uint32Array(a.R.length + b.R.length); d.R.set(a.R); for (let i = 0; i < b.R.length; i++) d.R[a.R.length + i] = b.R[i] + (i % 6 ? 0 : a.I.length); d.B = new Float32Array(a.B.length + b.B.length); d.B.set(a.B); d.B.set(b.B, a.B.length); return d; }
+/** The corners of leaf cards in 24 bytes instead of 32: how much a corner sways goes into the unused fourth number of its normal (half of it, up to 2), and with uv the place in the leaf picture into 16 bits. After tile(), which reads the exact values. */
+export function packLeaf(d, uv = true) {
+  if (d.S) for (let i = 0, N = d.N, S = d.S; i < S.length; i++) N[i * 4 + 3] = Math.min(127, Math.round(S[i] * 63.5));
+  const T = d.T; if (uv && T.BYTES_PER_ELEMENT === 4) { const o = new Uint16Array(T.length); for (let i = 0; i < T.length; i++) { const v = T[i]; if (v < 0 || v > 1) return d; /* not a place in the picture: stays as it is */ o[i] = v * 65535 + 0.5; } d.T = o; } return d;
+}

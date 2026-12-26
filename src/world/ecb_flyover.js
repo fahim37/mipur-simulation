@@ -27,7 +27,10 @@ function under(A, x, z) { const V = A.fV, I = A.fI, T = (under.t ??= new Map()),
   for (const [a, b, c] of T.get(key(Math.floor(x / 16), Math.floor(z / 16))) || []) { const s = (p, q) => (V[q] - V[p]) * (z - V[p + 2]) - (V[q + 2] - V[p + 2]) * (x - V[p]), d = s(a, b), e = s(b, c), f = s(c, a); if (((d >= 0 && e >= 0 && f >= 0) || (d <= 0 && e <= 0 && f <= 0)) && (V[a + 1] + V[b + 1] + V[c + 1]) / 3 > 2.6) return true; } return false; }
 
 /** Does a raised way come down over this point? Then no wall may stand there. */
-function onRamp(map, x, z) { const A = map.A, X = A.eXZ; for (let e = 0; e < map.ne; e++) { if (!(A.eF[e] & 2)) continue; const w = A.eW[e] / 20 + 1.2; for (let i = map.eO[e]; i < map.eO[e + 1] - 1; i++) { if (Math.min(A.eH[i], A.eH[i + 1]) > 3) continue; const ax = X[i * 2], az = X[i * 2 + 1], dx = X[i * 2 + 2] - ax, dz = X[i * 2 + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < w) return true; } } return false; }
+const LOWS = new WeakMap(); /* the pieces of flyover near the ground, once per map: five numbers each */
+function onRamp(map, x, z) {
+  let L = LOWS.get(map); if (!L) { L = []; const A = map.A, X = A.eXZ; for (let e = 0; e < map.ne; e++) { if (!(A.eF[e] & 2)) continue; const w = A.eW[e] / 20 + 1.2; for (let i = map.eO[e]; i < map.eO[e + 1] - 1; i++) { if (Math.min(A.eH[i], A.eH[i + 1]) > 3) continue; const ax = X[i * 2], az = X[i * 2 + 1]; L.push(ax, az, X[i * 2 + 2] - ax, X[i * 2 + 3] - az, w); } } LOWS.set(map, L = Float64Array.from(L)); }
+  for (let i = 0; i < L.length; i += 5) { const ax = L[i], az = L[i + 1], dx = L[i + 2], dz = L[i + 3], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < L[i + 4]) return true; } return false; }
 
 /** Plain wall round the closed ground (map.h.closed) with trees behind it. Not along the edge of the map, not in water or on a road, not where something stands already. */
 export function closedWall(M, H) {

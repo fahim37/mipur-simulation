@@ -6,7 +6,7 @@ const WHO = { puller: [0.72, 0.2, 110, 40, 140], labourer: [0.8, 0.14, 115, 30, 
 /** His blows: clip, how fast it is played (slow enough to see it coming), seconds until the fist is there, damage. */
 const BLOW = [['punchL', 0.55, 0.31, 12], ['punchR', 0.6, 0.4, 14], ['kick', 0.8, 0.45, 18]], REACH = 1.38;
 /** What the player's fists do. */
-export const FIST = { punchR: 13, punchL: 12, kick: 19, bat: 40, knife: 36 };
+export const FIST = { punchR: 13, punchL: 12, kick: 19, bat: 40, knife: 36, stomp: 21, punchD: 18 };
 export class Brawl {
   constructor(g) { this.g = g; this.foes = []; this.dead = []; this.notes = []; this.busy = null; this.max = g.Q.low ? 12 : 24; this.bodies = g.Q.low ? 5 : 9; this.pick = 0; this.mesh = notes(g, this.max); this.m = new THREE.Matrix4(); this.shown = 0; g.notes = { drop: (x, z, a, y) => this.drop(x, y ?? g.world.height(x, z, g.player.y + 0.5, 0.6), z, Math.round(a)), list: this.notes }; }
   info(p) { return WHO[p.model] || ANY; }
@@ -14,6 +14,16 @@ export class Brawl {
   plain(p) { return !p.cop && (!p.keep || !!p.en) && !p.thief && !p.gone; }
   /** The one the next blow is meant for: whoever is fighting comes first, then the one most in front. */
   aim(P, cam) { let b = null, m = 1e9; for (const p of this.g.peds.list) { if (p.st === 'down' || p.st === 'up') continue; const dx = p.c.x - P.x, dz = p.c.z - P.z, d = Math.hypot(dx, dz); if (d > 2.3 || Math.abs(p.c.y - P.y) > 1.2) continue; const a = Math.atan2(-dx, -dz), t = Math.min(Math.abs(wrap(a - P.yaw)), Math.abs(wrap(a - cam))); if (t > 1.5 && !p.fg) continue; const s = d + t * 0.8 - (p.fg ? 1.5 : 0); if (s < m) { m = s; b = p; } } return b; }
+  /** Somebody on the ground (or just getting up) in front of him. Those of a job, and those who are dead already, are left alone. */
+  lying(P, cam) { let b = null, m = 1e9; for (const p of this.g.peds.list) { if (p.st !== 'down' && p.st !== 'up' || p.dead || p.gone || !(this.plain(p) || p.cop)) continue; const [x, z] = this.trunk(p), dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > 1.9 || Math.abs(p.c.y - P.y) > 0.9) continue; const a = Math.atan2(-dx, -dz), t = d < 0.5 ? 0 : Math.min(Math.abs(wrap(a - P.yaw)), Math.abs(wrap(a - cam))); if (t > 1.7) continue; const s = d + t * 0.5; if (s < m) { m = s; b = p; } } return b; }
+  /** Where his chest is: he lies on his back, the feet at the place he stood. */
+  trunk(p) { return [p.c.x + Math.sin(p.c.yaw) * 0.75, p.c.z + Math.cos(p.c.yaw) * 0.75]; }
+  /** Hit while he lies there: he jerks, stays down longer, and at the end does not get up any more. */
+  stamped(p, clip, fx, fz) {
+    const g = this.g, c = p.c, w = this.info(p); p.tough ??= w[2] / 100; p.hp -= FIST[clip] / (p.cop ? 1.3 : p.tough); const [x, z] = this.trunk(p); g.fx?.dust(x, c.y + 0.25, z, 0.4); if (p.fg) { p.fg.idle = 0; p.fg.fell = true; }
+    if (p.st === 'up') { p.st = 'down'; c.clip = 'lie'; c.rate = 1; } p.t = Math.max(p.t, 1.5 + R() * 0.9); p.kx = fx * 0.7; p.kz = fz * 0.7; p.vy = 0.95; if (R() < 0.5) g.audio?.play(p.woman ? 'shout_f' : 'shout_m', { x, y: c.y + 0.4, z, vol: 0.7 });
+    if (p.hp <= 0) { if (p.cop && !p.gunless) { p.gunless = true; g.arms?.drop('pistol', c.x + 0.6, c.y, c.z, 6 + (R() * 6 | 0)); } this.die(p); }
+  }
   /** The player's blow has landed on p. clip: which one; fx fz: the way it goes. */
   struck(p, clip, fx, fz) {
     const g = this.g, c = p.c, w = this.info(p); p.tough ??= w[2] / 100; p.hp -= FIST[clip] / p.tough; const strong = clip === 'kick' || clip === 'bat' || clip === 'knife'; g.fx?.dust(c.x, c.y + 1.2, c.z, 0.35);
@@ -63,7 +73,7 @@ export class Brawl {
     if (!this.bars) { const r = el('div', 'foes', '<i><s></s></i><i><s></s></i><i><s></s></i>', null); U._x.root.prepend(r); this.bars = [...r.children].map((e) => ({ e, s: e.firstChild, on: false, k: '' })); } const m = g.camera.matrixWorldInverse.elements, q = g.camera.projectionMatrix.elements, [iw, ih] = g.pipe.css; /* not innerWidth: asking for it makes the browser lay out the page at once */
     for (let i = 0; i < 3; i++) { const b = this.bars[i], p = foot ? this.foes[i] : null; let k = ''; if (p && p.hp > 0) { const c = p.c, x = c.x, y = c.y + 2.02, z = c.z, d = -(m[2] * x + m[6] * y + m[10] * z + m[14]); if (d > 0.4) k = `translate(${(iw / 2 * (1 + (m[0] * x + m[4] * y + m[8] * z + m[12]) * q[0] / d)).toFixed(1)}px,${(ih / 2 * (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) * q[5] / d)).toFixed(1)}px)`; } if (!!k !== b.on) { b.on = !!k; b.e.classList.toggle('on', b.on); } if (k && k !== b.k) { b.k = k; b.e.style.transform = k; const h = Math.round(cl(p.hp, 0, 100)); if (h !== b.h) { b.h = h; b.s.style.transform = `scaleX(${h / 100})`; b.s.className = h < 35 ? 'bad' : h < 65 ? 'mid' : ''; } } }
   }
-  plainNear(P) { for (const p of this.g.peds.list) if (p.st !== 'down' && !p.keep && Math.abs(p.c.x - P.x) < 1.9 && Math.abs(p.c.z - P.z) < 1.9) return true; return false; }
+  plainNear(P) { for (const p of this.g.peds.list) if (!p.dead && !p.keep && Math.abs(p.c.x - P.x) < 1.9 && Math.abs(p.c.z - P.z) < 1.9) return true; return false; }
 }
 /** A small fan of notes with a soft glow round it. They turn and bob in the shader, so nothing is sent to the card while they float. */
 function notes(g, max) {

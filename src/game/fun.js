@@ -2,7 +2,7 @@
 import { Birds } from './birds.js'; import { Water } from './water.js'; import { Follow } from './follow.js'; import { Cells } from '../world/cells.js'; import { K, mat } from '../world/kit.js'; import { dig } from '../ui/text.js'; import { pose, toBox } from './bodies.js'; import { GAMES, clip } from './games.js'; import { STREET, ON_FOOT, fight } from './street_events.js'; import { CORNER } from './street_corner.js'; import { garland } from './props.js';
 const L = (bn, en) => ({ bn, en }), R = Math.random, O = {}, P0 = { x: 0, z: 0 };
 /** Ramps: x, z of the foot, heading in sixteenths of a turn. Found by a search over the whole map for open ground; most of them jump over a canal. */
-export const RAMPS = [[724, -1605, 12], [1542, -838, 12], [120, -3568, 0], [-600, -3382, 14], [-1566, -142, 0], [1506, -1654, 12], [-2382, -2188, 13], [1620, -112, 12], [-2886, 1004, 12], [1200, -1894, 4]], RL = 8, RH = 1.9, RW = 1.7;
+export const RAMPS = [[724, -1605, 12], [1542, -838, 12], [120, -3568, 0], [-600, -3382, 14], [-1566, -142, 0], [1506, -1654, 12], [-2382, -2188, 13], [1620, -112, 12], [-2886, 1004, 12], [1298, -1876, 6]], RL = 8, RH = 1.9, RW = 1.7;
 Object.assign(GAMES, STREET, CORNER);
 export class Fun {
   constructor(g, jobs) { this.g = g; this.jobs = jobs; this.near = null; this.ev = null; this.evT = 40; this.old = []; this.fly = null; this.on = -1; this.onT = 0; this.mask = g.stats2?.ramps || 0; this.build(); GAMES.bet.menu(this); }
@@ -29,6 +29,8 @@ export class Fun {
   // ---------------------------------------------------------------- street events
   get clock() { return this.ev?.clock ?? null; }
   get busy() { const g = this.g, J = this.jobs; return !g.started || J.crime?.busy || g.police.stars > 0 || J.cur || J.taxi || J.bus.on || J.bus.want || g.rides.cur || g.player.dead || g.player.st === 'metro' || g.player.st === 'fly' || g.player.st === 'chute' || g.title !== undefined; }
+  /** Before the first picture: the shader of the birds would otherwise be made in the middle of the title (80 ms). */
+  early() { this.birds ??= new Birds(this.g); this.water ??= new Water(this.g, this); }
   step(dt, inp) {
     this.near = null; this.jumps(dt); (this.birds ??= new Birds(this.g)).step(dt); (this.water ??= new Water(this.g, this)).step(dt, inp); const g = this.g, e = this.ev; if (e) { const G = GAMES[e.k], P = g.player; if (this.jobs.cur || P.dead || P.st === 'metro' || g.rides.cur || (!e.goal && this.busy && Math.hypot((e.x ?? P.x) - P.x, (e.z ?? P.z) - P.z) > 60)) return this.end(); e.t += dt; if ((G ? G.step(this, e, dt, inp) : this['e_' + e.k](e, dt, inp)) === false) this.end(); if (this.near && (this.jobs.near || this.jobs.shop || this.jobs.bus.near) && !e.goal) this.near = null; return; }
     if (this.busy || (this.evT -= dt) > 0) return; if (fight(g)) { this.evT = 8; return; } const k = this.pick(); this.evT = k && this.begin(k) ? 45 + R() * 45 : 5;

@@ -3,21 +3,23 @@
 // and the vertex shader in fleet.js moves it, so a whole vehicle is one instanced draw (plus one for see-through glass up close).
 import * as THREE from 'three';
 import { parseDhk } from '../core/dhk.js';
+import { pictures, later, pause } from '../render/first.js';
 import bytes from '../../assets/models/vehicles.dhk';
 import atlasBytes from '../../assets/models/vehicles_atlas.webp';
 import dirtBytes from '../../assets/models/vehicles_dirt.webp';
 import livBytes from '../../assets/models/vehicles_livery.webp';
 
 const image = async (b) => createImageBitmap(new Blob([await b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-async function tex(b, srgb, wrap, aniso) {
+const swap = (t, o) => { if (!t) return o; t.dispose(); t.source = o.source; t.onUpdate = o.onUpdate; t.needsUpdate = true; return t; }; /* the real picture into a texture that has shown the small one */
+async function tex(b, srgb, wrap, aniso, old) {
   const i = await image(b), t = new THREE.Texture(i); t.onUpdate = () => i.close(); /* on the graphics card now */ t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = aniso;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return swap(old, t);
 }
 /** Bus paint schemes: four grey planes (distance fields, see tools/vehicles/livery.py) become one RGBA sheet, half size on phones. */
-async function planes(b, low, aniso) {
-  const i = await image(b), n = low ? 1024 : 2048, h = n / 2, c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n }), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, n, n); i.close?.();
-  const S = x.getImageData(0, 0, n, n).data, O = new Uint8Array(h * h * 4); for (let v = 0, o = 0; v < h; v++) for (let u = 0; u < h; u++, o += 4) for (let k = 0; k < 4; k++) O[o + k] = S[((v + (k >> 1) * h) * n + u + (k & 1) * h) * 4];
-  const t = new THREE.DataTexture(O, h, h); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
+async function planes(b, low, aniso, old) {
+  const i = await image(b), n = low ? 1024 : 2048, h = n / 2, O = new Uint8Array(h * h * 4), m = old ? 64 : h /* while the game runs: a strip per frame */, get = (y) => { const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, m) : Object.assign(document.createElement('canvas'), { width: n, height: m }), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, -y, n, n); return x.getImageData(0, 0, n, m).data; };
+  for (let y = 0; y < h; y += m) { const S = [get(y), get(y + h)]; for (let v = 0, o = y * h * 4; v < m; v++) for (let u = 0; u < h; u++, o += 4) for (let k = 0; k < 4; k++) O[o + k] = S[k >> 1][(v * n + u + (k & 1) * h) * 4]; if (old) await pause(); } i.close?.();
+  const t = new THREE.DataTexture(O, h, h); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return swap(old, t);
 }
 const LEFT = { 10: 13, 14: 15 }; /* doors: 10 front right, 13 front left, 14 rear right, 15 rear left; the file has the right ones only */
 /** One geometry from the chunks with g === glass. Half chunks are mirrored, wheel chunks copied to every wheel that uses them. */
@@ -49,8 +51,8 @@ function assemble(D, type, chunks, glass) {
 let cache = null;
 export function loadVehicles({ aniso = 4, low = false } = {}) {
   return cache ??= (async () => {
-    const D = parseDhk(await bytes), types = {};
+    const D = parseDhk(await bytes), types = {}, I = [livBytes, atlasBytes, dirtBytes], p = await pictures(['vehicles_livery', 'vehicles_atlas', 'vehicles_dirt'], I), make = [(b, t) => planes(b, low, aniso, t), (b, t) => tex(b, true, THREE.ClampToEdgeWrapping, aniso, t), (b, t) => tex(b, false, THREE.RepeatWrapping, 2, t)], T = await Promise.all(make.map((f, i) => f(p.b[i]).then((t) => { if (p.small) later([I[i]], ([u]) => f(u, t)); return t; })));
     for (const k in D.types) { const t = D.types[k]; types[k] = { ...t, lods: t.lods.map(ch => ({ body: assemble(D, t, ch, false), glass: assemble(D, t, ch, true) })) }; }
-    return { types, livery: await planes(livBytes, low, aniso), atlas: await tex(atlasBytes, true, THREE.ClampToEdgeWrapping, aniso), dirt: await tex(dirtBytes, false, THREE.RepeatWrapping, 2) };
+    return { types, livery: T[0], atlas: T[1], dirt: T[2] };
   })();
 }

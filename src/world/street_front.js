@@ -22,7 +22,7 @@ export const dressed = (E, b, i) => (last && last.M === E.M && last.k === E.k ? 
 function index(S) { let T = IDX.get(S); if (T) return T; IDX.set(S, T = { up: new Map(), shop: new Map() }); const [r0, n] = S.set.cell; for (let r = r0; r < r0 + n; r++) for (let s = 0; s < 256; s++) { const u = S.rows[r][cellHash(s, 0, 77) % 8], g = S.rows[r][8 + cellHash(s, 0, 0) % 4]; if (!T.up.has(u)) T.up.set(u, []); T.up.get(u).push([r, s]); if (!T.shop.has(g)) T.shop.set(g, []); T.shop.get(g).push([r, s]); } return T; }
 
 export function streetFront(E) {
-  const { M, S, k, cx, cz, ox, oz, C, u, G, D, hi, lamps, circles, rects } = E, plan = frontPlan(M, S, k, cx, cz, G), X = C.X, T = index(S), W1 = [1, 1, 1], board = fresh(); if (!plan.size || !X) return;
+  const { M, S, k, cx, cz, ox, oz, C, u, G, D, hi, lamps, circles, rects } = E, plan = frontPlan(M, S, k, cx, cz, G), X = C.X, T = index(S), W1 = [1, 1, 1], board = fresh(cx, cz); if (!plan.size || !X) return;
   let m, fy = 0; const V = (x, y, z) => { X.P.push((m[0] * x + m[6] * z + m[9]) * 64, y * 64, (m[2] * x + m[8] * z + m[11]) * 64, 0); };
   /** Quad of facade material. t = [left, bottom, right, top] in tiles (picture fractions, floors), w = the four style bytes, c = colour. */
   const face = (a, b, c, d, n, t, w, col) => { const i = X.P.length / 4; V(...a); V(...b); V(...c); V(...d); const nx = (m[0] * n[0] + m[6] * n[2]) * 127, ny = n[1] * 127, nz = (m[2] * n[0] + m[8] * n[2]) * 127; for (let j = 0; j < 4; j++) { X.N.push(nx, ny, nz, 0); X.W.push(...w); X.C.push(...col); } const l = 256 - t[0] * 256, r = 256 - t[2] * 256, y0 = t[1] * 256, y1 = t[3] * 256; X.T.push(l, y0, r, y0, r, y1, l, y1); X.I.push(i, i + 1, i + 2, i, i + 2, i + 3); };

@@ -1,0 +1,26 @@
+// The long wall on the south side of Banani Road 11: whitewashed and weathered panels at its west end, bright paintings from there to the bridge, wire on top. Invented pictures, no words.
+import { mat } from './geo.js'; import { LAYER as L } from './layers.js';
+const P = (c, d = 0.3) => mat(L.plaster, c, { dirt: d }), GROUND = ['#d9a514', '#b3262d', '#1f8f78', '#d8641c', '#2b6fae', '#7fa52c', '#c23a6b'].map(c => P(c)), INK = P('#17181b', 0.15), WHITE = P('#ece7da'), WORN = ['#dedacf', '#cfcabd', '#a9a59a', '#e6e3da'].map(c => P(c, 0.9)), FRAME = P('#a7a296', 0.8), CAP = mat(L.smooth, '#b3ada0', { dirt: 0.6 }), WIRE = mat(L.metal, '#4a4644', { rough: 1, metal: 0.3 });
+/** Does this piece of plot wall belong to it? */
+export const isLongWall = (x, z) => x > 4182 && x < 4316 && z > 1868 && z < 1894;
+/** The wall from (x, z) along (ux, uz) over l metres; cells as in tracks.js. */
+export function longWall(cells, x, z, ux, uz, l, low) {
+  const n = Math.max(1, Math.round(l / 4.1)), m = l / n, h = m / 2, T = 2.05, s = ux > 0 ? -1 : 1 /* the street lies north of it */;
+  for (let i = 0; i < n; i++) {
+    const X = x + ux * m * (i + 0.5), Z = z + uz * m * (i + 0.5), u = cells.at(X, Z).u; let q = (Math.abs(Math.floor(X * 8) * 7919 + Math.floor(Z * 8) * 104729) % 2147483000) + 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); u.frame(X, 0, Z, Math.atan2(-uz, ux));
+    const art = X > 4259, a = (i * 3 + ((r() * 2) | 0) + (x > 4270 ? 2 : 0)) % 7, G = (k) => GROUND[(a + k) % 7]; u.setMat(FRAME); u.box(-h, 0, -0.1, h, T, 0.1, 'zZ'); u.box(-h - 0.12, 0, -0.14, -h + 0.12, T + 0.05, 0.14, 'xXzZY'); u.setMat(CAP); u.box(-h, T, -0.13, h, T + 0.07, 0.13, 'zZY');
+    let o = 0.104; const poly = (V, M) => { u.setMat(M); u.grow(V.length, (V.length - 2) * 3); const K = V.map(([a, b]) => u.v(a, b, s * o, 0, 0, s, a, b)); for (let k = 1; k + 1 < K.length; k++) s > 0 ? u.tri(K[0], K[k], K[k + 1]) : u.tri(K[0], K[k + 1], K[k]); }, up = () => { o += 0.004; };
+    const rect = (a, b, c, d, M) => poly([[a, b], [c, b], [c, d], [a, d]], M), disc = (cx, cy, R, M, k = low ? 9 : 16) => poly(Array.from({ length: k }, (_, j) => [cx + Math.cos(j / k * 6.283) * R, cy + Math.sin(j / k * 6.283) * R]), M), limb = (a, b, c, d, w, M) => { let nx = b - d, ny = c - a; const e = Math.hypot(nx, ny) || 1; nx *= w / e; ny *= w / e; const V = [[a + nx, b + ny], [a - nx, b - ny], [c - nx * 0.7, d - ny * 0.7], [c + nx * 0.7, d + ny * 0.7]]; poly(V, M); };
+    const w = h - 0.13; if (!art) { rect(-w, 0.12, w, T - 0.05, WORN[(r() * 4) | 0]); up(); if (r() < 0.6) { const c = (r() - 0.5) * w, b = 0.4 + r() * 0.5; rect(c - 0.7, b, c + 0.75, b + 0.8, WORN[(r() * 3) | 0]); } }
+    else {
+      rect(-w - 0.02, 0.06, w + 0.02, T - 0.02, G(0)); up(); const wave = (y, d, M) => { const k = low ? 5 : 9, f = r() * 6; for (let j = 0; j < k; j++) { const A = -w + 2 * w * j / k, B = -w + 2 * w * (j + 1) / k; poly([[A, 0.06], [B, 0.06], [B, y + Math.sin(f + (j + 1) * 6.5 / k) * d], [A, y + Math.sin(f + j * 6.5 / k) * d]], M); } }; const kind = (i + a) % 6, c = (r() - 0.5) * w * 0.7;
+      if (kind !== 4) { disc(c + 0.3, 1.25, 0.6, kind % 2 ? WHITE : G(3)); up(); } wave(0.62, 0.17, G(1)); up(); wave(0.34, 0.12, G(5)); up();
+      if (kind === 0 || kind === 3) { /* a player with the ball */ const f = r() < 0.5 ? 1 : -1; disc(c, 1.66, 0.13, INK); limb(c, 1.52, c - 0.08 * f, 0.98, 0.17, INK); limb(c - 0.08 * f, 1.02, c + 0.42 * f, 0.72, 0.085, INK); limb(c + 0.42 * f, 0.72, c + 0.78 * f, 0.86, 0.065, INK); limb(c - 0.1 * f, 1.02, c - 0.24 * f, 0.28, 0.09, INK); limb(c + 0.05 * f, 1.46, c + 0.5 * f, 1.3, 0.055, INK); limb(c - 0.05 * f, 1.46, c - 0.5 * f, 1.62, 0.055, INK); up(); disc(c + 1.08 * f, 0.98, 0.14, WHITE); }
+      else if (kind === 1) { /* birds over water */ for (let k = 0; k < 3; k++) { const bx = -w * 0.6 + k * w * 0.55 + r() * 0.2, by = 1.15 + r() * 0.6; limb(bx, by, bx - 0.32, by + 0.2, 0.07, INK); limb(bx, by, bx + 0.32, by + 0.2, 0.07, INK); } up(); }
+      else if (kind === 2) { /* a boat with a sail */ poly([[c - 0.8, 0.86], [c - 0.45, 0.6], [c + 0.45, 0.6], [c + 0.85, 0.88]], INK); poly([[c - 0.05, 0.9], [c + 0.62, 0.95], [c + 0.02, 1.8]], WHITE); limb(c - 0.08, 0.85, c - 0.06, 1.85, 0.03, INK); up(); }
+      else if (kind === 4) { /* flowers */ for (let k = 0; k < 3; k++) { const fx = -w * 0.62 + k * w * 0.62, fy = 1.1 + r() * 0.45; limb(fx, 0.3, fx, fy, 0.035, GROUND[2]); up(); for (let j = 0; j < 5; j++) disc(fx + Math.cos(j * 1.257) * 0.2, fy + Math.sin(j * 1.257) * 0.2, 0.15, k % 2 ? WHITE : G(4), 7); up(); disc(fx, fy, 0.12, INK, 8); } }
+      else { /* a kite and a child */ disc(c - 0.7, 0.98, 0.1, INK); limb(c - 0.7, 0.9, c - 0.72, 0.5, 0.12, INK); limb(c - 0.66, 0.84, c - 0.36, 1.02, 0.04, INK); limb(c - 0.36, 1.02, c + 0.75, 1.5, 0.012, INK); up(); poly([[c + 0.75, 1.22], [c + 1.05, 1.54], [c + 0.75, 1.86], [c + 0.45, 1.54]], G(6)); up(); poly([[c + 0.75, 1.22], [c + 1.05, 1.54], [c + 0.75, 1.54]], WHITE); }
+    }
+    if (!low) { u.setMat(WIRE); u.small(2); u.rod([-h, T, 0], [-h, T + 0.42, s * 0.2], 0.018, 3, 0.018); for (const [y, d] of [[0.2, 0.09], [0.4, 0.19]]) u.box(-h, T + y, s * d - 0.006, h, T + y + 0.012, s * d + 0.006, 'zZY'); u.small(0); }
+  }
+}

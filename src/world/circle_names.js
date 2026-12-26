@@ -2,6 +2,16 @@
 // All names are invented. id, pic: the street picture the board was placed after (docs/streetview, not in the repository), house and side: wall as in circle_data.js, x: metres from the left end of the wall as seen from the street, y: lower edge, z: metres in front of the wall, w and h: size.
 // bn: big line, en: small line, more: third line. look: colours and drawing (LOOK in circle_signs.js). at: [x, z, nx, nz] instead of house and side for boards that hang on no house.
 export const NAMES = [
+  // the flying ground at Kalshi (field_club.js): over the gate, on the hangar, on the hut
+  { id: 'flyclub', at: [1125.5, -1852.2, 0, 1], x: 0, y: 4.62, z: 0.12, w: 7, h: 1.25, look: 'sky', bn: 'কালশী উড়াল ক্লাব', en: 'KALSHI FLYING CLUB' },
+  { id: 'flyhangar', at: [1112.98, -1906.71, 0.8647, -0.5023], x: 0, y: 5.6, z: 0.3, w: 8, h: 1.2, look: 'sky', bn: 'কালশী উড়াল ক্লাব', en: 'KALSHI FLYING CLUB' },
+  { id: 'flyhut', at: [1118.67, -1890.83, 0.8647, -0.5023], x: 0, y: 2.62, z: 0.1, w: 3.2, h: 0.62, look: 'linen', bn: 'ক্লাবঘর • চা • নাস্তা', en: '' },
+  // the bus station at Kalshi (depot.js): over the way out, one board per platform, the booth
+  { id: 'busdepot', at: [760.60, -1652.22, -0.1761, -0.9844], x: -4.95, y: 5.32, z: 0.13, w: 9.9, h: 1.5, look: 'sky', bn: 'কালশী বাসস্ট্যান্ড', en: 'KALSHI BUS STATION' },
+  { id: 'busbay0', at: [750.79, -1649.42, -0.1761, -0.9844], x: -1.24, y: 3.46, z: 0.05, w: 2.48, h: 0.48, look: 'sky', bn: 'লোকাল বাস', en: '' },
+  { id: 'busbay1', at: [758.47, -1650.80, -0.1761, -0.9844], x: -1.24, y: 3.46, z: 0.05, w: 2.48, h: 0.48, look: 'orangebig', bn: 'প্রিমিয়াম কোচ', en: '' },
+  { id: 'busbay2', at: [766.15, -1652.17, -0.1761, -0.9844], x: -1.24, y: 3.46, z: 0.05, w: 2.48, h: 0.48, look: 'linen', bn: 'নগর দোতলা', en: '' },
+  { id: 'busbooth', at: [751.23, -1631.95, -0.1761, -0.9844], x: -1.2, y: 2.08, z: 0.05, w: 2.4, h: 0.5, look: 'cream', bn: 'টিকেট', en: '' },
   // Road 8 and the crossing with the east road
   { id: 'general-store', pic: 'crossing h260, h352', house: '692.7,-2014.4', side: 's', x: 4.55, y: 2.62, z: 1.02, w: 2.95, h: 0.78, look: 'ginger', bn: 'মায়ের আঁচল স্টোর', en: 'MAYER ACHOL GENERAL STORE' },
   { id: 'general-store-corner', pic: 'crossing h260, h352', house: '692.7,-2014.4', side: 'e', x: -0.75, y: 2.62, z: 1.02, w: 2.7, h: 0.78, look: 'ginger', bn: 'মায়ের আঁচল স্টোর', en: 'চাল • ডাল • তেল • আদা' },

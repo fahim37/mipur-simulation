@@ -1,6 +1,6 @@
 // Raw arrays from Geo -> three.js geometry.
 import * as THREE from 'three';
-import { depthMat } from '../render/shade.js'; import { tile } from './grid.js'; import { OCC } from '../render/occlude.js';
+import { depthMat } from '../render/shade.js'; import { tile, packLeaf } from './grid.js'; import { OCC } from '../render/occlude.js';
 /** Shadow material for tiled meshes (its own material, so three.js never has to swap programs between tiled and plain casters). */
 export const tileDepth = depthMat({ name: 'tile', side: THREE.FrontSide });
 /** Metres at which parts of class 0 to 3 (see tile() in grid.js) are left out: about one pixel wide there. LOD.p is where the player's camera last was. */
@@ -43,8 +43,8 @@ export function unview(groups) { for (let i = 0; i < _off.length; i++) _off[i].l
  *  stations and viaduct in a handful of calls. mats: Map(material -> { kind: 'uber' | 'leaf' | 'atlas', lod, depth, far }). */
 export function tileScene(scene, mats, size = 32) {
   const L = new Map(); let n = 0; scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || !mats.has(o.material) || !o.geometry.index || o.parent !== scene || !o.visible) return; const k = o.material.id + ':' + o.layers.mask + ':' + o.userData.casc + ':' + o.renderOrder; (L.get(k) || L.set(k, []).get(k)).push(o); });
-  for (const A of L.values()) { const o0 = A[0], m = mats.get(o0.material), cat = (f) => { const a = A.map(o => f(o.geometry.attributes)); if (!a[0]) return undefined; const q = new a[0].constructor(a.reduce((s, v) => s + v.length, 0)); let k = 0; for (const v of a) { q.set(v, k); k += v.length; } return q; };
-    const d = { P: cat(g => g.position.array), N: cat(g => (g.normal.data || g.normal).array), T: cat(g => g.uv.array), C: cat(g => g.aCol.array), X: cat(g => g.aMat?.array), S: cat(g => g.aSway?.array) }; d.I = new Uint32Array(A.reduce((s, o) => s + o.geometry.index.count, 0)); let b = 0, k = 0; const J = []; /* stalls.js: their vertices move up behind those of the meshes before */ for (const o of A) { for (const [id, v0, v1] of o.userData.loose || []) J.push([id, v0 + b, v1 + b]); const I = o.geometry.index.array; for (let i = 0; i < I.length; i++) d.I[k++] = I[i] + b; b += o.geometry.attributes.position.count; }
+  for (const A of L.values()) { const o0 = A[0], m = mats.get(o0.material), cat = (f) => { const a = A.map(o => f(o.geometry.attributes, o.geometry)); if (!a[0]) return undefined; const q = new a[0].constructor(a.reduce((s, v) => s + v.length, 0)); let k = 0; for (const v of a) { q.set(v, k); k += v.length; } return q; };
+    const d = { P: cat(g => g.position.array), N: cat(g => (g.normal.data || g.normal).array), T: cat(g => g.uv.array), C: cat(g => g.aCol.array), X: cat(g => g.aMat?.array), S: cat((g, G) => G.userData.S) }; d.I = new Uint32Array(A.reduce((s, o) => s + o.geometry.index.count, 0)); let b = 0, k = 0; const J = []; /* stalls.js: their vertices move up behind those of the meshes before */ for (const o of A) { for (const [id, v0, v1] of o.userData.loose || []) J.push([id, v0 + b, v1 + b]); const I = o.geometry.index.array; for (let i = 0; i < I.length; i++) d.I[k++] = I[i] + b; b += o.geometry.attributes.position.count; }
     tile(d, { size, lod: !!m.lod, thin: !!m.thin }); const g = toGeometry(d, m.kind, true); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.computeBoundingSphere(); const q = new TileMesh(shed(g), o0.material, d); q.name = 'structures'; q.matrixAutoUpdate = false; q.layers.mask = o0.layers.mask; q.renderOrder = o0.renderOrder; Object.assign(q.userData, o0.userData); delete q.userData.loose; if (J.length) q.userData.loose = J; if (m.depth) q.userData.depth ??= m.depth; if (m.far) q.far = m.far; if (m.kind === 'leaf') q.pad = 0.12; for (const o of A) { scene.remove(o); o.geometry.dispose(); } scene.add(q); n++; }
   return n;
 }
@@ -56,16 +56,16 @@ export function shed(g) { for (const n in g.attributes) { const a = g.attributes
 /** The index buffer three.js has just made: game/stalls.js takes single things out of it. GLOF.gl is set when the picture is set up. */
 export const GLOF = { gl: null }; const _dropI = function () { this.glb = GLOF.gl?.getParameter(34965 /* what is bound as index buffer */); _drop.call(this); };
 export function toGeometry(d, kind = 'uber', bare = false) {
-  const g = new THREE.BufferGeometry(); const n = d.P.length / 3;
+  const g = new THREE.BufferGeometry(), n = d.P.length / 3, leaf = kind === 'leaf'; if (leaf) { packLeaf(d, bare); if (!bare) g.userData.S = d.S; /* exact, for tileScene */ }
   g.setAttribute('position', new THREE.BufferAttribute(d.P, 3));
   const N = new THREE.InterleavedBuffer(d.N, 4);
   g.setAttribute('normal', new THREE.InterleavedBufferAttribute(N, 3, 0, true));
-  g.setAttribute('uv', new THREE.BufferAttribute(d.T, 2));
+  g.setAttribute('uv', new THREE.BufferAttribute(d.T, 2, d.T.BYTES_PER_ELEMENT === 2));
   if (kind === 'uber') {
     g.setAttribute('aCol', new THREE.BufferAttribute(d.C, 4, true));
     g.setAttribute('aMat', new THREE.BufferAttribute(d.X, 4, false));
   } else g.setAttribute('aCol', new THREE.BufferAttribute(d.C, 4, true));
-  if (d.S) g.setAttribute('aSway', new THREE.BufferAttribute(d.S, 1));
+  if (leaf) g.setAttribute('aSway', new THREE.InterleavedBufferAttribute(N, 4, 0, true)); // the same numbers, once on the card: the shader takes the fourth
   if (bare) return g;
   g.setIndex(new THREE.BufferAttribute(n > 65535 ? d.I : Uint16Array.from(d.I), 1));
   g.computeBoundingSphere(); g.computeBoundingBox();

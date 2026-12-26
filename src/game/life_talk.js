@@ -35,7 +35,7 @@ export class Talk {
   }
   end() { const p = this.who; this.who = null; this.open(false); if (p && p.job === 'talk') { this.p.quit(p); if (this.seller) { p.st = 'idle'; p.t = 1e6; p.sells = true; p.c.clip = 'talk'; } } }
   talking(dt, inp) {
-    const g = this.g, P = g.player, p = this.who; this.t += dt; if (p.gone || p.job !== 'talk' || p.st !== 'idle' || P.st !== 'foot' || P.dead || Math.hypot(p.c.x - P.x, p.c.z - P.z) > 3.4 || g.police.stars) return this.end(); if (this.busy > 0) { if ((this.busy -= dt) <= 0) { if (this.next) { const f = this.next; this.next = null; f(); } else if (this.n >= 4) this.end(); else if (this.who) this.open(true); } }
+    const g = this.g, P = g.player, p = this.who; this.t += dt; if (p.gone || p.job !== 'talk' || p.st !== 'idle' || P.st !== 'foot' || P.dead || Math.hypot(p.c.x - P.x, p.c.z - P.z) > 3.4 || g.police.stars || g.jobs?.near && !g.jobs.cur /* he stands in the circle of a job: the key belongs to that */) return this.end(); if (this.busy > 0) { if ((this.busy -= dt) <= 0) { if (this.next) { const f = this.next; this.next = null; f(); } else if (this.n >= 4) this.end(); else if (this.who) this.open(true); } }
     else if (inp?.hit('action') && this.t > 0.25) { inp.eat('action'); this.act(this.offer ? 'yes' : 'greet'); } else if (this.t > 14) this.end();
   }
   act(k) {

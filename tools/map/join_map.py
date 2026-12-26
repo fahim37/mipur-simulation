@@ -12,6 +12,17 @@ A.update(dV=np.zeros(0, 'f4'), dI=np.zeros(0, 'u4'), dS=np.zeros(0, 'f4'), dSF=n
 # the turn at the end of the old flyover: its deck, its parapet and its road go
 dead = [e for e in range(len(A['eN'])) if A['eF'][e] & 2 and P0[eo[e]:eo[e + 1], 0].min() > 3051.9]; V = A['fV'].reshape(-1, 3); I = A['fI'].reshape(-1, 3); A['fI'] = I[~(V[I, 0].mean(1) > 3052)].ravel(); S = A['fS'].reshape(-1, 6); ok = (S[:, 0] + S[:, 3]) / 2 < 3051.95; log('old turn: road', dead, 'triangles', len(I) - len(A['fI']) // 3, 'edge pieces', int((~ok).sum())); A['fS'] = S[ok].ravel(); A['fSF'] = A['fSF'][ok]
 ARG = sys.argv[1:]; TO = ARG[ARG.index('--out') + 1] if '--out' in ARG else os.path.join(OUT, 'dhaka.dhk'); ARG = ARG[:ARG.index('--out')] if '--out' in ARG else ARG; load_ = lambda q: pickle.load(open(os.path.join(os.environ.get('REGION_OUT') if os.environ.get('REGION_OUT') and os.path.exists(os.path.join(os.environ['REGION_OUT'], f'region_{q}.pkl')) else OUT, f'region_{q}.pkl'), 'rb')); TAKES = [load_(q)['takes'] for q in ARG if q == 'dhaka']  # what the later region takes out of the earlier one
+def type_index(names, used, T, near=9):
+    """Numbers of a region's house types in the joined list T, which grows. The number is one byte in the map, so there is room for 255: a paint that differs by less than `near` steps from one of the same front takes that one, types without a house stay out."""
+    o = np.zeros(len(names), int); rgb = lambda t: [int(t[-6:][k:k + 2], 16) for k in (0, 2, 4)]
+    for i, t in enumerate(names):
+        if i not in used: continue
+        if t not in T:
+            c = [(max(abs(a - b) for a, b in zip(rgb(t), rgb(q))), j) for j, q in enumerate(T) if q.count(':') == 2 and q.rsplit(':', 1)[0] == t.rsplit(':', 1)[0]] if t.count(':') == 2 else []; d, j = min(c, default=(99, 0))
+            if d < near: o[i] = j; continue
+            T.append(t)
+        o[i] = T.index(t)
+    assert len(T) <= 255, f'{len(T)} house types, one byte holds 255'; return o
 for nm in ARG:
     D = load_(nm); cs = D['cs']; ix = {tuple(c): i for i, c in enumerate(cs)}; b = D['bounds']; bounds = [min(bounds[0], b[0]), min(bounds[1], b[1]), max(bounds[2], b[2]), max(bounds[3], b[3])]
     gk, gr, gn, gx, st = [], [], [], [], []
@@ -38,7 +49,7 @@ for nm in ARG:
         p = shapely.get_coordinates(arr[i].exterior)[:-1]; r = role[off[i]:off[i + 1]]; c = np.array(cs[cid[i]])
         if len(p) > 250: p = p[::len(p) // 125 + 1]; r = np.ones(len(p), np.uint8)
         bn.append(len(p)); bx.append(p - c * CH); br.append(r)
-    add('bStart', np.cumsum(np.bincount(cid[order], minlength=len(cs))) + A['bStart'][-1]); add('bN', bn); add('bXZ', i16(np.concatenate(bx) * 32)); add('bRole', np.concatenate(br)); add('bLv', D['lv'][order]); T0 = meta['btypes'] = list(meta['btypes']); T0 += [t for t in D['types'] if t not in T0]; add('bTy', np.array([T0.index(t) for t in D['types']])[D['ty'][order]]); add('bShop', shop[order])
+    add('bStart', np.cumsum(np.bincount(cid[order], minlength=len(cs))) + A['bStart'][-1]); add('bN', bn); add('bXZ', i16(np.concatenate(bx) * 32)); add('bRole', np.concatenate(br)); add('bLv', D['lv'][order]); T0 = meta['btypes'] = list(meta['btypes']); add('bTy', type_index(D['types'], set(D['ty'][order].tolist()), T0)[D['ty'][order]]); add('bShop', shop[order])
     for i, c in enumerate(cs): slot[tuple(c)] = K + i
     K += len(cs)
     # roads

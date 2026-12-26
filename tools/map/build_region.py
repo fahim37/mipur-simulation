@@ -316,6 +316,10 @@ def main():
         else: gone[b_] = True
     arr, lv, ty, db, dm = (v[~gone] for v in (arr, lv, ty, db, dm)); log('houses in a deck: moved back', back, 'made lower', low_, 'gone', int(gone.sum()))
     role, own, _ = wall_roles(arr, np.array(main_ + lane, dtype=object), np.array(main_ + walk, dtype=object)); log(len(arr), 'houses, wall roles', np.bincount(role))
+    # a wall that looks at a main road over an open forecourt is a front too (role 2), or bathroom pipes and bare plaster look at the road
+    p_ = [shapely.get_coordinates(q.exterior)[:-1] for q in arr]; q_ = np.concatenate([np.roll(v, -1, 0) for v in p_]); p_ = np.concatenate(p_); d_ = q_ - p_; l_ = np.hypot(*d_.T) + 1e-9; m_ = np.where((role == 1) & (l_ > 4))[0]; c_ = (p_[m_] + q_[m_]) / 2; n_ = np.c_[d_[m_, 1], -d_[m_, 0]] / l_[m_, None]
+    ray = shapely.linestrings(np.stack([c_ + n_ * .4, c_ + n_ * 24], 1)); hit = np.full(len(m_), 99.); a_, b_ = STRtree(np.array(main_, dtype=object)).query(ray, predicate='intersects'); np.minimum.at(hit, a_, shapely.distance(shapely.points(c_[a_]), shapely.intersection(ray[a_], np.array(main_, dtype=object)[b_])))
+    w_ = shapely.linestrings(np.stack([c_ + n_ * .4, c_ + n_ * np.maximum(.5, np.minimum(hit, 24.))[:, None]], 1)); a_, _ = STRtree(arr).query(w_, predicate='intersects'); ok = hit < 90; ok[a_] = False; role[m_[ok]] = 2; log('walls that see a main road over a forecourt', int(ok.sum()))
     if S: import green_south; GR = green_south.green(areas, rel_or_ring, xz, R, surf, arr, main_, lane, walk, path, low, A, D, S, dom, log); A['grass'] += GR['grass']; path = path + GR['path']
     g = dict(low=[low], main=main_, lane=lane, twin=twin, walk=walk, path=path, fly=[r['line'] for r in R if r['fly']], **A)
     from multiprocessing import Pool
@@ -343,5 +347,6 @@ def main():
     xr = unary_union(main_ + lane).buffer(.6)
     o_ = dict(walls=[shapely.get_coordinates(l) for l in ws + pw + qf + [q for _, q in gf]], wkind=[0] * len(ws) + [1] * len(pw) + [2] * len(qf) + [k for k, _ in gf], types=TY, trees=np.array(trees), R=R, arr=arr, lv=lv, ty=ty, role=role, own=own, db=db, dm=dm, res=res, cs=sq, shut=shutp, decks=decks, seam=seam, rails=[(shapely.get_coordinates(q), f) for l in rails for g_, f in ((l.difference(xr), 0), (l.intersection(xr), 1)) for q in getattr(g_, 'geoms', [g_]) if q.length > .5], nodes=nodes, bounds=b)
     if S: x_, o_['rails'], o_['nodes'] = S.extra(o_['rails'], nodes, lambda e: ((e['lon'] - LO) * KX, -(e['lat'] - LA) * KZ)); o_.update(x_)
+    import clear_walls; clear_walls.clear(o_)  # no plot wall in a roadway
     pickle.dump(o_, open(os.path.join(os.environ.get('REGION_OUT') or os.path.join(ROOT, 'assets', 'map'), f'region_{nm}.pkl'), 'wb')); log('saved')
 if __name__ == '__main__': main()

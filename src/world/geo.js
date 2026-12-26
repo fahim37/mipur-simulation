@@ -75,7 +75,7 @@ export class Geo {
     if (this.ni + ni > this.I.length) { const B = new Uint32Array(Math.max(this.I.length * 2, this.ni + ni)); B.set(this.I); this.I = B; }
   }
   v(x, y, z, nx, ny, nz, u, v) {
-    const i = this.n++, m = this.m, p = i * 3, q = i * 4;
+    if (this.n * 3 >= this.P.length) this.grow(1, 0); /* a builder that forgot to ask for room: its corner would be lost */ const i = this.n++, m = this.m, p = i * 3, q = i * 4;
     this.P[p] = m[0] * x + m[3] * y + m[6] * z + m[9];
     this.P[p + 1] = m[1] * x + m[4] * y + m[7] * z + m[10];
     this.P[p + 2] = m[2] * x + m[5] * y + m[8] * z + m[11];
@@ -86,7 +86,7 @@ export class Geo {
     if (this.S) this.S[i] = this.sway;
     return i;
   }
-  tri(a, b, c) { const I = this.I; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
+  tri(a, b, c) { if (this.ni + 3 > this.I.length) this.grow(0, 3); const I = this.I; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
   /** Quad a,b,c,d counter-clockwise seen from the normal side. */
   quad(a, b, c, d, n, ta, tb, tc, td) {
     this.grow(4, 6);

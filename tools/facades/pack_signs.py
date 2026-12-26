@@ -7,7 +7,7 @@ im = Image.open(os.path.join(src, 'signs.png')).convert('RGB'); p = os.path.join
 R = json.load(open(os.path.join(src, 'signs.json'), encoding='utf8'))
 A = [(k, *v['r']) for k, v in R.items()]
 for i, a in enumerate(A):   # sanity: inside the sheet, no overlaps
-    assert a[1] >= 0 and a[2] >= 0 and a[1] + a[3] <= 4096 and a[2] + a[4] <= 4096, a
+    assert a[1] >= 0 and a[2] >= 0 and a[1] + a[3] <= 4096 and a[2] + a[4] <= 5120, a
     for b in A[i+1:]: assert a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2], (a, b)
 json.dump(R, open(os.path.join(dst, 'signs.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 c = {}

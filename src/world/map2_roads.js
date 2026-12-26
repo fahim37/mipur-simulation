@@ -57,7 +57,7 @@ function south(M, g, low) {
   // the old garden wall with bushes before it and tall trees behind it, north of the road
   H.wall(B(-1760, -1390), N, (x, z, y, w, i) => X.yardWall(M, x, z, y, w, i, 2, r, low)); H.trees(B(-1760, -1390), N, 9, 7, 12.5, { jit: 3 }); H.trees(B(-1760, -1390), N, 15, 11, 13, { jit: 4 }); H.trees(B(-1760, -1390), N, 2.6, 8, 1.5, { jit: 0.6, on: [0, 3, 5], fn: (m, x, z, h, q, lo) => bush(m, x, z, 1.1, q, lo) }); lap('garden');
   // coaches waiting on the ground behind the footpath, before the shops take it
-  for (const [x0, x1, side] of low ? [[-2600, -2450, S]] : [[-2650, -2250, S], [-2250, -1950, S], [-1000, -800, N]]) H.rank(B(x0, x1), side, 'bus', low ? 2 : 6, 2.7, 10.6, 21, 6.3, PI / 2, [-1]);
+  for (const [x0, x1, side] of low ? [[-2600, -2450, S]] : [[-2650, -2250, S], [-2250, -1950, S], [-1000, -800, N]]) H.rank(B(x0, x1), side, 'bus', low ? 2 : 6, 2.7, 9.3, 21, 6.3, PI / 2, [-1]);
   H.boards(B(-2700, -430), MR, 3); H.shops(B(-2700, -430), MR); lap('shops'); H.wall(B(-2700, -430), MR, (x, z, y, w, i) => i % 9 === 4 ? X.yardGate(M, x, z, y, w, '#2f62a0', low) : F.adWall(M, x, z, y, w, i, r, low)); H.trees(B(-2700, -430), MR, 12, 13, 10, { jit: 4 }); lap('walls');
   H.goods(B(-2700, -430), MR, low ? 28 : 22, [...CARGO, 'jersey', 'clothes'], 0.5, 3.6); H.rank(B(-2700, -1900), N, 'cng', 8, 1.4, 2.8, 26, 2.3, PI / 2, [-1]); lap('life');
   // Darus Salam Road south of the open ground: mast trees in the median, a long plain wall, trees

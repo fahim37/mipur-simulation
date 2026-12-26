@@ -25,7 +25,7 @@ export class Sky {
         vec2 q = p + normalize( uSunDir.xz + 1e-3 ) * 0.035; float m = textureLod( uN, q * 0.5, 0.0 ).r * 0.62 + textureLod( uN, q * 1.7 + 0.3, 0.0 ).r * 0.38; return vec2( a * smoothstep( 0.012, 0.13, d.y ), clamp( 0.62 + ( n - m ) * 3.2 - a * 0.22, 0.0, 1.25 ) ); }
       void main() { vec3 d = normalize( vD ); float y = max( d.y, 0.0 ), s = max( dot( d, uSunDir ), 0.0 ); vec3 c = mix( uHor, uZen, pow( clamp( y * 1.25, 0.0, 1.0 ), 0.62 ) );
         c = mix( c, uFogSun, ( 0.34 * pow( s, 5.0 ) + 0.4 * pow( s, 48.0 ) ) * ( 1.0 - uNight ) * ( 1.0 - 0.6 * y ) );
-        ${env ? '' : 'if ( uNight > 0.3 && d.y > 0.0 ) { vec3 q = floor( d * 240.0 ); float st = step( 0.9975, h3( q ) ); c += st * vec3( 0.55, 0.6, 0.7 ) * ( uNight - 0.3 ) * y * ( 0.7 + 0.3 * sin( uTime * 3.0 + q.x ) ); }'}
+        ${env ? '' : 'if ( uNight > 0.3 && d.y > 0.0 ) { vec3 q = floor( d * 240.0 ); float st = step( 0.9975, h3( q ) ); if ( st > 0.0 ) { vec3 f = d * 240.0 - q - 0.5; st = 1.0 - smoothstep( 0.12, 0.42, length( f - d * dot( f, d ) ) ); } /* a round point, not the ragged cut of its cell */ c += st * vec3( 0.75, 0.8, 0.92 ) * ( uNight - 0.3 ) * y * ( 0.7 + 0.3 * sin( uTime * 3.0 + q.x ) ); }'}
         float mo = dot( d, uMoon ); c += vec3( 0.9, 0.93, 1.0 ) * uNight * ( smoothstep( 0.99985, 0.9999, mo ) * 1.6 + 0.05 * pow( max( mo, 0.0 ), 300.0 ) );
         vec2 k = cl( d ); vec3 lit = uAmbSky * 0.95 + uAmbHor * 0.35 + uSunCol * 0.20 * k.y + uFogSun * pow( s, 8.0 ) * 0.4 * ( 1.0 - uNight ); c = mix( c, lit, k.x * 0.93 );
         c += uSunCol * ( smoothstep( 0.99987, 0.99995, s ) * 5.0 * ( 1.0 - k.x ) + 0.05 * pow( s, 90.0 ) ) * uDisc;

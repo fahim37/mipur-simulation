@@ -1,6 +1,6 @@
 // What hangs over a point of the ground: flyovers, the metro, footbridges, stairs. One test for all who plant trees or set up poles, so that no branch, pole or cable comes up through a deck or over its rail.
 // A worker says once which map it works on (setOver); kit.js, detail.js, cells.js and the tree makers ask from then on. Every part of the map brings its own decks (dV, dI); the old flyover, the metro and the footbridges are always there.
-import { SPANS } from './over_data.js';
+import { SPANS } from './over_data.js'; import { freeAir } from './field_data.js';
 /** Metres a crown keeps from the rail and from the underside; metres of parapet that things of the street may not enter either. */
 const SIDE = 0.8, BELOW = 0.5, RAIL = 0.45, CELL = 16;
 class Roofs {
@@ -31,7 +31,7 @@ export function setOver(m, x = 0, z = 0) { M = m; ox = x; oz = z; }
 /** The decks of a part of the map, for workers that hold several parts; without D they are forgotten. */
 export function partOver(m, id, D) { m.decks ??= new Map(); if (D && D.dI.length) m.decks.set(id, [D.dV, D.dI]); else m.decks.delete(id); }
 /** What is over a point: { y: lowest surface, p: how high a plant may grow }, both Infinity in the open. The same object every time. */
-export function over(x, z, m = SIDE) { O.y = O.p = Infinity; if (!M) return O; x += ox; z += oz; (M._ov ??= always(M)).ask(x, z, m, O); if (M.decks) for (const d of M.decks.values()) of(d[0], d[1]).ask(x, z, m, O); else if (M.A.dI?.length) of(M.A.dV, M.A.dI).ask(x, z, m, O); return O; }
+export function over(x, z, m = SIDE) { O.y = O.p = Infinity; if (!M) return O; x += ox; z += oz; (M._ov ??= always(M)).ask(x, z, m, O); if (M.decks) for (const d of M.decks.values()) of(d[0], d[1]).ask(x, z, m, O); else if (M.A.dI?.length) of(M.A.dV, M.A.dI).ask(x, z, m, O); const f = freeAir(x, z); /* the ends of the flying ground */ if (f < O.y) { O.y = f; O.p = Math.min(O.p, f - 0.3); } return O; }
 /** Surface of the raised way at (x, z) near height h, NaN where there is none within 0.6 m. */
 export function deckY(x, z, h) { O.y = 1e9; if (!M) return NaN; x += ox; z += oz; (M._ov ??= always(M)).near(x, z, h, O); if (M.decks) for (const d of M.decks.values()) of(d[0], d[1]).near(x, z, h, O); else if (M.A.dI?.length) of(M.A.dV, M.A.dI).near(x, z, h, O); return Math.abs(O.y - h) < 0.6 ? O.y : NaN; }
 /** Room for a tree of height h whose crown reaches r metres to the side: [height, share of the width]. Under a deck it stays low, beside one it grows narrow. */

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { parseDhk } from '../core/dhk.js';
 import { worldMat, depthMat } from '../render/shade.js';
-import { cast, CAST } from '../render/shadows.js';
+import { cast, CAST } from '../render/shadows.js'; import { pictures, later, pause } from '../render/first.js';
 import { NB, NP, F, AR, AL, LR, LL, RB, LB, BI, BONES, Rig, bakeClips, sample, gait, strideTime, STYLE, SEATS, HD, PALM, RADIAL, ANKLE, basePose, M3 } from './anim.js';
 import { Crowd, FRAG_PARS, SURF, PAT } from './crowd.js';
 
@@ -26,11 +26,13 @@ function faceTexture(H) {
 }
 const bitmap = (bytes) => createImageBitmap(new Blob([bytes], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 function setup(t, aniso) { t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
-const texture = async (bytes, aniso) => { const b = await bitmap(bytes), t = setup(new THREE.Texture(b), aniso); t.onUpdate = () => b.close(); /* on the graphics card now: the unpacked picture need not stay in memory */ return t; };
+const swap = (t, o) => { if (!t) return o; t.dispose(); t.source = o.source; t.onUpdate = o.onUpdate; t.needsUpdate = true; return t; }; /* the real picture into a texture that has shown the small one */
+const texture = async (bytes, aniso, old) => { const b = await bitmap(bytes), t = setup(new THREE.Texture(b), aniso); t.onUpdate = () => b.close(); /* on the graphics card now: the unpacked picture need not stay in memory */ return swap(old, t); };
 /** Normal sheet: grey planes side by side (slope u, slope v; below at half size occlusion, second colour) become one RGBA texture. */
-async function planes(bytes, aniso) {
-  const b = await bitmap(bytes), W = b.width / 2, H = b.height / 1.5, c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(b.width, b.height) : Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const S = x.getImageData(0, 0, b.width, b.height).data, O = new Uint8Array(W * H * 4), w2 = W * 2, h = W / 2;
-  for (let v = 0, o = 0; v < H; v++) { const r = v * w2, r2 = (H + (v >> 1)) * w2; for (let u = 0; u < W; u++, o += 4) { O[o] = S[(r + u) * 4]; O[o + 1] = S[(r + W + u) * 4]; O[o + 2] = S[(r2 + (u >> 1)) * 4]; O[o + 3] = S[(r2 + h + (u >> 1)) * 4]; } } b.close(); const t = setup(new THREE.DataTexture(O, W, H), aniso); t.onUpdate = () => { t.image.data = null; }; return t; /* 18 MB nobody reads again once they are on the graphics card */
+async function planes(bytes, aniso, old) {
+  const b = await bitmap(bytes), W = b.width / 2, H = b.height / 1.5, O = new Uint8Array(W * H * 4), w2 = W * 2, h = W / 2, n = old ? 128 : H /* while the game runs: a strip per frame */, get = (y, k) => { const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w2, k) : Object.assign(document.createElement('canvas'), { width: w2, height: k }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, -y); return x.getImageData(0, 0, w2, k).data; };
+  for (let y = 0, o = 0; y < H; y += n) { const S = get(y, n), D = get(H + (y >> 1), n >> 1); for (let v = 0; v < n && y + v < H; v++) { const r = v * w2, r2 = (v >> 1) * w2; for (let u = 0; u < W; u++, o += 4) { O[o] = S[(r + u) * 4]; O[o + 1] = S[(r + W + u) * 4]; O[o + 2] = D[(r2 + (u >> 1)) * 4]; O[o + 3] = D[(r2 + h + (u >> 1)) * 4]; } } if (old) await pause(); }
+  b.close(); const t = setup(new THREE.DataTexture(O, W, H), aniso); t.onUpdate = () => { t.image.data = null; }; return swap(old, t); /* 18 MB nobody reads again once they are on the graphics card */
 }
 
 // ------------------------------------------------------------------ what people wear (sRGB)
@@ -135,8 +137,8 @@ export class Hero {
 }
 
 // ------------------------------------------------------------------ everything together
-export async function makePeople({ scene, Q, bytes, images, max }) {
-  const H = parseDhk(bytes), aniso = Q.aniso || 4, [texA, texN, heroA, heroN] = await Promise.all(images.map((b, i) => (i & 1 ? planes : texture)(b, aniso))), lib = { models: {}, texA, texN, heroA, heroN, metre: new THREE.Vector2(...(H.metre || [4, 4])), ...((q) => ({ face: q[0], faceS: q[1] }))(faceTexture(H)), heroMetre: new THREE.Vector2(...(H.heroMetre || H.metre || [4, 4])) };
+export async function makePeople({ scene, Q, bytes, images, real, max }) {
+  const H = parseDhk(bytes), aniso = Q.aniso || 4, [texA, texN, heroA, heroN] = await Promise.all(images.map((b, i) => (i & 1 ? planes : texture)(b, aniso).then((t) => { if (real) later([real[i]], ([u]) => (i & 1 ? planes : texture)(u, aniso, t)); return t; }))), lib = { models: {}, texA, texN, heroA, heroN, metre: new THREE.Vector2(...(H.metre || [4, 4])), ...((q) => ({ face: q[0], faceS: q[1] }))(faceTexture(H)), heroMetre: new THREE.Vector2(...(H.heroMetre || H.metre || [4, 4])) };
   for (const k in H.models) lib.models[k] = { crowd: !k.startsWith('hero'), lods: H.models[k].lods.map(l => geometry(H, l)), tris: H.models[k].lods.map(l => l.reduce((a, p) => a + p[3] / 3 * (1 + p[4]), 0)) };
   const hero = new Hero(lib, Q); scene.add(hero.group); const crowd = new Crowd({ scene, Q, lib, dress: (n, s) => identity(H, n, s, dress(n, s)), max }); const c = bakeClips(), clips = {}; for (const q of c.list) clips[q.name] = { dur: q.dur, loop: q.loop, speed: q.speed, ev: q.ev, end: q.end, seat: q.seat };
   return { hero, crowd, lib, clips, models: Object.keys(lib.models).filter(k => lib.models[k].crowd), seats: SEATS, outfits: OUTFITS.map(o => o.name) };
@@ -147,4 +149,4 @@ import imgN from '../../assets/textures/people_n.webp';
 import imgHA from '../../assets/textures/people_hero_a.webp';
 import imgHN from '../../assets/textures/people_hero_n.webp';
 /** createPeople({ scene, Q, max }) -> { hero, crowd, clips, models, seats, outfits, lib } */
-export const createPeople = async (o) => makePeople({ bytes: await bytes, images: await Promise.all([imgA, imgN, imgHA, imgHN]), ...o }); // in the web build these may still be arriving
+export const createPeople = async (o) => { const u = await bytes, I = [imgA, imgN, imgHA, imgHN], p = await pictures(['people_a', 'people_n', 'people_hero_a', 'people_hero_n'], I); return makePeople({ bytes: u, images: p.b, real: p.small && I, ...o }); }; // in the web build these may still be arriving: small copies first

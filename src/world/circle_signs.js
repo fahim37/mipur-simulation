@@ -6,6 +6,7 @@ export const GROUND = [['alpona', 707.6, -1963.6, 2.7, 0.2, 0], ['petals', 712.6
 /** Places on the sheet, 1024 wide: { id: [x, y, w, h] } and the height used. Biggest first, row by row. */
 export function layout() { const L = NAMES.map(n => { const k = Math.min(1, 560 / (n.w * PPM)); return { id: n.id, w: Math.round(n.w * PPM * k), h: Math.round(n.h * PPM * k) }; }); L.push({ id: 'alpona', w: 320, h: 320 }, { id: 'petals', w: 200, h: 200 }); L.sort((a, b) => b.h - a.h || b.w - a.w); const o = {}, rows = []; let H = 0; for (const s of L) { let r = rows.find(q => q.x + s.w <= 1024 && q.h >= s.h); if (!r) { r = { x: 0, y: H, h: s.h }; rows.push(r); H += s.h + GAP; } o[s.id] = [r.x, r.y, s.w, s.h]; r.x += s.w + GAP; } return { at: o, H }; }
 const LOOK = {
+  sky: { bg: ['#2f7fae', '#256c97'], fg: '#ffffff', en: '#d9edf5' }, linen: { bg: ['#ece7da', '#dfd9c9'], fg: '#256c97', en: '#5a6a70' },
   purple: { bg: ['#4a2f7a', '#3a2464'], fg: '#e9e64a', en: '#ffffff' }, ballwall: { bg: ['#6f97a4', '#5f8590'], fg: '#e9e4d4', en: '#e9e4d4', pic: 'ball', side: 0.42, plain: 1, wear: 0.4 },
   mural: { bg: ['#d9cfb8', '#cfc4aa'], fg: '#2f5f46', en: '#2f5f46', pic: 'flower', side: 1, plain: 1 }, limewall: { bg: ['#a9b86a', '#98a85a'], fg: '#a82a2c', en: '#2f4a2a', third: '#23508a', plain: 1, wear: 0.4 }, creamwall: { bg: ['#d9ceb0', '#c9bd9c'], fg: '#a82a2c', en: '#3a4a5a', third: '#23508a', plain: 1, wear: 0.5 },
   schoolwall: { bg: ['#cfd6d8', '#bcc6c9'], fg: '#b02a2c', en: '#3a4a5a', third: '#23508a', plain: 1, wear: 0.4 },
