@@ -15,3 +15,5 @@ docs/work/
 docs/streetview/
 docs/photos/
 docs/voice/round4/test/
+assets/map/region_*.pkl
+assets/map/cut/

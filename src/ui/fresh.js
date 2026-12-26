@@ -17,7 +17,7 @@ function card(later) {
 }
 export async function watch(me) {
   if (!me || !/^https?:/.test(location.protocol)) return; const T = window.GJ_CHECK || 60e3; let is = false, busy = false, d = null, from = 0, last = performance.now();
-  const ask = async () => { if (busy || document.hidden || navigator.onLine === false) return; busy = true; last = performance.now(); try { const r = await fetch(location.pathname, { cache: 'no-cache', credentials: 'omit' }), v = r.ok ? read(await r.text()) : ''; if (v) is = v !== me; } catch { /* no net: the next round asks again */ } busy = false; };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && performance.now() - last > 5e3) ask(); }); addEventListener('online', ask);
+  const ask = async () => { if (busy || document.hidden || navigator.onLine === false) return; busy = true; last = performance.now(); try { const r = await fetch(location.pathname, { cache: 'no-cache', credentials: 'same-origin' }), v = r.ok ? read(await r.text()) : ''; if (v) is = v !== me; } catch { /* no net: the next round asks again */ } busy = false; };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && performance.now() - last > 5e3) ask(); }); addEventListener('online', ask); addEventListener('part-gone', ask); /* a piece of the map is no longer on the server */
   for (;;) { await wait(1000); const t = performance.now(); if (!is && t - last > T) ask(); const on = is && t > from && free(window.G); if (on && !d) { d = card(() => { from = performance.now() + (window.GJ_LATER || LATER); d.classList.remove('on'); }); await wait(50); } const G = window.G; /* over nothing that is to be tapped: at the top of the title, at the bottom of the pause menu */ d?.classList.toggle('up', !G?.started); d?.classList.toggle('low', !!G?.started && G.ui?.isOpen() === 'pause'); d?.classList.toggle('on', on); }
 }

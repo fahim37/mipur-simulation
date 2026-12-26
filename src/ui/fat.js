@@ -1,0 +1,2 @@
+/** Undoes thin() of tools/build.mjs: arrays that travelled as differences. */
+export const fat = (u, R) => { for (const [o, n, z, lag, zz] of R) { const s = u.slice(o, o + n * z), T = z === 1 ? Uint8Array : z === 2 ? Uint16Array : Uint32Array, d = new T(n); for (let c = 0; c < z; c++) for (let i = 0, k = c * n, sh = c * 8; i < n; i++) d[i] |= s[k + i] << sh; if (zz) for (let i = 0; i < n; i++) d[i] = (d[i] >>> 1) ^ -(d[i] & 1); if (lag) for (let i = lag; i < n; i++) d[i] += d[i - lag]; u.set(new Uint8Array(d.buffer), o); } };

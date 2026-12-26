@@ -1,0 +1,6 @@
+/** Where things already stand on the ground, [x, z, radius, ...]: the chunk workers keep street clutter off these spots. V, I: triangles one can walk on; the low ones count too. */
+export function keepOf(out, V = [], I = []) {
+  const o = []; for (const w of out.walls) { if (w[4] > 2.2) continue; const l = Math.hypot(w[2] - w[0], w[3] - w[1]), n = Math.max(1, Math.ceil(l / 1.2)); for (let i = 0; i <= n; i++) o.push(w[0] + (w[2] - w[0]) * i / n, w[1] + (w[3] - w[1]) * i / n, 0.9); } for (const c of out.circles) if (c[3] < 2.2) o.push(c[0], c[1], c[2] + 0.3);
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; if (Math.min(V[a + 1], V[b + 1], V[c + 1]) > 1.5) continue; for (let u = 0; u <= 6; u++) for (let v = 0; u + v <= 6; v++) { const p = u / 6, q = v / 6, y = V[a + 1] + (V[b + 1] - V[a + 1]) * p + (V[c + 1] - V[a + 1]) * q; if (y < 2.6) o.push(V[a] + (V[b] - V[a]) * p + (V[c] - V[a]) * q, V[a + 2] + (V[b + 2] - V[a + 2]) * p + (V[c + 2] - V[a + 2]) * q, 1.2); } }
+  for (const st of out.metro?.stations || []) for (const q of st.clear || []) o.push(...q); if (out.clear) for (const v of out.clear) o.push(v); delete out.clear; return Float32Array.from(o);
+}

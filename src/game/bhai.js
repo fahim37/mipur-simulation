@@ -1,6 +1,6 @@
 // The choto bhais of the area: young men at known corners who hand their boro bhai rounds for whatever he carries, and now and then a gun. Free, because in every mahalla somebody owes you a favour.
 import { L, hyp, pick, ok, face, clip } from './crime_kit.js'; import { ARMS } from './guns.js'; import { BLIPS } from '../ui/icons.js';
-Object.assign(BLIPS, { bhai: ['#2f7d4f', 'gun'] });
+Object.assign(BLIPS, { bhai: ['#2f7d4f', 'ammo'] });
 /** Who stands where: a place of PLACES (missions.js) and some metres beside it, so that he is in nobody's way. */
 const WHO = [['tea', 16, 11, 'রকি', 'Rocky', 'man_tee'], ['home', -14, 12, 'বাপ্পি', 'Bappi', 'man_shirt'], ['under', 13, -12, 'টিটু', 'Titu', 'man_tee'], ['garage', 24, 12, 'জনি', 'Johnny', 'man_shirt'], ['m12', 18, 14, 'সোহেল', 'Sohel', 'man_tee'], ['m11', -18, 14, 'পলাশ', 'Polash', 'man_shirt'], ['m10', 30, -26, 'রিপন', 'Ripon', 'man_tee'], ['stadium', 20, 16, 'মিঠু', 'Mithu', 'man_tee'], ['mir1', 22, 18, 'সুমন', 'Sumon', 'man_shirt'], ['kazi', 16, 14, 'রাসেল', 'Rasel', 'man_tee'], ['ecb', -20, 12, 'ইমন', 'Emon', 'man_shirt']];
 /** How many rounds each kind gets, and at how many different bhais a new gun comes with them. */

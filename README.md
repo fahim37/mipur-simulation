@@ -19,10 +19,10 @@ An open-world game on the real map of Mirpur, Dhaka. Walk, steal any vehicle and
 | Change weapon | Q or mouse wheel | LB, RB | button with the weapon and the rounds |
 | Reload | R | left on the cross | round arrow, while aiming (by itself when empty) |
 | Gas, brake, steer | W, S, A D | RT, LT, left stick | two arrows, green gas, red brake; brake in a corner to drift. Arrows on the other side, stick or tilt: Settings |
-| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | horn button; lights and radio behind the three dots; the red brake does the handbrake too |
+| Handbrake, horn, lights, next station | Space, H, L, R | A, L3, right, left | horn button; the radio beside the small map, lights behind the three dots; the red brake does the handbrake too |
 | Faster for a while (rickshaw, rickshaw van, bicycle) | hold Shift | A | hold the runner button |
 | Look back, change camera | X, C | R3, down | drag |
-| Map, phone, pause | M, T, Esc | View, up, Menu | small map; three dots at the top (phone, map, radio, lights); pause |
+| Map, phone, pause | M, T, Esc | View, up, Menu | small map; three dots at the top (phone, map, lights); pause |
 
 On a phone the driving buttons are large, the others small so that the street stays in view; how big and how strong they are, and left-handed use, is under Settings, Touch. With a gamepad connected they go away.
 
@@ -34,9 +34,10 @@ The full list is in the game under Controls. Hints come once, at the moment they
 - **Passengers:** drive a rickshaw, CNG, easy bike, van or car and press E to carry people for money. Bus stands give work as a bus driver.
 - **Rides and metro:** stand next to a rickshaw, CNG or bike that has a driver and press E to be driven; Space skips the ride. Climb any of the six metro stations and ride along.
 - **Fights:** people hit back. Whoever goes down leaves his money floating above him; walk over it. Tea brings your health back, clothes shops sell outfits, a helmet and a bat.
-- **Your guns:** you start with a revolver and 36 rounds; it stays in your pocket until you change weapon. Eleven choto bhais (green marks with a gun) hand out free rounds for every gun you carry, again after a short wait, and now and then a gun: a pistol from the second you meet, a shotgun from the fourth, an SMG from the seventh. When you run out, the nearest one is named on the screen.
+- **Your guns:** you start with a revolver and 36 rounds; it stays in your pocket until you change weapon. Eleven choto bhais (green marks with rounds) hand out free rounds for every gun you carry, again after a short wait, and now and then a gun: a pistol from the second you meet, a shotgun from the fourth, an SMG from the seventh. When you run out, the nearest one is named on the screen.
 - **Weapon store** (red mark, Mirpur 11 and Mirpur 1): knife, bat, pistol, shotgun, SMG, rounds and a vest, in the back room of the hardware shop. No service while the police are after you, and the SMG only after your first robbery. Police and other armed people drop their guns when beaten. Pistol and SMG also work from a vehicle.
 - **Robberies:** aim at a shopkeeper and keep the gun on him while he fills the bag. Some have a stick or a gun under the counter. People in the street put their hands up too.
+- **Your own vehicles:** Ostad at the workshop on Kalshi Road sells a motorbike (2,500), a CNG (4,500), an SUV (9,500) and a sports car (21,000). They wait beside his workshop, stay in the save, come back whole when they are wrecked or left behind, and his boy brings one when you ask on the phone (Rides).
 - **Flying Rickshaw:** six helicopter pads (marked on the map), the first beside Kalshi More. Arrows turn, up and down hold the height, the green pad flies ahead; jump out in the air and an umbrella opens.
 - **Workshop** (blue mark, Kalshi Road): drive a stolen vehicle into the left bay to sell it, into the right bay for new paint, which also shakes off the police when nobody is looking. After the first sale or a few jobs, orders for special vehicles come by phone; dents cost money.
 - **Bank** (green mark, between Mirpur 10 and 11): walk in, draw a gun, make the manager open the vault and get away with the bag.

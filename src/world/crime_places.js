@@ -110,7 +110,7 @@ function garage(B, r, low) {
   { // a car that will never leave: body on bricks, no wheels, no doors
     const cx = 6.0, cz = B.q.f - 6.2; B.at(cx, cz, 0.35); const v = B.M.C.u; v.setMat(K.rust); v.box(-0.8, 0.32, -2.0, 0.8, 0.78, 2.0); v.box(-0.68, 0.78, -0.75, 0.68, 0.84, 1.3); v.setMat(mat(L.metal, '#7a5a4a', { rough: 1.5, dirt: 0.6 })); for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.25, 1.25]) v.rod([x, 0.8, z], [x * 0.86, 1.36, z + (z < 0 ? 0.35 : 0)], 0.035, 4); v.box(-0.6, 1.34, -0.35, 0.6, 1.39, 1.25); v.setMat(K.brick); for (const x of [-0.6, 0.6]) for (const z of [-1.4, 1.4]) v.box(x - 0.14, 0, z - 0.22, x + 0.14, 0.32, z + 0.22); B.wall(cx - 0.9, cz - 1.9, cx + 0.9, cz - 1.9, 0, 1.4); B.wall(cx - 0.9, cz + 1.9, cx + 0.9, cz + 1.9, 0, 1.4); B.wall(cx - 0.9, cz - 1.9, cx - 0.9, cz + 1.9, 0, 1.4); B.wall(cx + 0.9, cz - 1.9, cx + 0.9, cz + 1.9, 0, 1.4); }
   { const a = B.world(-7.1, B.q.f - 5.2); P.tyres(B.M, a[0], a[1], B.q.yaw + Math.PI / 2 + Math.PI, r); B.wall(-7.5, B.q.f - 6.3, -7.5, B.q.f - 4.1, 0, 1); }
-  for (const x of [-4, 4]) for (const z of [-3, -8.5]) B.strip(x, H - 0.1, z, false); B.lamp(-4, 4.4, -4); B.lamp(4, 4.4, -4); B.lamp(0, 4.6, 3);
+  u.setMat(DSTEEL); u.rod([13.2, 0, -5], [13.2, 4.7, -5], 0.05, 5); u.rod([13.2, 4.6, -5], [13.2, 4.75, -3], 0.035, 4); B.post(13.2, -5, 0.09, 4.7); B.at(); B.strip(13.2, 4.65, -3, true); B.lamp(13.2, 4.2, -2.4); /* the player's own vehicles stand under it, src/game/yard.js */ for (const x of [-4, 4]) for (const z of [-3, -8.5]) B.strip(x, H - 0.1, z, false); B.lamp(-4, 4.4, -4); B.lamp(4, 4.4, -4); B.lamp(0, 4.6, 3);
 }
 // ---------------------------------------------------------------- the rivals' building site
 function den(B, r, low) {

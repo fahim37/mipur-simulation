@@ -1,5 +1,5 @@
 // Ostad's workshop on Kalshi Road: buys any vehicle and asks nothing, takes orders for special ones, and gives a car a new face while the police look elsewhere.
-import { L, R, man, ok, face, clip, at, into, hyp, pick, cl, hunt, park, O } from './crime_kit.js'; import { dig } from '../ui/text.js';
+import { L, R, man, ok, face, clip, at, into, hyp, pick, cl, hunt, park, O } from './crime_kit.js'; import { dig } from '../ui/text.js'; import { Yard } from './yard.js';
 const gold = 0xffb400, teal = 0x18d0b0;
 /** What a sound vehicle brings. Four go off at a good price, after that the yard is full for a while. */
 export const PRICE = { bicycle: 25, van: 45, rickshaw: 70, easybike: 90, motorbike: 160, cng: 190, leguna: 280, pickup: 320, sedan: 350, micro: 400, truck: 480, suv: 500, ambulance: 550, bus: 600, police: 700, doubledecker: 950, sports: 1100 }, FALL = [1, 0.8, 0.6, 0.45];
@@ -16,19 +16,22 @@ export const ORDERS = [
 ];
 const COLORS = [0xd8d9d6, 0x17181a, 0x1c2f4c, 0x8a1f1f, 0x2f6b41, 0xf0b41c, 0x2566c4, 0xe2662a, 0x7a3fa0, 0xe86aa0], WHO = L('ওস্তাদ', 'Ostad');
 export class Garage {
-  constructor(C) { this.C = C; this.g = C.g; this.q = C.S.garage; this.sold = []; this.on = null; this.offer = null; this.wait = 45; this.boss = null; this.busy = 0; const w = at(this.q, -4, -3.5, {}), p = at(this.q, 4, -3.5, {}); this.sellAt = w; this.dyeAt = p; }
+  constructor(C) { this.C = C; this.g = C.g; this.q = C.S.garage; this.sold = []; this.on = null; this.offer = null; this.wait = 45; this.boss = null; this.busy = 0; const w = at(this.q, -4, -3.5, {}), p = at(this.q, 4, -3.5, {}); this.sellAt = w; this.dyeAt = p; const o = at(this.q, -6.3, -0.6, {}); this.C.jobs.P.order = { ...C.jobs.P.uncle, x: o.x, z: o.z, free: true }; }
   get level() { return this.C.sv.orders || 0; }
   /** What one gets for b now, dents and a full yard taken off. */
   price(b) { const n = this.sold.length; return n >= 4 ? 0 : Math.max(10, Math.round((PRICE[b.type] || 100) * FALL[n] * cl(0.25 + b.hp / 133, 0.25, 1) / 10) * 10); }
   /** Which bay the vehicle stands in: 'sell', 'dye' or ''. */
   bay(b) { const p = into(this.q, b.x, b.z, O), long = b.M.len > 6.5; return p.z < (long ? 11 : 5.5) && p.z > -12 && Math.abs(p.x) < 8 ? (p.x < (long ? 3.5 : 0) ? 'sell' : 'dye') : ''; } /* a bus is sold wherever it stands in the yard */
   say(bn, en) { this.C.talk.say([[WHO, bn, en]], true); }
+  /** An order he has not taken yet has its circle like every other job. */
+  circle() { const g = this.g, p = g.jobs.P.order; if (!this.offer || !g.jobs.idling || !g.started) return; g.fx.mark(p.x, 0, p.z); g.blips.push({ x: p.x, z: p.z, kind: 'job', label: this.offer.n, edge: false }); }
   step(dt, inp) {
-    const g = this.g, P = g.player, C = this.C, d = hyp(P.x - this.q.x, P.z - this.q.z); void inp; for (let i = this.sold.length - 1; i >= 0; i--) if (g.time - this.sold[i] > 600) this.sold.splice(i, 1); this.staff(d, dt); this.uncle(d, dt); this.orders(dt); this.yard(d, dt); this.near = null; if (d > 45 || this.busy || P.dead) return;
+    const g = this.g, P = g.player, C = this.C, d = hyp(P.x - this.q.x, P.z - this.q.z); void inp; for (let i = this.sold.length - 1; i >= 0; i--) if (g.time - this.sold[i] > 600) this.sold.splice(i, 1); this.staff(d, dt); this.uncle(d, dt); this.orders(dt); this.yard(d, dt); this.circle(); this.near = null; if ((this.own ||= new Yard(this)).step(d, dt)) return; if (d > 45 || this.busy || P.dead) return;
     const F = g.fx, wheels = P.st === 'drive' ? P.car : null; if (wheels || d < 25) { F.ring(this.sellAt.x, 0.03, this.sellAt.z, 1.7, 0.7, gold); F.ring(this.dyeAt.x, 0.03, this.dyeAt.z, 1.7, 0.7, teal); }
     if (wheels) { const b = this.bay(wheels), mine = g.jobs.cur && (wheels.mission || g.jobs.last === wheels || g.jobs.cur.steps.some((s) => s.veh)); if (!b || Math.abs(P.speed) > 1.6) return; const want = this.fits(wheels); if (b === 'sell' && mine && !want) return; if (b === 'sell') { const s = g.police.stars; if (s) C.offer(L('আগে পুলিশ খসাও, তারপর ব্যবসা', 'Lose the police first'), () => this.say('পুলিশ লইয়া আইছো? আমি এখন চা খাই, আমি তোমারে চিনি না!', 'You brought the police? I am having tea and I have never seen you.'), 3); else { const m = want ? this.payFor(wheels) : this.price(wheels); C.offer(m ? L(`${want ? 'অর্ডার বুঝিয়ে দাও' : 'বেচে দাও'}: ৳${dig(m)}`, `${want ? 'Hand over the order' : 'Sell it'}: ৳${m}`) : L('উঠান এখন ভর্তি', 'The yard is full for now'), () => (m ? this.sell(wheels, m, want) : this.say('উঠানে জায়গা নাই, শালিক বসারও জায়গা নাই। দশ মিনিট পরে আসো।', 'No room in the yard, not even for a sparrow. Come back in ten minutes.')), 3); } }
       else { const m = this.dyeCost(wheels); C.offer(L(`রং বদল: ৳${dig(m)}`, `New paint: ৳${m}`), () => this.dye(wheels, m), 3); } return; }
-    if (ok(this.boss) && P.st === 'foot' && hyp(this.boss.c.x - P.x, this.boss.c.z - P.z) < 2.6) { if (this.offer && !this.on) C.offer(L('অর্ডার নাও: ' + this.offer.n.bn, 'Take the order: ' + this.offer.n.en), () => this.accept(), 2); else C.offer(L('ওস্তাদের সাথে কথা বলো', 'Talk to Ostad'), () => this.chat(), 1); }
+    if (this.offer && g.jobs.idling && P.st === 'foot' && ok(this.boss) && hyp(g.jobs.P.order.x - P.x, g.jobs.P.order.z - P.z) < 1.7) { C.offer(L('অর্ডার নাও: ' + this.offer.n.bn, 'Take the order: ' + this.offer.n.en), () => this.accept(), 3); return; }
+    if (ok(this.boss) && P.st === 'foot' && hyp(this.boss.c.x - P.x, this.boss.c.z - P.z) < 2.6) { C.offer(L('ওস্তাদের গাড়ি দেখো', "See Ostad's vehicles"), () => { this.chat(); this.own.shop(); }, 1); }
   }
   /** The way in: walkers on the footpath step aside for a car that turns in slowly, and vehicles left standing in the yard are gone when one comes back. */
   yard(d, dt) {

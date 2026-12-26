@@ -3,7 +3,9 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_map import *
 import pickle
 from PIL import Image, ImageDraw
-D = pickle.load(open(os.path.join(ROOT, 'data', 'stage1.pkl'), 'rb')); S = 4.0; W, H = int((X1 - X0) / S) + 1, int((Z1 - Z0) / S) + 1; K = 2
+D = pickle.load(open(os.path.join(ROOT, 'data', 'stage1.pkl'), 'rb')); S = 4.0  # python tools/map/sky_view.py kuril ...: with the joined regions
+for nm in sys.argv[1:]: q = pickle.load(open(os.path.join(OUT, f'region_{nm}.pkl'), 'rb')); D['arr'] = np.r_[D['arr'], q['arr']]; D['lv'] = np.r_[D['lv'], q['lv']]; X1, Z1 = max(X1, q['bounds'][2]), max(Z1, q['bounds'][3])
+W, H = int((X1 - X0) / S) + 1, int((Z1 - Z0) / S) + 1; K = 2
 im = Image.new('L', (W * K, H * K), 0); d = ImageDraw.Draw(im)
 for g, l in zip(D['arr'], D['lv']): d.polygon([((x - X0) / S * K, (z - Z0) / S * K) for x, z in shapely.get_coordinates(g.exterior)], fill=int(min(255, l * 3.2 * 4)))
 h = np.asarray(im, np.float32).reshape(H, K, W, K) / 4; cover = (h > 0).mean((1, 3)); hm = h.max((1, 3)); log('raster', W, H)

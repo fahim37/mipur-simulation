@@ -45,6 +45,11 @@ vec3 localLight( vec3 wp, vec3 n ) {
   if ( uLMR.w < 0.003 ) return vec3( 0.0 ); vec2 uv = ( wp.xz + n.xz * 1.6 - uLMR.xy ) * uLMR.z; vec2 e = min( uv, 1.0 - uv ); float f = clamp( min( e.x, e.y ) * 12.0, 0.0, 1.0 ); if ( f <= 0.0 ) return vec3( 0.0 );
   vec4 t = textureLod( uLM, uv, 0.0 ); float dy = wp.y - t.a / max( t.r + t.g + t.b, 1e-4 ); return t.rgb * uLMR.w * f * ( 0.42 + 0.58 * max( n.y, 0.0 ) ) * exp( -max( dy - 0.4, 0.0 ) * 0.17 ) * smoothstep( -2.6, -0.5, dy );
 }
+// Wet ground at night: the light map stands in for a ceiling of lamps five metres up, looked at along the mirrored ray, so lamps, headlights and shop fronts draw long streaks towards the eye. One texture read, only while it is wet.
+vec3 wetLight( vec3 wp, vec3 R, float rough, float nv ) {
+  vec2 uv = ( wp.xz + R.xz * min( 5.0 / max( R.y, 0.05 ), 60.0 ) - uLMR.xy ) * uLMR.z, e = min( uv, 1.0 - uv ); vec4 t = textureLod( uLM, uv, 0.0 ); float dy = wp.y - t.a / max( t.r + t.g + t.b, 1e-4 );
+  float l = max( t.r, max( t.g, t.b ) ); return t.rgb / max( l, 1.0 ) * smoothstep( 0.55, 1.65, l ) * ( 1.0 - smoothstep( 1.5, 3.0, abs( dy ) ) ) * clamp( min( e.x, e.y ) * 12.0, 0.0, 1.0 ) * uLMR.w * uWet * ( 1.0 - rough ) * ( 0.03 + 0.97 * pow( 1.0 - nv, 5.0 ) );
+}
 float skyView( vec3 wp, vec3 n ) { vec2 t = textureLod( uSVF, ( wp.xz + n.xz * 3.2 - uSVFR.xy ) * uSVFR.zw, 0.0 ).rg; return 0.50 + 0.50 * mix( t.r, 1.0, smoothstep( 0.0, 1.2, wp.y / max( t.g * 51.0, 2.5 ) ) ); }
 vec3 envAt( vec3 r, float rough ) { r.y = max( r.y, -0.12 ); return textureLod( uEnv, r, rough * 5.0 ).rgb; }
 vec3 haze( vec3 col, vec3 wp ) {
@@ -61,6 +66,7 @@ vec3 shade( Surf s, vec3 wp, vec3 gn, vec3 V ) {
   vec3 F = F0 + ( 1.0 - F0 ) * pow( 1.0 - vh, 5.0 ); col += uSunCol * sh * nl * F * min( a2 / ( 3.1416 * dn * dn ) / ( 4.0 * mix( nl * nv, 0.5 * ( nl + nv ), a ) + 0.02 ), 24.0 );
   vec3 R = reflect( -V, N ); float occ = clamp( s.ao * 1.15, 0.0, 1.0 ) * sv; vec3 envF = envBRDF( F0, s.rough, nv );
   ${LOW ? 'if ( s.rough < 0.5 )' : ''} col += envAt( R, s.rough ) * envF * occ * ( 1.0 - 0.55 * s.rough );
+  if ( uWet > 0.02 && uLMR.w > 0.003 && gn.y > 0.9 ) col += wetLight( wp, R, s.rough, nv ) * 0.75;
   if ( s.coat > 0.0 ) { vec3 Rc = reflect( -V, gn ); float fc = ( 0.04 + 0.96 * pow( 1.0 - max( dot( gn, V ), 0.0 ), 5.0 ) ) * s.coat; float hc = max( dot( gn, H ), 0.0 ); col = col * ( 1.0 - fc ) + envAt( Rc, 0.03 ) * fc * occ + uSunCol * sh * s.coat * 0.04 * 60.0 * pow( hc, 900.0 ); }
   return col + s.emis;
 }

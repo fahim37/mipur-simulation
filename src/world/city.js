@@ -1,7 +1,7 @@
 // Streams the city: asks workers for map squares near the camera, turns their arrays into meshes, drops far ones.
 // What lies ahead of a moving player comes first (up to LEAD seconds early). A finished square goes to the graphics card in slices, a fixed number of bytes per
 // frame however big the mesh is; then each mesh is drawn once with nothing in it, and only then does the square appear, all at once.
-import * as THREE from 'three'; import workerSrc from './chunk.worker.js?worker'; import { CAST } from '../render/shadows.js'; import { toGeometry, TileMesh, tileDepth, LOD, shed } from './meshes.js'; 
+import * as THREE from 'three'; import workerSrc from './chunk.worker.js?worker'; import { CAST } from '../render/shadows.js'; import { toGeometry, TileMesh, tileDepth, LOD, shed } from './meshes.js'; import { Stream } from './stream.js';
 const E = (d, cx, cz) => { const g = new THREE.BufferGeometry(), a = (n, k, s, nm = false) => d[k] && g.setAttribute(n, new THREE.BufferAttribute(d[k], s, nm)); a('position', 'P', 4); a('normal', 'N', 4, true); a('aK', 'K', 4); a('aT', 'T', 2); a('aW', 'W', 4); a('aC', 'C', 4); a('uv', 'T', 2); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(8192, 700, 8192), 12600); return g; };
 const W = (d) => { const g = new THREE.BufferGeometry(), a = (n, v, s) => g.setAttribute(n, new THREE.BufferAttribute(v, s)); a('position', d.P, 3); a('aO', d.O, 3); a('aA', d.A, 2); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(128, 6, 128), 190); return g; };
 /** Sign rectangles by category, as [u0, v0, u1, v1]. Reads both the new and the old list. */
@@ -15,6 +15,8 @@ export class City {
   constructor({ scene, Q, map, bytes, surf, styles, rects, onDetail, late = false }) {
     Object.assign(this, { scene, Q, map, surf, rects, onDetail, late }); this.ch = new Map(); this.q = []; this.pend = new Map(); this.id = 1; this.group = new THREE.Group(); this.group.name = 'city'; scene.add(this.group); this.stats = { ms: 0, n: 0 }; this.up = []; this.R = null; this.vx = this.vz = this.px = this.pz = 0; this.tick = 0; this.want = Q.low ? 0.6e6 : 2.5e6;
     if (Q.low) { LOD.d = [30, 60, 120, 330]; LOD.cut = [1, 3, 3]; } const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })), nw = Q.low ? 1 : 3; this.ws = []; for (let i = 0; i < nw; i++) { const w = new Worker(url); w.busy = 0; w.onmessage = (e) => this.got(w, e.data); w.onerror = (e) => { this.err = e.message; console.error('worker', e.message); }; const c = bytes.slice().buffer; w.postMessage({ init: c, styles: styles }, [c]); this.ws.push(w); }
+    /** Only when the map comes in parts; stale: something arrived, look again what can be shown. */
+    this.parts = Stream.for(this, rects?.name); this.stale = false;
   }
   ask(o) { this.q.push(o); }
   /** Spots taken by landmarks, [x, z, radius, ...]: no street clutter there. */
@@ -51,17 +53,17 @@ export class City {
   update(x, z) {
     if (this.hold) { this.t0 = performance.now(); return; }
     const t = performance.now(), dt = (t - (this.t0 || t)) / 1000, mx = x - this.px, mz = z - this.pz; this.t0 = t; this.px = x; this.pz = z; if (dt > 0) { const v = Math.hypot(mx, mz) / dt, k = Math.min(1, dt * 2.5); if (v < 60) { this.vx += (mx / dt - this.vx) * k; this.vz += (mz / dt - this.vz) * k; } else if (Math.hypot(mx, mz) > 30) this.vx = this.vz = 0; }
-    this.feed(); this.tick++; if (this.lx !== undefined && Math.hypot(x - this.lx, z - this.lz) < 6 && (this.tick % 20 || !this.q.length)) { this.pump(); return; } this.lx = x; this.lz = z; this.scan(x, z); this.pump();
+    this.feed(); this.parts?.step(); this.tick++; if (!this.stale && this.lx !== undefined && Math.hypot(x - this.lx, z - this.lz) < 6 && (this.tick % 20 || !this.q.length)) { this.pump(); return; } this.lx = x; this.lz = z; this.scan(x, z); this.pump();
   }
   /** Metres from the nearer of here and where the player will soon be to square cx, cz. */
   dist(cx, cz) { const C = this.map.CH, x = this.lx, z = this.lz, a = this.ax, b = this.az, x0 = cx * C, z0 = cz * C, d = Math.hypot(Math.max(x0 - x, 0, x - x0 - C), Math.max(z0 - z, 0, z - z0 - C)), e = Math.hypot(Math.max(x0 - a, 0, a - x0 - C), Math.max(z0 - b, 0, b - z0 - C)); return e < d ? e : d; }
   /** What is asked for first: near, and ahead rather than behind. */
   rank(o) { const C = this.map.CH, c = o.c, v = Math.hypot(this.vx, this.vz), f = ((c.cx + 0.5) * C - this.lx) * this.vx + ((c.cz + 0.5) * C - this.lz) * this.vz; return this.dist(c.cx, c.cz) + (o.lod === 'base' ? 0 : 40) + (v > 3 && f < 0 ? 90 : 0); }
   scan(x, z) {
-    const C = this.map.CH, V = this.Q.view, N = this.Q.detail, ccx = Math.floor(x / C), ccz = Math.floor(z / C), v = Math.hypot(this.vx, this.vz), k0 = v > 2 ? Math.min(LEAD, SOON / v) : 0; this.ax = x + this.vx * k0; this.az = z + this.vz * k0; const r = Math.ceil((V + SOON) / C);
-    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const cx = ccx + i, cz = ccz + j, k = this.map.idx(cx, cz); if (k < 0) continue; const d = this.dist(cx, cz); let c = this.ch.get(k); if (!c) { if (d > V) continue; this.ch.set(k, c = { k, cx, cz, state: 1 }); this.ask({ c, lod: 'base', p: 0 }); } if (d < N && !c.dstate) { c.dstate = 1; this.ask({ c, lod: 'near', p: 0 }); } }
+    const C = this.map.CH, V = this.Q.view, N = this.Q.detail, ccx = Math.floor(x / C), ccz = Math.floor(z / C), v = Math.hypot(this.vx, this.vz), k0 = v > 2 ? Math.min(LEAD, SOON / v) : 0; this.ax = x + this.vx * k0; this.az = z + this.vz * k0; const r = Math.ceil((V + SOON) / C), S = this.parts; this.stale = false; S?.update(x, z, this.ax, this.az);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const cx = ccx + i, cz = ccz + j, k = this.map.idx(cx, cz); if (k < 0) continue; const d = this.dist(cx, cz); let c = this.ch.get(k); if (!c) { if (d > V || S && !this.map.ready(cx, cz)) continue; this.ch.set(k, c = { k, cx, cz, state: 1 }); this.ask({ c, lod: 'base', p: 0 }); } if (d < N && !c.dstate && (!S || S.clear(cx, cz))) { c.dstate = 1; this.ask({ c, lod: 'near', p: 0 }); } }
     for (const [k, c] of this.ch) { const d = this.dist(c.cx, c.cz); if (d > V + 90) { c.dead = true; this.drop(c.base); this.drop(c.det); this.onDrop?.(c); this.ch.delete(k); } else if (d > N + 60 && c.dstate === 2) { this.drop(c.det); this.onDrop?.(c); c.det = null; c.dstate = 0; } } for (const o of this.q) o.p = this.rank(o);
   }
   get busy() { return this.pend.size + this.q.length + this.up.length; }
-  async settle(x, z) { const id = this.hold = (this.hold || 0) + 1; this.lx = x; this.lz = z; this.vx = this.vz = 0; this.px = x; this.pz = z; this.scan(x, z); this.pump(); /* until it is done the picture, which may still be at the old place, asks for nothing */ for (let i = 0; i < 900 && this.busy && this.hold === id; i++) { this.pump(); this.feed(true); await new Promise(r => setTimeout(r, 15)); if (this.err) { this.hold = 0; throw new Error(this.err); } } if (this.hold === id) this.hold = 0; }
+  async settle(x, z) { const id = this.hold = (this.hold || 0) + 1; this.lx = x; this.lz = z; this.vx = this.vz = 0; this.px = x; this.pz = z; this.scan(x, z); this.pump(); /* until it is done the picture, which may still be at the old place, asks for nothing */ for (let i = 0, S = this.parts; i < (S?.lacks() ? 4000 : 900) && (this.busy || S?.lacks()) && this.hold === id; i++) { if (this.stale || S && i % 40 === 39) this.scan(x, z); this.pump(); this.feed(true); S?.step(8); await new Promise(r => setTimeout(r, 15)); if (this.err) { this.hold = 0; throw new Error(this.err); } } if (this.hold === id) this.hold = 0; }
 }

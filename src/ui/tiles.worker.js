@@ -1,3 +1,3 @@
-import { Painter, T, PAD } from './tilepaint.js';
+import { Painter, T, PAD } from './tilepaint.js'; import { parseDhk } from '../core/dhk.js';
 let P = null; const N = T + PAD * 2, c = new OffscreenCanvas(N, N), g = c.getContext('2d', { alpha: false, willReadFrequently: true });
-onmessage = ({ data: m }) => { if (m.init) { P = new Painter(m.init, m.k); return; } const t = performance.now(); P.paint(g, m.L, m.ix, m.iz); const b = c.transferToImageBitmap(); postMessage({ key: m.key, b, ms: performance.now() - t }, [b]); };
+onmessage = ({ data: m }) => { if (m.init) { P = new Painter(m.init, m.k); return; } if (m.part !== undefined) { P.rooms.put(m.part, parseDhk(new Uint8Array(m.bytes)).A); return; } if (m.away !== undefined) { P.rooms.drop(m.away); return; } const t = performance.now(); P.paint(g, m.L, m.ix, m.iz); const b = c.transferToImageBitmap(); postMessage({ key: m.key, b, ms: performance.now() - t }, [b]); };

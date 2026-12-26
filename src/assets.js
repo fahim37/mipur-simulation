@@ -51,7 +51,7 @@ import a48 from '../assets/textures/people_hero_a.webp';
 import a49 from '../assets/textures/people_hero_n.webp';
 import a50 from '../assets/textures/people_n.webp';
 import a51 from '../assets/textures/signs.webp';
-import a52 from '../assets/map/mirpur.dhk';
+import a52 from '../assets/map/dhaka.dhk';
 import a53 from '../assets/map/skyview.webp';
 import a54 from '../assets/models/people.dhk';
 import a55 from '../assets/models/vehicles.dhk';
