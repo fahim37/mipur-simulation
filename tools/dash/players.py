@@ -4,10 +4,11 @@ An open game asks for "/" once a minute (src/ui/fresh.js), so whoever asked in t
 Who is who: nginx gives every browser a cookie (gjid, snippet for the game) and writes it at the end of each log line. A line without it
 (the question once a minute of older versions) goes to the last browser seen with the same address and device.
 The file for the page holds whole addresses: /dashboard and /dashboard.json must stay behind the login."""
-import json, os, re, sys, time
+import ipaddress, json, mmap, os, re, struct, sys, time
 from datetime import datetime
 E = os.environ.get
 LOG, STATE, OUT = E('DASH_LOG', '/var/log/nginx/mirpur.log'), E('DASH_STATE', '/var/lib/mirpur-dash/state.json'), E('DASH_OUT', '/var/www/mirpur-dash/data.json')
+GEO = E('DASH_GEO', '/var/lib/mirpur-geo/city.mmdb')  # DB-IP City Lite (db-ip.com, CC BY 4.0), looked up here, no address leaves the server
 LINE = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "GET (\S+) [^"]*" (\d+) \S+ "([^"]*)" "([^"]*)"(?: "(?:gjid=)?([0-9A-F]{32}|-)" "([^"]*)")?')
 BOT = re.compile(r'bot|crawl|spider|externalhit|facebookcatalog|meta-external|whatsapp|telegram|preview|curl|wget|python|headless|scan|monitor|http-client|^-?$', re.I)
 META = ('57.141.', '57.142.', '69.63.', '69.171.', '66.220.', '173.252.', '31.13.', '2a03:2880:')  # Facebook's preview robots, some call themselves Windows
@@ -23,6 +24,49 @@ def detail(ua):
     for n, k in (('Messenger', 'Orca-Android|MessengerForiOS|MessengerLite'), ('Facebook', 'FBAN|FB_IAB|FBAV'), ('Instagram', 'Instagram'), ('Samsung Internet', 'SamsungBrowser'), ('Edge', 'Edg'), ('Opera', 'OPR'), ('Firefox', 'Firefox|FxiOS'), ('Chrome', 'Chrome|CriOS'), ('Safari', 'Safari')):
         if re.search(k, ua): v = g(r'(?:%s)/(\d+)' % k); return ['' if model == 'K' else model[:40], osv.strip(), (n + ' ' + v).strip()]
     return ['' if model == 'K' else model[:40], osv.strip(), '']
+class Geo:
+    """Reads a MaxMind DB file: a tree over the bits of the address, then the record."""
+    def __init__(self, path):
+        with open(path, 'rb') as f: self.b = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+        i = self.b.rfind(b'\xab\xcd\xefMaxMind.com') + 14; self.base = i; M = self.val(i)[0]
+        self.n, self.w, self.v6 = M['node_count'], M['record_size'], M['ip_version'] == 6; self.base = self.n * self.w // 4 + 16
+    def node(self, n, bit):
+        w = self.w; o = n * w // 4
+        if w == 28:
+            c = self.b[o:o + 7]; return (c[3] >> 4) << 24 | int.from_bytes(c[:3], 'big') if not bit else (c[3] & 15) << 24 | int.from_bytes(c[4:], 'big')
+        k = w // 8; return int.from_bytes(self.b[o + bit * k:o + bit * k + k], 'big')
+    def val(self, o):
+        b = self.b; c = b[o]; o += 1; t = c >> 5
+        if t == 1:
+            k = (c >> 3) & 3; x = int.from_bytes(b[o:o + k + 1], 'big')
+            if k < 3: x |= (c & 7) << (8 * (k + 1))
+            return self.val(self.base + x + (0, 2048, 526336, 0)[k])[0], o + k + 1
+        if t == 0: t = 7 + b[o]; o += 1
+        z = c & 31
+        if z > 28: k = z - 28; z = (29, 285, 65821)[k - 1] + int.from_bytes(b[o:o + k], 'big'); o += k
+        if t == 7:
+            d = {}
+            for _ in range(z): k, o = self.val(o); d[k], o = self.val(o)
+            return d, o
+        if t == 11:
+            l = []
+            for _ in range(z): v, o = self.val(o); l.append(v)
+            return l, o
+        if t == 14: return bool(z), o
+        x = b[o:o + z]; o += z
+        return (x.decode('utf-8', 'replace') if t == 2 else struct.unpack('>d', x)[0] if t == 3 else struct.unpack('>f', x)[0] if t == 15 else x if t == 4 else int.from_bytes(x, 'big')), o
+    def get(self, ip):
+        """[place, country, latitude, longitude] or None"""
+        a = ipaddress.ip_address(ip); a = getattr(a, 'ipv4_mapped', None) or a
+        if a.version == 6 and not self.v6: return None
+        bits, k = (int(a), 128) if self.v6 else (int(a), 32); n = 0
+        for i in range(k - 1, -1, -1):
+            n = self.node(n, bits >> i & 1)
+            if n >= self.n: break
+        if n <= self.n: return None
+        R = self.val(self.base - 16 + n - self.n)[0]; L = R.get('location') or {}; en = lambda k: ((R.get(k) or {}).get('names') or {}).get('en', '')
+        sub = ((R.get('subdivisions') or [{}])[0].get('names') or {}).get('en', '')
+        return [', '.join(dict.fromkeys(x for x in (en('city'), sub) if x)), en('country'), L.get('latitude'), L.get('longitude')]
 def join(a, b):
     """Two records of one browser become one."""
     for d, n in b['days'].items(): a['days'][d] = a['days'].get(d, 0) + n
@@ -77,9 +121,17 @@ def main():
         for k, p in P: print(f"P-{p['no']:04}  {time.strftime('%d %b %H:%M', time.gmtime(p['last'] + 21600))}  {p['min']:4} min  {list(p['ips'])[-1]:39} {device(p['ua'])}")
         return
     on = lambda p: now - p['last'] < 150; ips = lambda f: len({i for _, p in P if f(p) for i in p['ips']})
+    try: geo = Geo(GEO)
+    except (OSError, ValueError): geo = None
+    seen = {}
+    def place(ip):
+        if ip not in seen:
+            try: seen[ip] = geo and geo.get(ip)
+            except Exception: seen[ip] = None  # a strange address or record must not stop the counting
+        return seen[ip]
     def row(k, p):
         model, osv, br = detail(p['ua'])
-        return {'no': p['no'], 'sure': int('|' not in k), 'dev': device(p['ua']), 'model': model, 'os': osv, 'br': br, 'ips': list(p['ips'])[::-1], 'lang': p.get('lang', ''), 'ref': p.get('ref', ''),
+        return {'no': p['no'], 'sure': int('|' not in k), 'dev': device(p['ua']), 'model': model, 'os': osv, 'br': br, 'ips': [[i, place(i)] for i in list(p['ips'])[::-1]], 'lang': p.get('lang', ''), 'ref': p.get('ref', ''),
                 'first': p['first'], 'last': p['last'], 'min': p['min'], 'today': p['days'].get(today, 0), 'days': len(p['days']), 'on': int(on(p)), 'ua': p['ua'][:300]}
     D = {'at': int(now), 'now': sum(on(p) for _, p in P), 'nowIps': ips(on), 'today': sum(today in p['days'] for _, p in P), 'todayIps': ips(lambda p: today in p['days']),
          'all': len(P), 'allIps': ips(lambda p: 1), 'minToday': sum(p['days'].get(today, 0) for _, p in P), 'since': min((p['first'] for _, p in P), default=int(now)),
