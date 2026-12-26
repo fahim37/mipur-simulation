@@ -12,7 +12,7 @@ export const U = {
   uSVF: val(white()), uSVFR: val(new THREE.Vector4(0, 0, 1, 1)), // open-sky map: x0 z0 1/w 1/h
   uEnv: val(null), uLM: val(null), uLMR: val(new THREE.Vector4(0, 0, 1 / 256, 0)), // light map origin x z, 1/size, strength
 };
-let LOW = false, CASC = 3; export const setTier = (Q) => { LOW = Q.low; CASC = Q.casc.length; }; export const isLow = () => LOW;
+let LOW = false, LITE = false, CASC = 3; export const setTier = (Q) => { LOW = Q.low; LITE = !!Q.lite; CASC = Q.casc.length; }; export const isLow = () => LOW;
 const APPLE = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent || '');
 
 export const GLSL_LIGHT = () => /* glsl */`
@@ -37,7 +37,7 @@ float sunShadow( vec3 wp, vec3 n ) {
   float k = 1.0 - clamp( dot( n, uSunDir ), 0.0, 1.0 ), s = 1.0; vec3 p0 = ( uShM[0] * vec4( wp + n * uShT[0].y * ( 0.5 + k ), 1.0 ) ).xyz; float f0 = inBox( p0, 0.10 );
   if ( f0 < 1.0 ) { vec3 p1 = ( uShM[1] * vec4( wp + n * uShT[1].y * ( 0.5 + k ), 1.0 ) ).xyz; float f1 = inBox( p1, 0.08 );
     ${CASC > 2 ? 'if ( f1 < 1.0 ) { vec3 p2 = ( uShM[2] * vec4( wp + n * uShT[2].y * ( 0.5 + k ), 1.0 ) ).xyz; float f2 = inBox( p2, 0.05 ); if ( f2 > 0.0 ) s = mix( 1.0, pcf4( uSh2, uShT[2].x, p2 ), f2 ); }' : ''}
-    if ( f1 > 0.0 ) s = mix( s, pcf4( uSh1, uShT[1].x, p1 ), f1 ); }
+    if ( f1 > 0.0 ) s = mix( s, ${LITE ? 'SHTEX( uSh1, p1 )' : 'pcf4( uSh1, uShT[1].x, p1 )'}, f1 ); }
   if ( f0 > 0.0 ) s = mix( s, ${LOW ? 'pcf4' : 'pcf9'}( uSh0, uShT[0].x, p0 ), f0 ); return s;
 }
 // Lamps, headlights and shop fronts are splatted into a map seen from above; walls read it a little in front of themselves.

@@ -5,9 +5,10 @@ import { GLSL_GRADE } from './grade.js';
 const HF = THREE.HalfFloatType;
 const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HF, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
 
+const F1 = {}, flat = (v) => (F1[v] ??= (() => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; })());
 export class Pipeline {
   constructor(R, Q) {
-    this.R = R; this.Q = Q; this.scale = 1; this.fx = { speed: 0, flash: 0, sat: 1, fade: 0, night: 0,  focus: new THREE.Vector2(0.5, 0.5) };
+    this.R = R; this.Q = Q; this.scale = 1; this.eco = 0; /* 1: no smoothing of edges by the card (the last pass still does its own), 2: also no soft shade in corners and no glow, see adapt.js */ this.want = 0; this.fx = { speed: 0, flash: 0, sat: 1, fade: 0, night: 0,  focus: new THREE.Vector2(0.5, 0.5) };
     this.low = !Q.post;
     if (this.low) return;
     const C = { value: null };
@@ -49,21 +50,21 @@ export class Pipeline {
     this.R.setPixelRatio(1); this.R.setSize(Math.round(cw * this.dpr), Math.round(ch * this.dpr), false);
     for (const t of [this.hdr, this.ao, this.ao2, this.ldr, ...(this.down || []), ...(this.up || [])]) t?.dispose?.(); this.hdr?.depthTexture?.dispose();
     const D = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-    this.hdr = rt(w, h, { depthBuffer: true, depthTexture: D, samples: this.Q.msaa }); const aw = w >> 1, ah = h >> 1;
+    this.hdr = rt(w, h, { depthBuffer: true, depthTexture: D, samples: this.eco ? 0 : this.Q.msaa }); const aw = w >> 1, ah = h >> 1;
     this.ao = rt(aw, ah, { format: THREE.RGFormat }); this.ao2 = rt(aw, ah, { format: THREE.RGFormat }); this.ldr = rt(w, h, { type: THREE.UnsignedByteType });
     this.down = []; this.up = []; let bw = w >> 1, bh = h >> 1; for (let i = 0; i < 6 && bh > 6; i++) { this.down.push(rt(bw, bh)); this.up.push(rt(bw, bh)); bw >>= 1; bh >>= 1; }
   }
-  setScale(s) { if (Math.abs(s - this.scale) < 0.015) return; this.scale = s; this.apply(); }
+  setScale(s) { const e = this.low ? 0 : this.want | 0; if (Math.abs(s - this.scale) < 0.015 && e === this.eco) return; this.scale = s; this.eco = e; this.apply(); }
   render(scene, cam) {
     const R = this.R, fx = this.fx;
     if (this.low) { R.setRenderTarget(null); R.clear(); R.render(scene, cam); return; }
     R.setRenderTarget(this.hdr); R.clear(); R.render(scene, cam);
     const w = this.w, h = this.h, asp = w / h;
-    let u = this.pAO.u; u.d.value = this.hdr.depthTexture; u.iP.value.copy(cam.projectionMatrixInverse); u.px.value.set(1 / w, 1 / h, h / w, 0); u.kR.value = cam.projectionMatrix.elements[5] * 0.5; this.pAO.render(R, this.ao);
+    let u, cur = null; if (this.eco < 2) { u = this.pAO.u; u.d.value = this.hdr.depthTexture; u.iP.value.copy(cam.projectionMatrixInverse); u.px.value.set(1 / w, 1 / h, h / w, 0); u.kR.value = cam.projectionMatrix.elements[5] * 0.5; this.pAO.render(R, this.ao);
     u = this.pBl.u; u.a.value = this.ao.texture; u.dir.value.set(2 / w, 0); this.pBl.render(R, this.ao2); u.a.value = this.ao2.texture; u.dir.value.set(0, 2 / h); this.pBl.render(R, this.ao);
     u = this.pDn.u; let src = this.hdr; this.down.forEach((d, i) => { u.a.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; this.pDn.render(R, d); src = d; });
-    u = this.pUp.u; let cur = this.down[this.down.length - 1]; for (let i = this.down.length - 2; i >= 0; i--) { u.a.value = cur.texture; u.b.value = this.down[i].texture; u.px.value.set(1 / cur.width, 1 / cur.height); this.pUp.render(R, this.up[i]); cur = this.up[i]; }
-    u = this.pCo.u; u.a.value = this.hdr.texture; u.ao.value = this.ao.texture; u.bl.value = cur.texture; u.speed.value = fx.speed; u.asp.value = asp; u.fade.value = fx.fade; u.flash.value = fx.flash; u.focus.value.copy(fx.focus); u.sat.value = fx.sat; this.pCo.render(R, this.ldr);
+    u = this.pUp.u; cur = this.down[this.down.length - 1]; for (let i = this.down.length - 2; i >= 0; i--) { u.a.value = cur.texture; u.b.value = this.down[i].texture; u.px.value.set(1 / cur.width, 1 / cur.height); this.pUp.render(R, this.up[i]); cur = this.up[i]; } }
+    u = this.pCo.u; u.a.value = this.hdr.texture; u.ao.value = cur ? this.ao.texture : flat(255); u.bl.value = cur ? cur.texture : flat(0); u.speed.value = fx.speed; u.asp.value = asp; u.fade.value = fx.fade; u.flash.value = fx.flash; u.focus.value.copy(fx.focus); u.sat.value = fx.sat; this.pCo.render(R, this.ldr);
     this.pFX.u.a.value = this.ldr.texture; this.pFX.u.px.value.set(1 / w, 1 / h); this.pFX.render(R, null);
   }
 }
