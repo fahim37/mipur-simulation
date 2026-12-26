@@ -1,6 +1,6 @@
 # Opens the edges of a deck that stand across a drivable road at the foot of a ramp (deck under 1 m; higher ones stay shut, there may be air behind them). Called by join_map.py on the joined arrays
 import numpy as np
-STEPS = ((3251, 1201, 10.8, 13.8), (4755, -1318, 13.7, 14.2), (3406, 316, 13.1, 14.4), (3094, 2335, 12.4, 14.4))
+STEPS = ()  # places for a wedge up to the deck; none is left since slips.py keeps a slip road level with the deck until it lies beside it
 def open_ramps(o, bounds, log=print):
     S = np.asarray(o['dS'], float).reshape(-1, 6); F = o['dSF'].copy(); X = np.asarray(o['eXZ'], float).reshape(-1, 2); H = np.asarray(o['eH'], float); O = np.r_[0, np.cumsum(np.asarray(o['eN']).astype(int))]; n = 0; at = []
     mid = (S[:, [0, 2]] + S[:, [3, 5]]) / 2; y = (S[:, 1] + S[:, 4]) / 2; d = S[:, [3, 5]] - S[:, [0, 2]]; dl = np.hypot(*d.T) + 1e-9

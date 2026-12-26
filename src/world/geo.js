@@ -227,7 +227,7 @@ export class Geo {
   }
   /** Raw arrays (a prefab usable by mesh()). */
   raw() {
-    return { P: this.P.slice(0, this.n * 3), N: this.N.slice(0, this.n * 4), T: this.T.slice(0, this.n * 2), C: this.C.slice(0, this.n * 4), X: this.X.slice(0, this.n * 4), I: this.I.slice(0, this.ni), S: this.S?.slice(0, this.n) };
+    return { P: this.P.slice(0, this.n * 3), N: this.N.slice(0, this.n * 4), T: this.T.slice(0, this.n * 2), C: this.C.slice(0, this.n * 4), X: this.X.slice(0, this.n * 4), I: this.I.slice(0, this.ni), S: this.S?.slice(0, this.n), loose: this.loose /* stalls.js */ };
   }
 }
 

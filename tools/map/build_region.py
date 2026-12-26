@@ -7,15 +7,16 @@ from collections import defaultdict
 import build_map as BM
 from build_map import *
 from scipy.spatial import cKDTree
-import town
+import town, slips
 LV = {1: 8.2, 2: 14.6, 3: 14.6}; SLOPE = .062; STEP = 8.0
 REG = dict(kuril=dict(
     squares=[(12, -11, 23, 17), (10, 9, 11, 17), (11, 4, 11, 8)],  # first and last square, x and z, both included
     # where new roads may run: everything in the squares east of the seam, and the flyover from where the old one was cut
-    seam_x=2650, fly_from=(3052, -1500, -900), shut=(1327359100, 24821750, 295636414), rails=True, open=((4899, 2934, 34), (4640, 1335, 36)),
+    seam_x=2650, fly_from=(3052, -1500, -900), shut=(1327359100, 24821750, 295636414), rails=True, open=((4899, 2934, 34), (4640, 1335, 36), (2651, 3340, 8)),
     # ways inside the closed ground that everybody uses
     public=('trunk', 'primary'), private={240050928, 1059454112},
-    levels={1172183231: 14.6, 1172183232: 14.6, 1172183233: 14.6}, steep={1172183231: .09, 1172183232: .09, 1172183233: .09}))
+    levels={1172183231: 14.6, 1172183232: 14.6, 1172183233: 14.6}, steep={1172183231: .09, 1172183232: .09, 1172183233: .09},
+    lift={1172183227: ((2790, 3990, 2830, 4060), 14.6)}))  # the slip road at Tejgaon stays level with the expressway until the two carriageways lie side by side, and goes down after it
 # stage 2, south of the finished map and of kuril; the seams are in seam_south.py. south = the line up to which the old ground stays. shut: closed ground with a wall (numbers, corners, a point between main roads); quiet: seen from the road only, no wall here; bare: parks without houses; drop: houses that dhaka_places.js builds
 REG['dhaka'] = dict(squares=[(1, 13, 9, 13), (1, 14, 10, 17), (1, 18, 14, 28), (4, 29, 14, 34)], south=3500, seam_x=-1e9, fly_from=(1e9, 0, 0), public=('trunk', 'primary', 'secondary'), private=set(), layers={809643782: 1}, cut={315929356, 473523953, 1055297793, 670151666, 1234574944},  # cut: ways out at the edge whose way back lies too far off, and three short links over a median (Rokeya Sharani, TSC twice) where turning cars blocked the avenue; there are other turns near by
      levels={809643782: 14.6, 1558255166: 5.4, 566501599: 7.8, 143870423: 7.8, 1205213667: 7.8, 1207086862: 13.5, 1558255167: 14.6, 1172183222: 14.6, 1172183208: 20.4, 1172183209: 20.4}, steep={1172183208: .09, 1172183209: .09},
@@ -68,7 +69,8 @@ def heights(R, C, fixed):
     for r in F:
         densify(r)
         for a, b, u, v in zip(r['nodes'], r['nodes'][1:], r['p'], r['p'][1:]): l = math.dist(u, v); g = C['steep'].get(r['way'], SLOPE); adj[a].append((b, l, g)); adj[b].append((a, l, g))
-        for n, u in zip(r['nodes'], r['p']): top[n] = max(top.get(n, 0), C['levels'].get(r['way'], LV[r['layer']])); pos[n] = u
+        bx, lv_ = C.get('lift', {}).get(r['way'], (None, 0))
+        for n, u in zip(r['nodes'], r['p']): top[n] = max(top.get(n, 0), lv_ if bx and bx[0] < u[0] < bx[2] and bx[1] < u[1] < bx[3] else C['levels'].get(r['way'], LV[r['layer']])); pos[n] = u
     ground = {n for n in adj if n in gn}; H = {n: 0. if n in ground else fixed.get(n, t) for n, t in top.items()}; hold = ground | set(fixed); pq = [(h, n) for n, h in H.items()]; heapq.heapify(pq)
     while pq:
         h, n = heapq.heappop(pq)
@@ -77,6 +79,7 @@ def heights(R, C, fixed):
             if m not in hold and h + l * g < H[m]: H[m] = h + l * g; heapq.heappush(pq, (H[m], m))
     for _ in range(30):
         H.update({n: .5 * H[n] + .5 * sum(H[m] / max(l, 1) for m, l, _ in adj[n]) / sum(1 / max(l, 1) for _, l, _ in adj[n]) for n in H if n not in hold})
+    slips.level.main = {n for r in F if not r['link'] for n in r['nodes']}; slips.level(slips.beside(F, gn, H), H, hold, SLOPE, C['steep'], log)
     for r in F: r['hs'] = [H[n] for n in r['nodes']]
     log('elevated roads', len(F), 'meet the ground at', len(ground), 'points'); return ground
 
@@ -179,7 +182,10 @@ def turns(R, dom):
         b = c[0]; b['used'] = 1; m, h = (a['q'] + b['q']) / 2, (a['q'] - b['q']) / 2; g = np.hypot(*h); d = a['d']; i = 9100000 + n; n += 1
         # inside the map: both roads are cut back by the room the turn needs
         p = np.array([a['q'], *[m + h * math.cos(t) + d * (min(g, 6) + (7 * far if g > 50 else 0)) * math.sin(t) for t in np.linspace(0, math.pi, 9)[1:-1]], b['q']])
-        new.append(dict(a['r'], id=i, way=i, link=True, w=6.5, w0=6.5, p=p, line=LineString(p), nodes=[a['n'], *[-(i * 100 + j) for j in range(len(p) - 2)], b['n']], name='', bn='', deck=3.9)); far += g > 50; log('  turn at the edge', a['r']['name'], a['q'].round(), 'over', round(2 * g), 'm')
+        w, dk = 6.5, 3.9
+        if a['r']['fly']:  # on a raised way the turn is as wide as the decks it joins, first straight on, so that no end of a parapet stands in a lane
+            w, dk = max(w, min(a['r']['w'], b['r']['w'])), max(dk, a['r']['deck'], b['r']['deck']); p = np.array([a['q'], a['q'] + d * 2, *[m + h * math.cos(t) + d * (2 + min(g, 5) * math.sin(t)) for t in np.linspace(0, math.pi, 9)[1:-1]], b['q'] + d * 2, b['q']])
+        new.append(dict(a['r'], id=i, way=i, link=True, w=w, w0=w, p=p, line=LineString(p), nodes=[a['n'], *[-(i * 100 + j) for j in range(len(p) - 2)], b['n']], name='', bn='', deck=dk)); far += g > 50; log('  turn at the edge', a['r']['name'], a['q'].round(), 'over', round(2 * g), 'm')
     return R + new
 
 def main():
@@ -241,7 +247,7 @@ def main():
             d, j = nt.query(q)
             if d > 9: miss += r['k'] not in ('path', 'footway', 'steps'); continue
             j = int(near[j]); n = r['nodes'][i]; seam[n] = j; r['p'] = np.array(r['p'], float); r['p'][i] = N0[j]; r['line'] = LineString(r['p']); r['seam'] = 1
-            if r['fly']: fixed[n] = 8.2
+            if r['fly']: fixed[n] = 8.2 if atf else 0.  # the old flyover goes on; the west end of the Mohakhali flyover comes down to the old street
     log('joined to old corners', len(seam), 'without one', miss)
     if S: seam, fixed = S.settle(R, K['widths']); S.metro(R, nodes, lambda e: ((e['lon'] - LO) * KX, -(e['lat'] - LA) * KZ))
     R = turns(town.prune(R, SIDEW, dom.boundary, log), dom); ground_ends = heights(R, C, fixed)
@@ -251,7 +257,7 @@ def main():
     surf = lambda r, e=0: r['line'].buffer(r['w'] / 2 + e, cap_style=1, quad_segs=4); ground = [r for r in R if not r['fly']] + OR; small = ('unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'track'); foot = ('path', 'footway', 'steps')
     main_ = [surf(r) for r in ground if r['k'] in SIDEW]; lane = [surf(r) for r in ground if r['k'] in small]; twin = [surf(r) for r in ground if r.get('gap', 99) < 40]; walk = [surf(r, r.get('side') if r.get('side') is not None else SIDEW[r['k']]) for r in ground if r['k'] in SIDEW] + [surf(r, r['side']) for r in ground if r['k'] not in SIDEW and (r.get('side') or 0) > .7]; path = [surf(r) for r in ground if r['k'] in foot]
     D = S.decks(pieces(R)) if S else pieces(R, old=old_deck(fx)); low = unary_union([Point(*p).buffer(r['deck'] + .6) for r in R if r['fly'] for p, h in zip(r['p'], r['hs']) if .35 < h < 4.7]); feet = unary_union([Point(*p).buffer(r['deck'] + 1.5) for r in R if r['fly'] for p, h in zip(r['p'], r['hs']) if h <= .35]); low = low.difference(feet); main_ += [Point(*p).buffer(r['deck']) for r in R if r['fly'] for p, h in zip(r['p'], r['hs']) if h <= .35]
-    for x, z, a in C.get('open', ()): c_ = Point(x, z).buffer(a); main_ += [unary_union([g for g in main_ if g.intersects(c_)]).buffer(8).buffer(-8.02).intersection(c_)]  # open squares: no median and no turn island
+    for x, z, a in C.get('open', ()): c_ = Point(x, z).buffer(a); main_ += [unary_union([low.intersection(c_), *[g for g in main_ if g.intersects(c_)]]).buffer(8).buffer(-8.02).intersection(c_)]; low = low.difference(c_)  # open squares, and the foot of the Mohakhali flyover: no median and no turn island
     main_, lane, walk = ([g if g.disjoint(low) else g.difference(low) for g in v] for v in (main_, lane, walk))
     A = dict(water=[], grass=[], pitch=[], dirt=[]); rails = [xz(e['geometry']) for e in lines if e.get('tags', {}).get('railway') == 'rail' and len(e['geometry']) > 1]; rails = [q for p in rails for q in getattr(LineString(p).intersection(land), 'geoms', [LineString(p).intersection(land)]) if q.length > 20]
     for e in areas + [e for e in lines if e.get('tags', {}).get('waterway')]:
@@ -297,6 +303,18 @@ def main():
     G_, hs, ptr, pwl = town.fill(nm, dom.buffer(-6), ground, surf, SIDEW, used, arr, lv, TY, db, dm, log); [A[k].extend(G_[k]) for k in ('grass', 'dirt')]; lane += G_['lane']
     if hs:
         hs = [q for q in hs if q[0].is_valid and q[0].area > 30]; arr = np.r_[arr, np.array([shapely.geometry.polygon.orient(q[0], 1.0) for q in hs], dtype=object)]; lv = np.r_[lv, [q[1] for q in hs]].astype(np.uint8); ty = np.r_[ty, [TY.index(q[2]) for q in hs]].astype(ty.dtype); db = np.r_[db, [q[3] for q in hs]]; dm = np.r_[dm, np.full(len(hs), 30., float) if np.ndim(dm) == 1 else np.zeros((len(hs),) + np.shape(dm)[1:])]
+    # a house whose corner still stands in a deck steps back from it; one that stands under it for the most part becomes lower, or goes
+    back = low_ = 0; gone = np.zeros(len(arr), bool)
+    for b_, j in zip(*dk.query(arr, predicate='intersects')):
+        x = arr[b_].intersection(D[j]['poly'].buffer(.4))
+        if x.area < .05 or gone[b_]: continue
+        h = float(D[j]['hf'](np.array(x.representative_point().coords[0]))[0])
+        if lv[b_] * 3.2 < h - 2.2: continue
+        q = max(poly_list(arr[b_].difference(D[j]['poly'].buffer(.8, join_style=2)).buffer(-.3, join_style=2).buffer(.3, join_style=2), 1) or [Polygon()], key=lambda g_: g_.area); f = int((h - 2.4) // 3.2)
+        if q.area > max(30, .5 * arr[b_].area): arr[b_] = shapely.geometry.polygon.orient(simp(Polygon(q.exterior), .1), 1.0); back += 1
+        elif f >= 1 and lv[b_] <= 6: lv[b_] = f; low_ += 1
+        else: gone[b_] = True
+    arr, lv, ty, db, dm = (v[~gone] for v in (arr, lv, ty, db, dm)); log('houses in a deck: moved back', back, 'made lower', low_, 'gone', int(gone.sum()))
     role, own, _ = wall_roles(arr, np.array(main_ + lane, dtype=object), np.array(main_ + walk, dtype=object)); log(len(arr), 'houses, wall roles', np.bincount(role))
     if S: import green_south; GR = green_south.green(areas, rel_or_ring, xz, R, surf, arr, main_, lane, walk, path, low, A, D, S, dom, log); A['grass'] += GR['grass']; path = path + GR['path']
     g = dict(low=[low], main=main_, lane=lane, twin=twin, walk=walk, path=path, fly=[r['line'] for r in R if r['fly']], **A)

@@ -59,8 +59,10 @@ export class Painter {
   /** Which slot holds a square, -1 = no map there. */
   idx2(cx, cz) { return this.at[(cz - this.cz0) * this.nx + cx - this.cx0] ?? -1; }
   line(s) { const m = this.a.mXZ, n = m.length / 2, i = Math.max(0, Math.min(n - 2, Math.floor(s / 10))), f = s / 10 - i; return [m[i * 2] + (m[i * 2 + 2] - m[i * 2]) * f, m[i * 2 + 1] + (m[i * 2 + 3] - m[i * 2 + 1]) * f]; }
+  /** Is there a map at this point? The metro runs on beyond its edge. */
+  land(x, z) { const cx = Math.floor(x / 256), cz = Math.floor(z / 256); return cx >= this.cx0 && cx < this.cx0 + this.nx && this.idx2(cx, cz) >= 0; }
   metro(g, x0, z0, W, L, k, px) {
-    const m = this.a.mXZ, n = m.length / 2, r = 120; let on = false; g.beginPath(); for (let i = 0; i < n; i++) { const x = m[i * 2], z = m[i * 2 + 1], inn = x > x0 - r && x < x0 + W + r && z > z0 - r && z < z0 + W + r; if (inn) { on ? g.lineTo(x, z) : g.moveTo(x, z); } on = inn; }
+    const m = this.a.mXZ, n = m.length / 2, r = 120; let on = false; g.beginPath(); for (let i = 0; i < n; i++) { const x = m[i * 2], z = m[i * 2 + 1], inn = x > x0 - r && x < x0 + W + r && z > z0 - r && z < z0 + W + r && this.land(x, z); if (inn) { on ? g.lineTo(x, z) : g.moveTo(x, z); } on = inn; }
     const w = (L < -2 ? 1.6 : L < 0 ? 2.2 : L < 1 ? 3 : 4) * k; g.lineCap = 'butt'; g.strokeStyle = COL.metroCase; g.lineWidth = (w + 2 * k) * px; g.stroke(); g.strokeStyle = COL.metro; g.lineWidth = w * px; g.stroke();
     if (L < -1) return;
     for (const s of this.st) { const c = this.line(s); if (c[0] < x0 - 200 || c[0] > x0 + W + 200 || c[1] < z0 - 200 || c[1] > z0 + W + 200) continue; g.beginPath(); for (let d = -88; d <= 88; d += 22) { const p = this.line(s + d); d === -88 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]); } const h = Math.max(15, 5.5 * k * px); g.strokeStyle = COL.metroCase; g.lineWidth = h + 2.4 * k * px; g.stroke(); g.strokeStyle = COL.station; g.lineWidth = h; g.stroke(); g.strokeStyle = COL.metro; g.lineWidth = h * .36; g.stroke(); }

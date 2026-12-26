@@ -4,7 +4,7 @@ from build_map import *
 import pickle
 from PIL import Image, ImageDraw
 D = pickle.load(open(os.path.join(ROOT, 'data', 'stage1.pkl'), 'rb')); S = 4.0  # python tools/map/sky_view.py kuril ...: with the joined regions
-for nm in sys.argv[1:]: q = pickle.load(open(os.path.join(OUT, f'region_{nm}.pkl'), 'rb')); D['arr'] = np.r_[D['arr'], q['arr']]; D['lv'] = np.r_[D['lv'], q['lv']]; X1, Z1 = max(X1, q['bounds'][2]), max(Z1, q['bounds'][3])
+for nm in sys.argv[1:]: RO = os.environ.get('REGION_OUT', OUT); q = pickle.load(open(os.path.join(RO if os.path.exists(os.path.join(RO, f'region_{nm}.pkl')) else OUT, f'region_{nm}.pkl'), 'rb')); D['arr'] = np.r_[D['arr'], q['arr']]; D['lv'] = np.r_[D['lv'], q['lv']]; X1, Z1 = max(X1, q['bounds'][2]), max(Z1, q['bounds'][3])
 W, H = int((X1 - X0) / S) + 1, int((Z1 - Z0) / S) + 1; K = 2
 im = Image.new('L', (W * K, H * K), 0); d = ImageDraw.Draw(im)
 for g, l in zip(D['arr'], D['lv']): d.polygon([((x - X0) / S * K, (z - Z0) / S * K) for x, z in shapely.get_coordinates(g.exterior)], fill=int(min(255, l * 3.2 * 4)))
@@ -19,4 +19,4 @@ for a in range(N):
     sv += 1 / (1 + t * t) / N # cos^2 weighted horizon
 from scipy.ndimage import gaussian_filter
 sv = gaussian_filter(sv, .7); wall = gaussian_filter(np.where(wn > 0, wall / np.maximum(wn, 1), 0), 1.2); log('sky view', sv.min(), sv.mean())
-o = np.stack([np.clip(sv * 255, 0, 255), np.clip(wall * 5, 0, 255), np.zeros_like(sv)], -1).astype(np.uint8); Image.fromarray(o).save(os.path.join(OUT, 'skyview.webp'), quality=82, method=6); print(os.path.getsize(os.path.join(OUT, 'skyview.webp')) // 1024, 'KB', o.shape)
+o = np.stack([np.clip(sv * 255, 0, 255), np.clip(wall * 5, 0, 255), np.zeros_like(sv)], -1).astype(np.uint8); TO = os.path.join(os.environ.get('REGION_OUT', OUT), 'skyview.webp'); Image.fromarray(o).save(TO, quality=82, method=6); print(os.path.getsize(TO) // 1024, 'KB', o.shape)

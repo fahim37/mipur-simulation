@@ -16,9 +16,10 @@ def exact(f, r, q, i):
     def g(p): p = np.atleast_2d(p); a = (p - q) @ u; w = np.clip((a - 6) / 18, 0, 1); return w * f(p) + (1 - w) * np.interp(a, cum, h)
     return g
 
+TWIN = {343016048, 1055297794}  # Khamar Bari Road at Farmgate: both carriageways go east, the metro stands between them
 class Seam:
     def __init__(self, C, land, lines, areas, old, out, root, ch, xz, ring, log):
-        self.C, self.old, self.ch, self.log, self.root = C, old, ch, log, root; self.z = C['south']; self.ku = pickle.load(open(os.path.join(root, 'assets', 'map', 'region_kuril.pkl'), 'rb'))
+        self.C, self.old, self.ch, self.log, self.root = C, old, ch, log, root; self.z = C['south']; ku_ = os.path.join(os.environ.get('REGION_OUT', ''), 'region_kuril.pkl'); self.ku = pickle.load(open(ku_ if os.environ.get('REGION_OUT') and os.path.exists(ku_) else os.path.join(root, 'assets', 'map', 'region_kuril.pkl'), 'rb'))
         self.kland = unary_union([box(x * ch, z * ch, x * ch + ch, z * ch + ch) for x, z in self.ku['cs']]); self.kx = 2650.; own = land.difference(self.kland).union(land.intersection(box(-9999, -9999, self.kx, 99999))); self.dom = own.buffer(0)
         raw = open(os.path.join(out, 'mirpur.dhk'), 'rb').read(); n = struct.unpack('<I', raw[4:8])[0]; H = json.loads(raw[8:8 + n]); a = H['arrays']['nXZ']; self.N0 = np.frombuffer(raw, 'f4', a['n'], 8 + n + a['o']).reshape(-1, 2).astype(float); self.t0 = cKDTree(self.N0); self.box = H['bounds']
         # closed ground: by number, by corners, and the faces between main roads that hold a point
@@ -80,16 +81,29 @@ class Seam:
                     s = q['line'].project(P)
                     if s < 1 or s > q['line'].length - 1: continue
                     c = np.asarray(q['line'].interpolate(s).coords[0]); f = np.asarray(q['line'].interpolate(s + 1).coords[0]) - c; g = math.dist(c, p[i])
-                    if f @ u[i] > -.85 or g < 5: continue
+                    if (abs(f @ u[i]) < .85 if {r['way'], q['way']} == TWIN else f @ u[i] > -.85) or g < 5: continue
                     need = (w + known.get(str(q['way']), [q['w']])[0]) / 2 + 3.4
                     if g < need and (best is None or g < best[0]): best = (g, (p[i] - c) / g * min(3.6, (need - g) / 2))
                 if best: move.setdefault(v, []).append(best[1])
+        ave = unary_union([r['line'] for r in R if r['way'] == 24375726])  # Begum Rokeya Sharani southbound: the two lanes of Agargaon Link Road lie right against it in the map, really a footpath with trees is between them
+        for r in R:
+            far = {141821926: 11.8, 141821930: 21.4}.get(r['way'])
+            if far:  # its line runs up to 430 m without a corner: corners every 40 m, or only its ends would move
+                P_, V_ = [np.asarray(r['p'][0], float)], [r['nodes'][0]]
+                for u, q, v in zip(r['p'], r['p'][1:], r['nodes'][1:]):
+                    m = int(math.dist(u, q) // 40) if max(u[1], q[1]) > 3540 and min(u[1], q[1]) < 4115 else 0
+                    for j in range(1, m + 1): P_.append(np.asarray(u, float) + (np.asarray(q, float) - u) * j / (m + 1)); V_.append(-(r['way'] * 1000 + len(P_)))
+                    P_.append(np.asarray(q, float)); V_.append(v)
+                r['p'], r['nodes'] = np.array(P_), V_
+            for v, q in zip(r['nodes'], r['p']) if far and not ave.is_empty else ():
+                P = Point(*q); c = np.asarray(ave.interpolate(ave.project(P)).coords[0]) if ave.geom_type == 'LineString' else np.asarray(shapely.ops.nearest_points(ave, P)[0].coords[0]); g = math.dist(c, q); t = min(1, max(0, (q[1] - 3540) / 60)) * min(1, max(0, (4115 - q[1]) / 50))
+                if v not in fixed and t and 3 < g < far: move[v] = [(np.asarray(q, float) - c) / g * (far - g) * t]
         for r in R:
             if r['fly'] or not any(v in move for v in r['nodes']): continue
             r['p'] = np.array([np.asarray(q, float) + (np.mean(move[v], axis=0) if v in move else 0) for q, v in zip(r['p'], r['nodes'])]); r['line'] = LineString(r['p']); n += 1
         for r in big:  # the measured width where there is room for it now, with a strip of 3 m between
             if str(r['way']) not in known: continue
-            g = [min((q['line'].distance(Point(*p)) for q in big if q is not r and str(q['way']) in known and q['line'].distance(Point(*p)) < 32 and (np.asarray(q['p'][-1], float) - q['p'][0]) @ (np.asarray(r['p'][-1], float) - r['p'][0]) < 0), default=99) for p in r['p']]; g = [v for v in g if v > 5]
+            g = [min((q['line'].distance(Point(*p)) for q in big if q is not r and str(q['way']) in known and q['line'].distance(Point(*p)) < 32 and (np.asarray(q['p'][-1], float) - q['p'][0]) @ (np.asarray(r['p'][-1], float) - r['p'][0]) * (-1 if {r['way'], q['way']} == TWIN else 1) < 0), default=99) for p in r['p']]; g = [v for v in g if v > 5]
             if g: r['w'] = min(known[str(r['way'])][0], max(r['w'], float(np.percentile(g, 35)) - 3))
         self.log('main roads moved apart at', len(move), 'points, largest', round(max((float(np.hypot(*np.mean(m, axis=0))) for m in move.values()), default=0), 1), 'm')
     def metro(self, R, nodes, xzn):
@@ -103,7 +117,7 @@ class Seam:
                 for q in shapely.get_coordinates(l.intersection(big[j]['line'])):
                     s = big[j]['line'].project(Point(*q)); u = np.asarray(big[j]['line'].interpolate(s + 1).coords[0]) - np.asarray(big[j]['line'].interpolate(max(0, s - 1)).coords[0]); c = u @ D[i] / (np.hypot(*u) + 1e-9)
                     if abs(c) > .8: hit.append(((q - P[i]) @ N[i], np.sign(c), big[j]))
-            hit.sort(key=lambda h: h[0]); c = [((x[0] + x[2]['w'] / 2 + y[0] - y[2]['w'] / 2) / 2, x, y) for x, y in zip(hit, hit[1:]) if x[1] != y[1] and 6 < y[0] - x[0] < 34]
+            hit.sort(key=lambda h: h[0]); c = [((x[0] + x[2]['w'] / 2 + y[0] - y[2]['w'] / 2) / 2, x, y) for x, y in zip(hit, hit[1:]) if (x[1] != y[1] or {x[2]['way'], y[2]['way']} == TWIN) and 6 < y[0] - x[0] < 34]
             if c: b = min(c, key=lambda c: abs(c[0])); off[i] = b[0] if abs(b[0]) < 16 else np.nan; pair += [(b[1][2], b[2][2], b[2][0] - b[1][0])] if abs(b[0]) < 16 else []
         gaps = {}  # both carriageways give way evenly
         for x, y, g in pair:

@@ -1,6 +1,6 @@
 // Things of the eastern main roads (Mirpur 10 to 14, Kachukhet, Kalshi Road east): planted concrete trough of the median, yard walls, big street trees, the clinic, the bus stand under a red roof, the mosque at Kachukhet.
 // Local frame: x along the road, +z looks at the road, y 0 is the ground. lo = phones: fewer sides, no small parts. Called by east_places.js.
-import { K, L, mat } from './lm_kit.js'; import { foliage, tree, hedge } from './kit.js'; import { pm, pick } from './ecb_kit.js';
+import { loose } from './stalls.js'; import { K, L, mat } from './lm_kit.js'; import { foliage, tree, hedge } from './kit.js'; import { pm, pick } from './ecb_kit.js';
 const PI = Math.PI, con = mat(L.cast, [1.22, 1.15, 1.02], { dirt: 0.6 }), white = mat(L.plaster, '#dcd8cc', { dirt: 0.5 }), clean = mat(L.plaster, '#e9e7df', { dirt: 0.25 }), grey = mat(L.smooth, '#8d949a', { rough: 0.8, dirt: 0.35 }), panel = mat(L.smooth, '#dfe2e2', { rough: 0.8, dirt: 0.3 }), teal = mat(L.smooth, '#1f5f66', { rough: 0.3, metal: 0.35, dirt: 0.2 }), green = mat(L.smooth, '#2f7f68', { rough: 0.3, metal: 0.3, dirt: 0.15 }), redB = mat(L.brick, [1.05, 0.52, 0.42], { dirt: 0.35 }), redP = mat(L.plaster, '#b5452f', { dirt: 0.5 }), redT = mat(L.steelrib, '#c4452c', { rough: 1.3, dirt: 0.4 }), steel = mat(L.metal, '#8d9596', { rough: 0.95, metal: 0.3, dirt: 0.45 }), blue = pm('#1f4f9e', 0.3);
 
 const noseY = mat(L.smooth, '#d9a01c', { rough: 1.6, dirt: 0.45 }), noseB = mat(L.smooth, '#26241f', { rough: 1.6, dirt: 0.45 });
@@ -91,3 +91,4 @@ export function furniture(M, x, z, yaw, i, r, lo) {
 }
 /** Two shallow arches of steel tube beside the deck of a footbridge from a to b (its two kerbs), tied by hangers. */
 export function bridgeArch(M, a, b, lo) { const l = Math.hypot(b.x - a.x, b.z - a.z), u = M.at((a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(-(b.x - a.x), -(b.z - a.z))).u, n = lo ? 6 : 12, P = (t, X) => [X, 6.2 + 3.4 * (1 - (2 * t - 1) ** 2), (t - 0.5) * l]; u.setMat(steel); for (const X of [-1.62, 1.62]) for (let i = 0; i < n; i++) { u.rod(P(i / n, X), P((i + 1) / n, X), 0.1, lo ? 3 : 5); if (i) u.rod(P(i / n, X), [X, 5.5, P(i / n, X)[2]], 0.035, 3); } if (!lo) for (let i = 3; i <= 9; i += 2) u.rod(P(i / n, -1.62), P(i / n, 1.62), 0.05, 3); }
+/* a vehicle goes through these */ furniture = loose(furniture);

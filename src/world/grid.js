@@ -10,7 +10,12 @@ function fill(g, rings, val) { // rings: arrays [x0, z0, x1, z1, ...] in half me
 export function kindGrid(M, k) { if (!M.grids) return draw(M, k); let g = M.grids.get(k); if (!g) M.grids.set(k, g = draw(M, k)); return g; }
 function draw(M, k) {
   const A = M.A, g = new Uint8Array(GN * GN); for (let q = A.gStart[k]; q < A.gStart[k + 1]; q++) { const kind = A.gKind[q]; if (!kind) continue; const rs = []; for (let r = M.gO[q]; r < M.gO[q + 1]; r++) { const a = M.rO[r], n = A.gLen[r], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.gXZ[a * 2 + i] / 32; rs.push(o); } fill(g, rs, kind); }
-  for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { if (M.skip[b] === 1) continue; const a = M.bO[b], n = A.bN[b], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.bXZ[a * 2 + i] / 16; fill(g, [o], BUILT); } return g;
+  feet(M, k, g); for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { if (M.skip[b] === 1) continue; const a = M.bO[b], n = A.bN[b], o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) o[i] = A.bXZ[a * 2 + i] / 16; fill(g, [o], BUILT); } return g;
+}
+/** Where the old flyover comes down to the street (deck lower than the soil of an island) the ground is road, not island: no kerb to climb, no plants or goods on the way up. */
+function feet(M, k, g) {
+  const V = M.A.fV, I = M.A.fI; if (!I) return; let L = M._feet; if (!L) { L = M._feet = []; for (let i = 0; i + 2 < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; if (Math.min(V[a + 1], V[b + 1], V[c + 1]) < 0.27) L.push([V[a], V[a + 2], V[b], V[b + 2], V[c], V[c + 2]]); } } if (!L.length) return;
+  const n = M.at.indexOf(k), x = (n % M.nx + M.cx0) * 256, z = (Math.floor(n / M.nx) + M.cz0) * 256; let t = null; for (const q of L) { if (Math.max(q[0], q[2], q[4]) < x || Math.min(q[0], q[2], q[4]) > x + 256 || Math.max(q[1], q[3], q[5]) < z || Math.min(q[1], q[3], q[5]) > z + 256) continue; t ??= new Uint8Array(GN * GN); fill(t, [Float32Array.from(q, (v, i) => (v - (i & 1 ? z : x)) * 2)], 1); } if (t) for (let i = 0; i < t.length; i++) if (t[i] && g[i] === 4) g[i] = 1;
 }
 export const gridAt = (g, x, z) => (x < 0 || z < 0 || x >= 256 || z >= 256 ? 255 : g[((z * 2) | 0) * GN + ((x * 2) | 0)]);
 
@@ -19,7 +24,8 @@ export const gridAt = (g, x, z) => (x < 0 || z < 0 || x >= 256 || z >= 256 ? 255
  *  touch; its class is how thick it is: 4 >= 1.4 m, 3 >= 0.5, 2 >= 0.22, 1 >= 0.1, 0 thinner (tall poles count as thicker); builders can tag things smaller. Writes d.I (new order),
  *  d.B (tile boxes) and d.R (per tile: first index, then how many indices for class >= 4, 3, 2, 1, 0). */
 const CUT = [0.1, 0.22, 0.5, 1.4];
-export function tile(d, { size = 32, lod = true, stride = 3, sc = 1 } = {}) {
+/** thin: beyond the last distance (650 m, on a phone 330) only every third leaf card is drawn, and no stems: there a card is some five pixels wide, a stem less than one. For the joined regions, where whole campuses of trees stand in the picture. */
+export function tile(d, { size = 32, lod = true, stride = 3, sc = 1, thin = false } = {}) {
   const P = d.P, I = d.I, n = P.length / stride, nt = I.length / 3, cls = new Uint8Array(nt).fill(4), mid = new Float64Array(nt * 2); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
   for (let t = 0; t < nt; t++) { const a = I[t * 3] * stride, b = I[t * 3 + 1] * stride, c = I[t * 3 + 2] * stride, x = (P[a] + P[b] + P[c]) / 3 * sc, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3 * sc; mid[t * 2] = x; mid[t * 2 + 1] = z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   if (lod) { // weld by position, join what touches, measure every part
@@ -27,10 +33,11 @@ export function tile(d, { size = 32, lod = true, stride = 3, sc = 1 } = {}) {
     const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }; for (let t = 0; t < nt; t++) { const a = find(id[I[t * 3]]), b = find(id[I[t * 3 + 1]]); if (a !== b) par[b] = a; const c = find(id[I[t * 3 + 2]]); if (c !== a) par[c] = a; }
     const S = new Float32Array(n), B = new Float32Array(n * 6), root = new Int32Array(n); for (let i = 0; i < n; i++) { const g = (root[i] = id[i] === i ? find(i) : id[i] < i ? root[id[i]] : find(id[i])) * 6; /* the part each corner belongs to, looked up once */ if (!S[g / 6]) { S[g / 6] = 1e-9; B[g] = B[g + 1] = B[g + 2] = 1e9; B[g + 3] = B[g + 4] = B[g + 5] = -1e9; } for (let e = 0; e < 3; e++) { const v = P[i * stride + e] * sc; if (v < B[g + e]) B[g + e] = v; if (v > B[g + e + 3]) B[g + e + 3] = v; } }
     for (let t = 0; t < nt; t++) { const a = I[t * 3] * stride, b = I[t * 3 + 1] * stride, c = I[t * 3 + 2] * stride, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; S[root[I[t * 3]]] += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 * sc * sc; }
-    for (let t = 0; t < nt; t++) { const g = root[I[t * 3]], b = g * 6, L = Math.hypot(B[b + 3] - B[b], B[b + 4] - B[b + 1], B[b + 5] - B[b + 2]) || 1, s = S[g] / 2 / L * Math.min(2.5, Math.max(1, L / 2)); cls[t] = s < CUT[0] ? 0 : s < CUT[1] ? 1 : s < CUT[2] ? 2 : s < CUT[3] ? 3 : 4; }
+    for (let t = 0; t < nt; t++) { const g = root[I[t * 3]], b = g * 6, L = Math.hypot(B[b + 3] - B[b], B[b + 4] - B[b + 1], B[b + 5] - B[b + 2]) || 1, s = S[g] / 2 / L * Math.min(2.5, Math.max(1, L / 2)); cls[t] = s < CUT[0] ? 0 : s < CUT[1] ? 1 : s < CUT[2] ? 2 : s < (thin ? 2.4 : CUT[3]) ? 3 : 4; }
   }
   if (lod && d.X) for (let t = 0; t < nt; t++) { const v = d.X[I[t * 3] * 4]; if (v > 63) { const c = v > 127 ? 0 : 1; if (c < cls[t]) cls[t] = c; } } // tagged small by the builder (mat small, Geo.small)
   if (!lod && d.S) for (let t = 0; t < nt; t++) { const v = d.S[I[t * 3]]; if (v > 0.965 && v < 0.985) cls[t] = v < 0.975 ? 2 : 3; } // leaves tagged by their sway (dhaka_green.js): 0.97 fine ones, only near; 0.98 up to the middle distance
+  if (!lod && thin) for (let t = 0; t < nt; t++) if (cls[t] === 4 && (t >> 1) % 3) cls[t] = 3;
   const nx = Math.max(1, Math.floor((x1 - x0) / size) + 1), nz = Math.max(1, Math.floor((z1 - z0) / size) + 1), key = new Int32Array(nt), cnt = new Int32Array(nx * nz * 5 + 1); for (let t = 0; t < nt; t++) { const i = Math.min(nx - 1, Math.floor((mid[t * 2] - x0) / size)), j = Math.min(nz - 1, Math.floor((mid[t * 2 + 1] - z0) / size)); key[t] = (j * nx + (j & 1 ? nx - 1 - i : i)) * 5 + 4 - cls[t]; cnt[key[t] + 1]++; }
   for (let i = 0; i < nx * nz * 5; i++) cnt[i + 1] += cnt[i]; const at = cnt.slice(), out = new (n > 65535 ? Uint32Array : Uint16Array)(nt * 3); for (let t = 0; t < nt; t++) { const o = at[key[t]]++ * 3; out[o] = I[t * 3]; out[o + 1] = I[t * 3 + 1]; out[o + 2] = I[t * 3 + 2]; }
   const R = [], Bx = []; for (let k = 0; k < nx * nz; k++) { const a = cnt[k * 5], e = cnt[k * 5 + 5]; if (e === a) continue; const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = a * 3; i < e * 3; i++) { const v = out[i] * stride; for (let q = 0; q < 3; q++) { const x = P[v + q] * sc; if (x < b[q]) b[q] = x; if (x > b[q + 3]) b[q + 3] = x; } } R.push(a * 3, (cnt[k * 5 + 1] - a) * 3, (cnt[k * 5 + 2] - a) * 3, (cnt[k * 5 + 3] - a) * 3, (cnt[k * 5 + 4] - a) * 3, (e - a) * 3); Bx.push(...b); }

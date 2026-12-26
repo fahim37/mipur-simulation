@@ -10,6 +10,14 @@ GULSHAN = P_((4400, 640), (5060, 700), (5260, 1300), (5130, 2000), (5085, 2900),
 BARIDHARA = P_((5010, 60), (5385, 60), (5470, 420), (5560, 930), (5420, 1080), (5060, 880))
 BANANI = P_((3290, 720), (4385, 640), (4380, 1300), (4355, 1850), (4320, 2280), (3290, 2280))
 MOHAKHALI = P_((2960, 2300), (4235, 2300), (4228, 3000), (4228, 3300), (2960, 3300))
+# stage 2 (region dhaka)
+AGARGAON = P_((256, 3560), (1560, 3500), (1560, 4480), (256, 4480))
+DHANMONDI = P_((256, 5400), (520, 5390), (1010, 6190), (1330, 7420), (1480, 7560), (1480, 8130), (1024, 8130), (1024, 7424), (256, 7424))
+CENTRE = P_((1640, 5230), (2150, 5230), (2900, 5700), (2900, 6900), (2640, 7560), (2400, 7100), (2130, 6000), (1640, 5520))   # Farmgate, Karwan Bazar, Bangla Motor
+ELEPHANT = P_((1330, 6200), (2130, 6050), (2400, 7100), (2560, 7600), (1480, 7700), (1330, 7420))
+SHAHBAG = P_((2380, 7380), (2660, 7560), (2660, 7800), (2380, 7800))
+VARSITY = P_((1700, 7800), (2720, 7800), (3400, 8200), (3560, 8960), (1700, 8960))
+TEJGAON = P_((2620, 4180), (3840, 3560), (3840, 5560), (2900, 5560), (2620, 5300))
 # floors, front, colour of single houses: x, z, floors, type (None = leave)
 G = 'tower:0:'; R = 'tower:1:'; A = 'tower:2:'; M = 'tower:3:'   # glass all over, ribbons of windows, panels, mixed
 HOUSES = [
@@ -23,7 +31,7 @@ HOUSES = [
  (4942, 2665, 12, R + 'dfe6e6'), (4940, 2701, 11, R + 'dfe6e6'), (4942, 2621, 7, 'flat:1:d2a592'), (4965, 2573, 13, M + '8f9694'), (4947, 2514, 8, A + '8d8a84'), (4951, 2481, 19, G + 'b7d0dc'), (4960, 2453, 12, A + 'd9d6d0'), (4948, 2350, 3, 'flat:1:a8604a'), (4946, 2324, 14, G + '4a5a66'), (4948, 2294, 10, A + 'e2e2de'), (4931, 2188, 15, R + 'e6e9e8'), (4924, 2098, 7, M + 'd6d2c8'), (4910, 2072, 7, G + '6fa89c'), (4902, 1994, 8, R + 'a07a66'), (4888, 1972, 11, M + 'c9ced0'), (4871, 1882, 9, G + 'bcd2da'), (4877, 1847, 9, G + '7fa3bf'), (4854, 1826, 10, G + '7fa3bf'),
  (4845, 1791, 24, G + 'c9b98a'), (4792, 1614, 7, R + 'd3b3ab'), (4770, 1557, 7, R + 'd8d4cc'), (4760, 1534, 28, 'site'), (4757, 1512, 6, 'site'), (4749, 1449, 2, 'comm:-1:d6d8d2'),
  # Gulshan 2
- (4584, 1309, 15, R + 'cfd9c9'), (4577, 1338, 15, A + 'b4b6b4'), (4624, 1279, 8, R + 'c07a4c'), (4658, 1282, 3, 'comm:-1:cfc8b0'), (4702, 1327, 9, 'flat:1:ecebe6'), (4693, 1373, 14, M + '8f5a48'), (4697, 1346, 15, M + '9a6250'), (4748, 1353, 15, R + 'c7a8a0'), (4744, 1323, 13, G + '9fc0cc'),
+ (4584, 1309, 15, R + 'cfd9c9'), (4577, 1338, 15, A + 'b4b6b4'), (4624, 1279, 8, R + 'c07a4c'), (4658, 1282, 3, 'comm:-1:cfc8b0'), (4702, 1327, 9, 'flat:1:ecebe6'), (4693, 1373, 14, M + '8f5a48'), (4748, 1353, 15, R + 'c7a8a0'), (4744, 1323, 13, G + '9fc0cc'),
  # Banani and Mohakhali
  (3330, 1690, 17, G + 'a9c0c4'), (3300, 1640, 15, 'flat:1:eceae4'), (3920, 2890, 11, R + 'e8e6de'), (3950, 2893, 10, G + '6f94b8'),
  # Kemal Ataturk Avenue, west to east (town2, Street View 2021 to 2023)
@@ -39,7 +47,21 @@ HOUSES = [
  (3115, 2897, 7, R + 'dcdcd6'), (3080, 2924, 7, R + 'c9ced0'), (3231, 2844, 9, R + 'e8e6e0'), (3253, 2846, 9, R + 'e8e6e0'), (3292, 2849, 14, 'site'), (3327, 2851, 16, G + '3a4a4a'), (3262, 2901, 12, 'comm:-1:cfc8b0'), (3234, 2900, 11, 'comm:-1:cfc8b0'), (3333, 2903, 14, A + 'd9d2c4'), (3353, 2905, 2, 'comm'), (3456, 2859, 15, R + 'cfc4b6'), (3481, 2860, 10, R + 'cfc4b6'), (3468, 2917, 8, 'site'), (3520, 2920, 7, A + 'a07a66'),
  (3698, 2873, 9, R + 'd2c9ba'), (3725, 2877, 10, R + 'd8d2c6'), (3838, 2891, 11, R + 'e8e6e0'), (3808, 2886, 10, G + '8fb0bd'), (3872, 2898, 4, 'comm:-1:c07a4c'), (3920, 2968, 7, R + 'b7aca0'), (3965, 2974, 19, A + 'a07a66'), (3866, 2967, 2, 'comm'), (3823, 2946, 14, A + 'd9d6cf'), (4095, 2980, 12, G + '6fa89c'), (3081, 3249, 8, A + 'd9d2c4'), (3092, 3223, 8, A + 'd9d2c4'), (3078, 3173, 8, R + 'e6e6e2'), (3131, 3287, 7, 'flat:1:ded6c4'),
  # Pragati Sarani, Kuril, Airport Road (survey of `view`)
- (5385, -522, 6, R + 'a9c3d2'), (5530, 502, 9, G + '6f9fd0'), (5295, -1208, 9, G + '7fa3bf'), (5306, -1180, 6, 'flat:0:e9e6dc'), (5660, 1640, 9, G + '7fa8cc'), (5770, 2830, 15, R + '93a3ad'), (5161, -2489, 14, G + '6c93b8'), (4079, -1011, 8, R + 'd6bda6'), (5644, -731, 9, 'tower:3:dfe1de')]
+ (5385, -522, 6, R + 'a9c3d2'), (5530, 502, 9, G + '6f9fd0'), (5295, -1208, 9, G + '7fa3bf'), (5306, -1180, 6, 'flat:0:e9e6dc'), (5660, 1640, 9, G + '7fa8cc'), (5770, 2830, 15, R + '93a3ad'), (5161, -2489, 14, G + '6c93b8'), (4079, -1011, 8, R + 'd6bda6'), (5644, -731, 9, 'tower:3:dfe1de'),
+ # the two circles of Gulshan once more, seen from the middle (Street View, October 2023): a later line counts
+ (4854, 2880, 5, R + 'a9adab'), (4854, 2864, 4, M + '8f989c'), (4853, 2851, 7, R + 'a0583c'), (4852, 2840, 8, R + 'a0583c'), (4851, 2813, 20, A + 'd9cdb6'), (4854, 2789, 18, G + '7fa3bf'), (4913, 2858, 9, R + 'b9bcba'), (4913, 2844, 14, G + '3f5566'), (4915, 2822, 14, G + '5f7f9a'), (4917, 2800, 13, G + '7fa3bf'),
+ (4590, 1385, 19, G + 'c9d6d6'), (4607, 1394, 8, R + 'b5b8b6'), (4623, 1403, 5, 'comm:-1:cfc4b0'), (4622, 1387, 4, 'comm:-1:cfc4b0'), (4614, 1442, 12, 'site'), (4665, 1292, 14, A + 'cbb58f'), (4637, 1278, 5, 'comm:-1:cfcfca'), (4650, 1280, 5, 'comm:-1:d9d9d4'), (4677, 1298, 6, 'comm:-1:cfcfca'), (4702, 1327, 14, R + 'c98f86'), (4693, 1373, 13, G + 'a9bdbd'),
+ # Kemal Ataturk Avenue and Road 11 in Banani once more
+ (3561, 1452, 14, 'comm:-1:c9c1ae'), (3577, 1456, 14, 'comm:-1:c9c1ae'), (3591, 1459, 5, 'comm:-1:e6e6e2'), (3534, 1450, 16, A + 'dfe6ee'), (3512, 1441, 9, R + 'b98f74'), (3788, 1422, 11, M + 'b5b1a8'),
+ # Gulshan Avenue, looked at along the road (October 2023)
+ (4946, 2324, 15, R + '6b4a3c'), (4887, 2280, 13, A + 'f0f0ec'), (4845, 1791, 22, M + 'e6e8e8'), (4642, 1405, 5, 'comm:-1:d8c9a4'), (4642, 1452, 17, A + 'eeeeea'),
+ (3646, 1466, 15, R + 'a0503c'), (3667, 1469, 18, M + 'c9d0d6'), (3687, 1473, 14, 'flat:0:ddd6c8'), (3709, 1472, 13, A + 'e2e0da'), (3672, 1408, 6, 'flat:0:e6dcc6'), (3978, 1454, 2, 'flat:0:e4dfd2'), (4138, 1468, 7, M + 'cdbfa8'), (4167, 1530, 5, M + 'c2a884'), (3862, 1836, 16, A + 'dcdcd8'), (3977, 1853, 13, R + 'c9d6d8'), (3967, 1814, 8, 'flat:1:9a5040'), (3984, 1808, 8, M + 'd6d9d6'),
+ # Pragati Sarani opposite the big shopping centre and north of it (October 2023)
+ (5319, -890, 6, 'flat:1:e9dcd6'), (5300, -918, 11, 'site'), (5314, -906, 3, G + '4a4f52'), (5366, -919, 6, 'comm:-1:cfcdc6'), (5360, -905, 6, 'comm:-1:c9c7c0'), (5363, -892, 6, 'comm:-1:8f8a82'), (5321, -790, 1, 'comm:-1:d9d2c4'), (5318, -806, 5, 'comm:-1:d99a98'), (5322, -766, 9, A + 'dedfdc'), (5317, -684, 6, 'comm:-1:9a958a'), (5314, -701, 6, 'comm:-1:e2e0da'), (5317, -637, 6, 'comm:-1:b9a79c'), (5317, -611, 6, R + '4f74b8'),
+ # Gulshan Avenue east side, Kemal Ataturk Avenue and the east end of Road 11 once more (Street View, October 2023)
+ (4942, 2621, 8, A + 'd9cba0'), (4942, 2665, 11, R + '4a5054'), (4940, 2701, 7, 'flat:0:e9ece8'), (4943, 2586, 5, G + '5f9a98'), (4947, 2514, 8, M + '4a5258'), (4960, 2453, 14, 'site'), (4945, 2539, 6, 'flat:0:cfcdc8'), (4946, 2392, 13, 'site'),
+ (3788, 1422, 14, G + '6f93b8'), (3817, 1433, 12, G + '4f7fa8'), (3846, 1438, 11, G + '5f7f9a'), (3907, 1445, 2, 'flat:0:e4dfd2'), (3880, 1486, 7, G + '7fa3bf'), (4138, 1827, 14, G + '3f68b0'), (4104, 1817, 5, 'flat:0:e9e6dc'), (4122, 1874, 8, M + '8f989c'),
+]
 # outlines of their own: x, z of the mapped house that goes, [polygon round (0, 0), floors, type]
 def ring(a, b, n=20, t=0., x=0., z=0.): return [(x + a * math.cos(u) * math.cos(t) - b * math.sin(u) * math.sin(t), z + a * math.cos(u) * math.sin(t) + b * math.sin(u) * math.cos(t)) for u in (2 * math.pi * k / n for k in range(n))]
 def rect(a, b, t=0., x=0., z=0.): return [(x + u * math.cos(t) - v * math.sin(t), z + u * math.sin(t) + v * math.cos(t)) for u, v in ((-a / 2, -b / 2), (a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2))]
@@ -50,15 +72,73 @@ SHAPES = [
  (5429, -778, 'abs', [([(5440, -815), (5449, -830), (5471, -834), (5475, -816), (5463, -813), (5450, -805), (5462, -749), (5489, -754), (5493.7, -733), (5445, -722.7), (5432, -728), (5428, -772)], 10, 'site')]),  # honeycomb shell of a hotel: its curved front is built in kuril_places.js, this is the bare frame behind it (points of the map)
  (5247, -1344, False, [(rect(34, 17, .12, 2, 8), 7, R + 'dcdcd6')]),                    # office block beside the ramp at Kuril
  (5781, 1895, True, [(rect(24, 20, .1, 4, -36), 17, R + 'd6d2c8'), (rect(24, 20, .1, 6, 26), 15, R + 'd6d2c8')]),  # shopping centre with two blocks of flats on it
+ (5313, -556, False, [(ring(13.5, 13.5, 22), 14, R + 'e2e6e8')]),  # round tower at Pragati Sarani
+ (4697, 1346, False, [(rect(36, 8, .14, -1, -8.2), 15, G + '8fb4c4'), (rect(36, 8, .14, 0, 0), 16, R + 'b5713f'), (rect(36, 7, .14, 1, 7.7), 15, G + '5f94c4')]),  # shopping house at Gulshan 2: a brown middle between two walls of glass
+ (3815, 1518, True, [(rect(46, 20, .12, 0, -14), 24, A + 'e2e0da')]),  # hotel on Kemal Ataturk Avenue: pale slab on a wide grey podium
  ]
-KEEP = {(4797, 2879): (4, A + 'b58a7c'), (4672, 1513): (6, A + 'd6d6d2'), (5781, 1895): (5, M + 'c9c2b2')}
+HOUSES_S = [  # Street View, November 2025
+ # Kazi Nazrul Islam Avenue, Farmgate to Karwan Bazar, west side, then east side, north to south
+ (2205, 5562, 5, 'site'), (2230, 5645, 10, M + '4f5a63'), (2256, 5675, 8, 'comm:-1:b3aea3'), (2264, 5699, 14, M + 'b9c0c2'), (2298, 5775, 4, 'comm:-1:cfbfa0'), (2312, 5824, 4, 'comm:-1:cfbfa0'), (2317, 5857, 6, 'comm:-1:ddd6c6'), (2325, 5884, 6, R + 'e2dfd6'), (2330, 5897, 7, 'flat:0:a9b5a4'), (2347, 5907, 7, 'flat:1:cdb593'), (2343, 5922, 7, 'flat:1:cdb593'), (2351, 5936, 7, 'flat:1:c2a27c'), (2352, 5952, 10, G + '6f9fc0'), (2370, 5995, 5, G + '8d9270'), (2375, 6018, 5, G + '8d9270'), (2384, 6049, 13, G + '3f7fb8'), (2437, 6212, 12, G + '3f6f9a'),
+ (2234, 5437, 8, G + '5f7f9a'), (2318, 5697, 7, 'comm:-1:a4544e'), (2333, 5724, 5, 'comm:-1:cfcfca'), (2341, 5763, 5, 'comm:-1:a8685a'), (2353, 5813, 11, G + '9fb2ba'), (2361, 5832, 10, R + '5f9a98'), (2368, 5858, 10, R + '7f9cb8'), (2393, 5849, 12, G + '5f7f9a'), (2385, 5893, 9, 'tower:2:efeeea'), (2391, 5916, 4, R + 'e6e6e2'), (2438, 5948, 13, R + 'cbb9a0'), (2446, 6004, 15, G + 'a9c6dc'), (2443, 6031, 10, M + '7fa0c0'), (2508, 6182, 18, 'tower:2:f0efec'), (2518, 6213, 18, 'tower:2:f0efec'), (2489, 6134, 11, R + 'd6d2c8'),
+ # Shahbag
+ (2831, 7486, 9, R + 'e9e0c8'), (2711, 7519, 9, R + 'e6dcc6'), (2724, 7436, 8, R + 'e4dfd2'), (2836, 7125, 7, R + 'f0efec'),
+ # Bangla Motor crossing, Tejgaon
+ (2787, 6754, 13, 'flat:0:d2d0c8'), (2742, 6835, 14, A + 'c9cac6'), (2627, 6811, 6, G + '4f86a8'), (2595, 6730, 10, M + 'cfd6d8'), (3267, 5119, 11, A + 'e6eaee'),
+]
+SHAPES_S = [(2680, 7589, 'abs', [([(2610.3, 7574.6), (2655, 7575.2), (2655, 7591.6), (2609.8, 7583.6)], 8, 'comm:-1:ddd0b0'), ([(2655.4, 7580.1), (2734.9, 7581.3), (2731.7, 7590), (2728.2, 7595), (2722.1, 7600.9), (2717.6, 7603.6), (2709.8, 7604.6), (2655.4, 7594.95)], 2, 'comm:-1:d9c07e')]),  # market of Shahbag: eight floors over an arcade (dhaka_places.js), the end at the crossing low and yellow
+ (2450, 6356, False, [(ring(17.5, 17.5, 22), 10, 'site')]),  # round frame of raw concrete at the south-west corner of Karwan Bazar
+ (2713, 6782, True, [(rect(42, 20, -.35, 4, 4), 17, G + '5f9fc8'), (ring(12.5, 12.5, 20, 0, -8, -6), 17, R + '9cc6da')]),  # tower with a round blue glass front at Bangla Motor
+ (2846, 7183, False, [(rect(58, 20, -.27, 18, -13), 11, R + 'f0efec'), (rect(40, 22, -.27, 24, 9), 4, 'tower:2:efeeea')])]  # the hotel: white slabs; its round block and glass bow are in src/world/dhaka_places.js
+KEEP = {(3815, 1518): (5, A + '8f9298'), (2713, 6782): (4, R + 'dfe2e0'), (4797, 2879): (4, A + 'b58a7c'), (4672, 1513): (6, A + 'd6d6d2'), (5781, 1895): (5, M + 'c9c2b2')}
 
 def h(x, z, k=0): v = math.sin(round(x, 1) * 127.1 + round(z, 1) * 311.7 + k * 74.7) * 43758.5453; return v - math.floor(v)
 WHITE = ['e9e6dc', 'e4dfd2', 'ded6c4', 'f0eee8', 'd9d2c4', 'e6dcc6', 'd6d8d4', 'e2d4bd', 'cfc6b6', 'dbe0dc', 'c99a80', 'd8c4b4']
 OFFICE = [(0, 'a9c4cf'), (1, 'dcdcd6'), (2, 'e2e0da'), (3, 'c9cfcf'), (0, '8fb0bd'), (1, 'd2c9ba'), (3, 'b7aca0'), (2, 'cfc4b6'), (1, 'e6e6e2'), (3, '9fb0b4'), (1, 'b07a62'), (0, '7f9fa8')]
 
+CREAM = ['e6dcc6', 'e4dfd2', 'ded6c4', 'e9e6dc', 'd9d2c4']; RED = ['9a4f3c', 'a5573f', '8f4a3a']; SHOP = ['cfbfa0', 'b3aea3', 'cdb593', 'cfcfca', 'a8685a', '9fb2aa', 'd3c2a4', 'c4b494']; BLUE = [(0, '7f9cb8'), (0, '5f7f9a'), (0, '9fb2ba'), (1, 'cbb9a0'), (1, 'e2dfd6'), (2, 'efeeea'), (3, 'b9c0c2'), (1, '7fa0a0'), (3, '7fa0c0'), (2, 'cfc4b6')]
+def south(d, x, z, ar, db, lv, name):
+    """Floors and front of a house of stage 2 by its district (what Street View shows of them), None = leave."""
+    a, q, r, c = (h(x, z, k) for k in (1, 2, 3, 4)); pick = lambda L: L[int(r * len(L))]; main = db < 40
+    if d != 't' and ar < 45: return min(lv, 2), name
+    if d == 'a':  # Agargaon: offices of the government, cream and white with ribbons of windows, some red brick, each on its own ground
+        if ar > 420: return (5 + int(a * 5) + (main and a > .7) * 5, ('tower:1:' + pick(CREAM)) if q < .5 else ('tower:2:' + pick(WHITE)) if q < .72 else ('tower:1:' + pick(RED)) if q < .88 else 'tower:0:' + pick(['7f9cb8', '8fb2b0']))
+        if ar > 130: return 4 + int(a * 2.6), 'flat:%d:' % (c * 2) + (pick(RED) if q < .22 else pick(CREAM))
+        return 1 + int(a * 2.4), 'flat:0:' + pick(CREAM)
+    if d == 'd':  # Dhanmondi: flats of 5 to 6 floors with balconies, some new ones of 9 and more; on Mirpur Road and the numbered main roads clinics, schools and shops behind glass
+        if db < 30 and ar > 230 and q < .55: k, col = pick(BLUE); return 6 + int(a * a * 8), f'tower:{k}:{col}'
+        if ar < 110: return 1 + int(a * 2.2), 'flat:0:' + pick(WHITE)
+        return 5 + int(a * 1.9) + (q > .84) * 4, 'flat:%d:' % (c * 2) + (pick(RED) if q > .7 and q < .78 else pick(WHITE))
+    if d == 'c':  # Farmgate, Karwan Bazar, Bangla Motor: offices and banks at the avenue, shop houses between them
+        if main and ar > 330 and q < .62: k, col = pick(BLUE); return 8 + int(a * a * 9) + (ar > 800) * 2, f'tower:{k}:{col}'
+        if db < 60: return (3 + int(a * 4.4) if ar > 90 else 2 + int(a * 3)), 'comm:-1:' + pick(SHOP)
+        return None
+    if d == 'e':  # Elephant Road, Kathalbagan: old shop houses of 3 to 6 floors
+        if db < 45: return (3 + int(a * 3.6) if ar > 70 else 2 + int(a * 2)), 'comm:-1:' + pick(SHOP) if q < .8 or ar < 300 else 'tower:0:' + pick(['7f9cb8', '8fb2b0', '5f7f9a'])
+        return None
+    if d == 's':  # Shahbag: big cream hospital blocks, a market of two floors
+        if ar > 700: return 6 + int(a * 5), 'tower:1:' + pick(CREAM)
+        if ar > 250: return 5 + int(a * 4), 'flat:0:' + pick(CREAM)
+        return None
+    if d == 'u':  # university: halls and faculties of 3 to 5 floors, red brick or cream, small houses of the staff
+        if ar > 900: return 4 + int(a * 2.4), ('tower:1:' if c < .4 else 'flat:0:') + (pick(RED) if q < .5 else pick(CREAM))
+        if ar > 260: return 3 + int(a * 2.6), 'flat:%d:' % (c * 2) + (pick(RED) if q < .45 else pick(CREAM))
+        return 1 + int(a * 2.6), 'flat:0:' + (pick(RED) if q < .3 else pick(CREAM))
+    if d == 't':  # Tejgaon: workshops and factories under tin, stores of 2 to 5 floors, new offices at the main roads
+        if ar > 1500: return (1, 'shed') if q < .5 else (3 + int(a * 3), 'comm:-1:' + pick(['b3aea3', 'cfc4b6', '9fa8a4', 'c4b494']))
+        if main and ar > 420 and q < .4: k, col = pick(BLUE); return 7 + int(a * 7), f'tower:{k}:{col}'
+        if ar > 220: return (1, 'shed') if q < .38 else (2 + int(a * 4), 'comm:-1:' + pick(['b3aea3', 'cfc4b6', '9fa8a4', 'c4b494', 'b0685a']))
+        return None
+
 def dress(arr, lv, ty, db, dm, types):
     arr = np.array(arr, dtype=object); lv = np.array(lv); names = [types[i] for i in ty]; c = shapely.get_coordinates(shapely.centroid(arr)); ar = shapely.area(arr); inn = {k: shapely.contains_xy(g, c) for k, g in dict(g=GULSHAN, b=BARIDHARA, n=BANANI, m=MOHAKHALI).items()}
+    if c[:, 1].max() > 7000:
+        D2 = [(k, shapely.contains_xy(g, c)) for k, g in (('s', SHAHBAG), ('u', VARSITY), ('a', AGARGAON), ('d', DHANMONDI), ('c', CENTRE), ('e', ELEPHANT), ('t', TEJGAON))]; n = {}
+        for i in range(len(arr)):
+            d = next((k for k, v in D2 if v[i]), None)
+            if not d or names[i] in ('mosque', 'site', 'slum') or names[i] in ('school', 'hospital') and d not in 'us': continue
+            q = south(d, *c[i], ar[i], db[i], int(lv[i]), names[i])
+            if q: lv[i], names[i] = q; n[d] = n.get(d, 0) + 1
+        print('town: houses by district', n)
     for i in range(len(arr)):
         d = next((k for k in inn if inn[k][i]), None)
         if not d or names[i] in ('mosque', 'school', 'site', 'hospital', 'slum', 'shed'): continue
@@ -81,30 +161,33 @@ def dress(arr, lv, ty, db, dm, types):
         x, z = c[i]
         if ar[i] > 45: names[i] = 'comm:-1:' + ('cfc8b0', '8b8780', 'cfc4b6')[int(h(x, z, 9) * 3)]; lv[i] = 3 + int(h(x, z, 6) * 2.6)
     t = STRtree(arr); near = lambda x, z, m: (t.query_nearest(Point(x, z), max_distance=m)[:1].tolist() or [None])[0]; find = lambda x, z: next(iter(t.query(Point(x, z), predicate='intersects')), None) if len(t.query(Point(x, z), predicate='intersects')) else near(x, z, 14); miss = []
-    for x, z, n, k in HOUSES:
+    south_ = c[:, 1].max() > 7000
+    for x, z, n, k in (HOUSES_S if south_ else HOUSES):
         i = find(x, z)
         if i is None: miss.append((x, z)); continue
         lv[i] = n; names[i] = k or names[i]
     more = []; gone = np.zeros(len(arr), bool)
-    for x, z, stay, L in SHAPES:
+    for x, z, stay, L in (SHAPES_S if south_ else SHAPES):
         i = find(x, z)
         if i is None: miss.append((x, z)); continue
         if stay is True: lv[i], names[i] = KEEP[(x, z)]
         else: gone[i] = True
         o = Point(0, 0) if stay == 'abs' else arr[i].centroid
         for p, n, k in L: more.append((shapely.geometry.polygon.orient(Polygon([(o.x + u, o.y + v) for u, v in p]), 1.0), n, k, db[i], dm[i]))
-    print('town: special houses', len(HOUSES) + len(SHAPES), 'not found', miss)
+    print('town: special houses', len(HOUSES_S if south_ else HOUSES), 'not found', miss)
     ok = ~gone; arr = np.array([*arr[ok], *[m[0] for m in more]], dtype=object); lv = np.r_[lv[ok], [m[1] for m in more]].astype(np.uint8); names = [n for n, o in zip(names, ok) if o] + [m[2] for m in more]; db = np.r_[db[ok], [m[3] for m in more]]; dm = np.r_[dm[ok], [m[4] for m in more]]
     all_ = list(types) + sorted(set(names) - set(types)); assert len(all_) < 250, len(all_); ix = {n: i for i, n in enumerate(all_)}; print('town: types', len(all_), 'flats', sum(n.startswith('flat') for n in names), 'towers', sum(n.startswith('tower') for n in names))
     return arr, lv, np.array([ix[n] for n in names], np.uint8), db, dm, all_
 
+OPEN = [(4640, 1338, 55)]  # x, z, radius: islands of a crossing, no wall and no gate there
 def plots(arr, ty, types, ground, surf, solid, water, skip=None):
     """Walls between the footpath and the plots of the flats, and trees behind them."""
-    flats = np.array([types[t].startswith('flat') for t in ty]); near = unary_union([a.buffer(13) for a in arr[flats]]); shapely.prepare(near); dist = unary_union([GULSHAN, BARIDHARA, BANANI]); bt = STRtree(arr); rs = [r for r in ground if r['k'] in ('residential', 'unclassified', 'living_street', 'tertiary') and r['line'].intersects(dist)]
-    lines, trees = [], []; no = solid.buffer(.45); shapely.prepare(no)
+    flats = np.array([types[t].startswith('flat') for t in ty]); near = unary_union([a.buffer(13) for a in arr[flats]]); shapely.prepare(near); dist = unary_union([GULSHAN, BARIDHARA, BANANI, DHANMONDI]); bt = STRtree(arr); rs = [r for r in ground if r['k'] in ('residential', 'unclassified', 'living_street', 'tertiary') and r['line'].intersects(dist)]
+    lines, trees = [], []; no = solid.buffer(.45); shapely.prepare(no); isl = unary_union([Point(x, z).buffer(r) for x, z, r in OPEN])
     for r in rs:
         e = surf(r, max(r.get('side') or 0, .9) + .35).boundary
-        for g in getattr(e.difference(no).intersection(dist).intersection(near), 'geoms', [e.difference(no).intersection(dist).intersection(near)]):
+        q0 = e.difference(no).intersection(dist).intersection(near).difference(isl)
+        for g in getattr(q0, 'geoms', [q0]):
             if g.is_empty or g.length < 3: continue
             hit = bt.query(g.buffer(.5), predicate='intersects'); g = g.difference(unary_union([arr[i].buffer(.45) for i in hit])) if len(hit) else g; g = g.difference(water)
             for l in getattr(g, 'geoms', [g]):
@@ -115,7 +198,7 @@ def plots(arr, ty, types, ground, surf, solid, water, skip=None):
     import build_map as BM
     zone = dist.union(MOHAKHALI); big = [r for r in ground if r['k'] in BM.SIDEW and r['line'].intersects(zone)]
     if big:
-        e = unary_union([surf(r, max(r.get('side') if r.get('side') is not None else BM.SIDEW[r['k']], .9) + .62) for r in big]).buffer(5).buffer(-5).boundary; busy = unary_union([a.buffer(11) for a, k in zip(arr, ty) if types[k].split(':')[0] in ('tower', 'comm', 'glass', 'hospital', 'mosque', 'site') and a.area > 60]); g = e.intersection(zone).difference(no).difference(busy).difference(water); m0 = len(lines)
+        e = unary_union([surf(r, max(r.get('side') if r.get('side') is not None else BM.SIDEW[r['k']], .9) + .62) for r in big]).buffer(5).buffer(-5).boundary; busy = unary_union([a.buffer(11) for a, k in zip(arr, ty) if types[k].split(':')[0] in ('tower', 'comm', 'glass', 'hospital', 'mosque', 'site') and a.area > 60]); g = e.intersection(zone).difference(no).difference(busy).difference(water).difference(isl); m0 = len(lines)
         if skip is not None: g = g.difference(skip)
         for q in getattr(g, 'geoms', [g]):
             hit = bt.query(q.buffer(.5), predicate='intersects'); q = q.difference(unary_union([arr[i].buffer(.45) for i in hit])) if len(hit) else q
@@ -156,9 +239,10 @@ YARDS = {'kuril': dict(
     lane=[[(5353, -716), (5372, -712), (5382, -705), (5386, -699), (5377, -690), (5369, -662), (5369, -646), (5374, -637), (5353, -627)],    # forecourt with the stalls
           [(5398, -614), (5439, -616), (5468, -622), (5470, -606), (5467, -594), (5430, -590), (5400, -589)],         # car park behind the grey and orange sheets
           [(5464, -808), (5502, -815), (5514, -758), (5492, -757), (5456, -752)]],                                    # car park between the shell and the mall
-    grass=[[(5383, -687), (5389, -692), (5516, -721), (5526, -671), (5462, -652), (5392, -637), (5381, -641), (5376, -653)]],                # inside the fence of the fun fair
+    grass=[[(4625, 1304), (4634, 1298), (4647, 1299), (4662, 1311), (4647, 1319), (4640, 1319)], [(4607, 1316), (4602, 1325), (4602, 1335), (4605, 1344), (4615, 1336), (4616, 1331)], [(4615, 1366), (4634, 1356), (4637, 1357), (4650, 1374), (4640, 1380), (4627, 1377)], [(4665, 1336), (4672, 1327), (4676, 1337), (4675, 1352), (4672, 1359), (4664, 1342)],  # the four corner islands of Gulshan 2
+           [(5383, -687), (5389, -692), (5516, -721), (5526, -671), (5462, -652), (5392, -637), (5381, -641), (5376, -653)]],                # inside the fence of the fun fair
     dirt=[[(5355, -836), (5386, -838), (5440, -815), (5428, -772), (5430, -728), (5444, -721), (5400, -710), (5373, -716.5), (5358, -720)]], # site of the shell, behind its hoarding
-    trees=[(5386, -684, 5379, -652, 8, 7), (5394, -691, 5478, -709.5, 9, 8), (5396, -640, 5450, -651, 9, 8), (5484, -659, 5520, -669, 9, 8), (5524, -676, 5517, -712, 9, 8), (5404, -604.5, 5464, -606, 12, 5), (5360, -828, 5362, -728, 9, 7), (5503, -806, 5510, -764, 9, 6), (5378, -600, 5390, -622, 8, 7)])}
+    trees=[(4859, 1935, 4840, 1845, 11, 11), (4803, 1880, 4768, 1772, 12, 10), (4636, 1307, 4652, 1308, 8, 7), (4607, 1326, 4608, 1337, 9, 7), (4632, 1366, 4640, 1370, 8, 7), (4670, 1338, 4671, 1348, 9, 7), (5386, -684, 5379, -652, 8, 7), (5394, -691, 5478, -709.5, 9, 8), (5396, -640, 5450, -651, 9, 8), (5484, -659, 5520, -669, 9, 8), (5524, -676, 5517, -712, 9, 8), (5404, -604.5, 5464, -606, 12, 5), (5503, -806, 5510, -764, 9, 6), (5378, -600, 5390, -622, 8, 7)])}
 def yards(nm, key): return [Polygon(p) for p in YARDS.get(nm, {}).get(key, [])]
 def yard_trees(nm):
     o = []
@@ -201,9 +285,9 @@ def apart(R, sidew, log, gap=2.0, ease=30.):
 
 # ---- open plots beside the main roads. What the map leaves empty there is never bare paving in the street.
 GREEN, PARK, SITE, MARKET, HOUSE = 'green', 'park', 'site', 'market', 'house'
-MIX = {'g': ((GREEN, .42), (PARK, .72), (SITE, 1)), 'e': ((HOUSE, .58), (MARKET, .72), (PARK, .82), (SITE, .92), (GREEN, 1)), 'h': ((GREEN, 1),), 'u': ((GREEN, .9), (PARK, 1))}
-KIND = {'kuril': ((lambda x, z: any(g.contains(Point(x, z)) for g in (GULSHAN, BARIDHARA, BANANI)), 'g'), (lambda x, z: z < -1450 or x < 4980 and z < 640, 'h')), 'dhaka': ((lambda x, z: x > 1800 and z > 7350, 'u'),)}  # g: Gulshan and Banani; h: highway land; u: university; else e
-LEAVE = {'kuril': [(5300, -850, 5560, -560)], 'dhaka': []}  # x0, z0, x1, z1: built by hand
+MIX = {'g': ((GREEN, .42), (PARK, .72), (SITE, 1)), 'e': ((HOUSE, .58), (MARKET, .72), (PARK, .82), (SITE, .92), (GREEN, 1)), 'h': ((GREEN, 1),), 'u': ((GREEN, .94), (PARK, 1)), 'a': ((GREEN, .8), (PARK, .9), (HOUSE, 1)), 't': ((HOUSE, .5), (MARKET, .75), (PARK, .92), (SITE, 1))}
+KIND = {'kuril': ((lambda x, z: any(g.contains(Point(x, z)) for g in (GULSHAN, BARIDHARA, BANANI)), 'g'), (lambda x, z: z < -1450 or x < 4980 and z < 640, 'h')), 'dhaka': ((lambda x, z: x > 1650 and z > 7350 or x > 2850 and z > 6900, 'u'), (lambda x, z: x < 2150 and z < 5400, 'a'), (lambda x, z: x > 2620 and z < 5560, 't'))}  # g: Gulshan and Banani; h: highway land; u: university and ministers' road; a: Agargaon, round the parliament; t: Tejgaon; else e
+LEAVE = {'kuril': [(5300, -850, 5560, -560)], 'dhaka': [(2770, 8700, 2925, 8850), (2560, 7600, 2740, 7770), (2680, 8170, 2830, 8350), (3310, 8740, 3470, 8860), (3140, 8560, 3230, 8650), (2455, 6280, 2530, 6350), (1790, 5304, 2145, 5368), (2768, 7104, 2950, 7222), (-9999, -9999, 1000, 3625), (-9999, -9999, 2650, 3512)]}  # x0, z0, x1, z1: built by hand, open places, and the seam to the finished map
 def biggest(q, ang, s=1.5):
     """Largest upright rectangle in polygon q after turning it by -ang: middle x, z, width along ang, depth."""
     c, k = math.cos(ang), math.sin(ang); P = shapely.transform(q, lambda a: np.c_[a[:, 0] * c + a[:, 1] * k, -a[:, 0] * k + a[:, 1] * c]); x0, y0, x1, y1 = P.bounds; X, Y = np.meshgrid(np.arange(x0 + s / 2, x1, s), np.arange(y0 + s / 2, y1, s)); I = shapely.contains_xy(P, X, Y); H = np.zeros(I.shape[1], int); best = (0,)
@@ -238,7 +322,8 @@ def fill(nm, dom, roads, surf, sidew, used, arr, lv, names, db, dm, log):
             if k == SITE and (w < 20 or d < 18): k = GREEN
             n[k] = n.get(k, 0) + 1
             if k == GREEN:
-                G['grass'].append(rect); walls.append(LineString([*rect.exterior.coords])); st = 7.5
+                G['grass'].append(rect); st = 7.5
+                if m is not MIX['u']: walls.append(LineString([*rect.exterior.coords]))  # the lawns of the university are open
                 for i in range(int(w // st)):
                     for j in range(int(d // st)):
                         u, v = -w / 2 + st * (i + .5) + 4 * (h(x + i, z + j, 41) - .5), -d / 2 + st * (j + .5) + 4 * (h(x + i, z + j, 42) - .5); e = min(w / 2 - abs(u), d / 2 - abs(v))

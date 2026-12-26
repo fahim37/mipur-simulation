@@ -1,6 +1,6 @@
 // Big things of the western roads, second pass (docs/streetview/11-to-improve.md): rain trees with low crowns, open gallery markets, the tin and tarp market of Avenue 5, the brick wall with spikes, unfinished blocks, mast trees.
 // Local frame as in west_props.js: x along the road, +z looks at the road, y 0 is the ground. lo = phones.
-import { K, L, mat } from './lm_kit.js'; import { foliage, frond } from './kit.js';
+import { loose } from './stalls.js'; import { K, L, mat } from './lm_kit.js'; import { foliage, frond } from './kit.js';
 const memo = new Map(), pm = (c, o = 0.35, l = L.smooth) => { const k = c + o + l; let m = memo.get(k); if (!m) memo.set(k, m = mat(l, c, { dirt: o })); return m; }, pick = (r, a) => a[(r() * a.length) | 0], PI = Math.PI;
 const con = mat(L.cast, [1.0, 0.97, 0.92], { dirt: 0.7 }), pale = mat(L.plaster, '#efede6', { dirt: 0.4 }), rust = mat(L.cast, [0.86, 0.62, 0.52], { dirt: 0.6 }), steelW = mat(L.metal, '#c9cbc6', { rough: 1, dirt: 0.5 }), red = mat(L.metal, '#7d2222', { rough: 1, dirt: 0.5 }), green = mat(L.metal, '#2c6b45', { rough: 1, dirt: 0.5 }), dark = mat(L.smooth, '#23272a', { rough: 0.8, dirt: 0.3 });
 const buff = mat(L.plaster, '#b39c82', { dirt: 0.45 }), buffD = mat(L.plaster, '#9f866b', { dirt: 0.5 }), plank = mat(L.planks, '#5a4632', { dirt: 0.6 }), crate = mat(L.planks, '#8a6a48', { dirt: 0.5 }), raw = mat(L.brick, [1.0, 0.74, 0.62], { dirt: 0.4 }), raw2 = mat(L.brick, [0.86, 0.62, 0.52], { dirt: 0.5 });
@@ -65,3 +65,4 @@ export function hulk(M, x, z, yaw, w, d, lv, r, lo) {
 /** Round concrete nose at the end of a median with a painted pole. */
 export function nose(M, x, z, r, lo) { const u = M.at(x, z).u; u.setMat(con); u.cyl(0, 0, 0, 1.0, 0.94, 0.55, lo ? 8 : 14, 't'); u.setMat(steelW); u.rod([0, 0.5, 0], [0, 6.5, 0], 0.09, 5, 0.06); for (let i = 0; i < 5; i++) { u.setMat(i % 2 ? K.black : K.yellow); u.cyl(0, 0.55 + i * 0.4, 0, 0.11, 0.11, 0.4, 6, ''); } M.post(0, 0, 1.0, 0, 0.6); M.post(0, 0, 0.2, 0, 5); }
 void PI;
+/* a vehicle goes through these */ bazar = loose(bazar);

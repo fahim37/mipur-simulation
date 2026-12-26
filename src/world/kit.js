@@ -1,5 +1,5 @@
 // Construction kit: materials, atlas lookups, rooftop props. Everything appends to a chunk context.
-import { Geo, mat, lin, shade } from './geo.js';
+import { Geo, mat, lin, shade } from './geo.js'; import { roomIn } from './over.js';
 import { LAYER as L } from './layers.js';
 import RECTS from '../../assets/textures/signs_old.json';
 
@@ -22,7 +22,7 @@ export const K = {
   planks: mat(L.planks, [1, 1, 1], { dirt: 0.3 }), mosaic: mat(L.mosaic, [1, 1, 1], { dirt: 0.25 }), paving: mat(L.paving, [1, 1, 1], { dirt: 0.5 }), asphalt: mat(L.asphalt, [1, 1, 1], { dirt: 0.3 }), soil: mat(L.soil, [1, 1, 1], { dirt: 0.2 }),
   steel: mat(L.metal, '#9aa0a3', { rough: 0.9, metal: 0.55, dirt: 0.3 }), dark: mat(L.metal, '#2f3437', { rough: 1.1, metal: 0.3, dirt: 0.3 }), rust: mat(L.metal, '#8a5a3c', { rough: 1.5, metal: 0.15, dirt: 0.5 }), rebar: mat(L.metal, '#6e4a36', { rough: 1.6, metal: 0.2, dirt: 0.5 }), white: mat(L.metal, '#e6e4dd', { rough: 1.0, dirt: 0.35 }),
   black: mat(L.smooth, '#1d1f21', { rough: 1.0, dirt: 0.25 }), blue: mat(L.smooth, '#1f62a8', { dirt: 0.25 }), green: mat(L.smooth, '#23694a', { dirt: 0.25 }), pinkT: mat(L.smooth, '#b98592', { dirt: 0.3 }), pvc: mat(L.smooth, '#d6d4cb', { dirt: 0.4 }), red: mat(L.smooth, '#b8282c', { dirt: 0.2 }), yellow: mat(L.smooth, '#e6ae1c', { dirt: 0.2 }), orange: mat(L.smooth, '#d8662a', { dirt: 0.25 }),
-  clay: mat(L.smooth, '#a65c3c', { rough: 2, dirt: 0.5 }), bamboo: mat(L.bamboo, [1, 1, 1], { dirt: 0.25 }), wood: mat(L.planks, '#c79f74', { dirt: 0.3 }), fabric: mat(L.fabric, '#c8452f', { dirt: 0.2 }), bark: mat(L.soil, '#a08a72', { rough: 1, dirt: 0.2 }),
+  clay: mat(L.smooth, '#a65c3c', { rough: 2, dirt: 0.5 }), bamboo: mat(L.bamboo, [1, 1, 1], { dirt: 0.25 }), wood: mat(L.planks, '#c79f74', { dirt: 0.3 }), fabric: mat(L.fabric, '#c8452f', { dirt: 0.2 }), bark: mat(L.fabric, '#776b5d', { rough: 1.7, dirt: 0.6 }),
   statile: mat(L.statile, [1, 1, 1], { dirt: 0.35 }), rib: mat(L.steelrib, [1, 1, 1], { metal: 0.55, dirt: 0.12 }), lime: mat(L.smooth, '#c8ff1a', { dirt: 0 }),
   plaster: (c, d = 0.6) => mat(L.plaster, c, { dirt: d }), paint: (c, o = {}) => mat(L.metal, c, { rough: 1, metal: 0.1, dirt: 0.3, ...o }), plastic: (c, o = {}) => mat(L.smooth, c, { dirt: 0.2, ...o }),
 };
@@ -54,6 +54,9 @@ export class Wires {
 }
 
 // ------------------------------------------------------------------ foliage
+/** Which corners of raw arrays belong to the stem or a branch of a plant: told by the material. */
+export function stems(R) { const g = new Geo('uber', 8), Q = STEM.map(c => { g.setMat(mat(L.fabric, c)); return [g.cr, g.cg, g.cb]; }); return (i) => (R.X[i * 4] & 63) === L.fabric && Q.some(c => R.C[i * 4] === c[0] && R.C[i * 4 + 1] === c[1] && R.C[i * 4 + 2] === c[2]); }
+export const STEM = ['#776b5d', '#7d7264', '#7f8a4c'];
 /** Blob of leaf cards with outward normals. */
 export function foliage(C, x, y, z, rad, n, cell, R, { flat = 0.8, size = 0.9, sway = 1, tint = [1, 1, 1] } = {}) {
   const g = C.l, r = LEAF(cell), m = g.m; g.sway = sway; g.grow(n * 4, n * 6);
@@ -90,12 +93,13 @@ export function frond(C, x, y, z, yaw, len, wid, lift, droop, cell, R) {
 /** Cells of the leaf sheet meant for crowns: 0 long, 8 round, 10 thin and dry, 11 feathery. 1 and the flowering ones are for bushes. */
 export const crown = (cell, R) => (cell === 1 ? 8 : cell === 11 && R() < 0.35 ? 8 : cell);
 export function tree(C, x, y, z, h, R, { cell = 11, spread = 1, D = 2 } = {}) {
+  { const q = roomIn(C.u.m, x, z, h, h * 0.62 * spread); h = q[0]; spread *= q[1]; } /* beside a flyover narrow, under one low: over.js */
   cell = crown(cell, R); const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, 7, 0.12 * h / 7);
   const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 30 : 13, cell !== 6 && R() < 0.10 ? 10 : cell, R, { size: D > 1 ? 0.92 : 1.15 }); }
   foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 32 : 14, cell, R, { size: D > 1 ? 0.92 : 1.15 });
 }
-export function palm(C, x, y, z, h, R, D = 2) { const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
-export function banana(C, x, y, z, h, R) { const u = C.u; u.setMat(mat(L.fabric, '#7f8a4c', { rough: 1.6, dirt: 0.9 })); u.rod([x, y, z], [x, y + h * 0.55, z], 0.03 + h * 0.027, 8, 0.02 + h * 0.018); const n = 7; for (let i = 0; i < n; i++) frond(C, x, y + h * 0.52, z, i / n * 6.283 + R() * 0.5, h * (0.62 + R() * 0.2), h * 0.26, 1.15 - R() * 0.4, 1.7, 2, R); }
+export function palm(C, x, y, z, h, R, D = 2) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
+export function banana(C, x, y, z, h, R) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(mat(L.fabric, '#7f8a4c', { rough: 1.6, dirt: 0.9 })); u.rod([x, y, z], [x, y + h * 0.55, z], 0.03 + h * 0.027, 8, 0.02 + h * 0.018); const n = 7; for (let i = 0; i < n; i++) frond(C, x, y + h * 0.52, z, i / n * 6.283 + R() * 0.5, h * (0.62 + R() * 0.2), h * 0.26, 1.15 - R() * 0.4, 1.7, 2, R); }
 
 const POTC = ['#a65c3c', '#b06a48', '#8d4a30', '#2d6ea5', '#c9b896', '#3c7a53', '#d9d5c9', '#c23b33'];
 /** Potted plant. kind picks the greenery. */
