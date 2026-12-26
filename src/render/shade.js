@@ -8,6 +8,7 @@ export const U = {
   uTime: val(0), uNight: val(0), uWet: val(0), uRain: val(0),
   uSunDir: val(V3(0.4, 0.7, 0.3).normalize()), uSunCol: val(C(3, 2.8, 2.4)), uAmbSky: val(C(0.5, 0.65, 0.9)), uAmbHor: val(C(0.5, 0.55, 0.6)), uAmbGnd: val(C(0.25, 0.22, 0.18)),
   uFogCol: val(C(0.7, 0.78, 0.86)), uFogSun: val(C(1, 0.9, 0.7)), uFog: val(new THREE.Vector4(0.00045, 0.0009, 0.03, 0.97)), // even haze, low haze, falloff with height, most it may cover
+  uAir: val(new THREE.Vector2(0, 0.35)), // the player flies: how high up he is 0..1 (0 on every street and roof), how steeply the haze closes; set in game/air.js
   uSh0: val(null), uSh1: val(null), uSh2: val(null), uShM: val([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), uShT: val([V3(2048, 0.03, 0), V3(2048, 0.1, 0), V3(2048, 0.35, 0)]), // size in texels, normal offset in metres
   uSVF: val(white()), uSVFR: val(new THREE.Vector4(0, 0, 1, 1)), // open-sky map: x0 z0 1/w 1/h
   uEnv: val(null), uLM: val(null), uLMR: val(new THREE.Vector4(0, 0, 1 / 256, 0)), // light map origin x z, 1/size, strength
@@ -17,7 +18,7 @@ const APPLE = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent || '')
 
 export const GLSL_LIGHT = () => /* glsl */`
 #define SHTEX( m, p ) ${APPLE ? 'texture( m, p )' : 'textureLod( m, p, 0. )'}
-uniform float uTime, uNight, uWet, uRain; uniform vec3 uSunDir, uSunCol, uAmbSky, uAmbHor, uAmbGnd, uFogCol, uFogSun; uniform vec4 uFog;
+uniform float uTime, uNight, uWet, uRain; uniform vec3 uSunDir, uSunCol, uAmbSky, uAmbHor, uAmbGnd, uFogCol, uFogSun; uniform vec4 uFog; uniform vec2 uAir;
 uniform highp sampler2DShadow uSh0, uSh1; ${CASC > 2 ? 'uniform highp sampler2DShadow uSh2;' : ''} uniform mat4 uShM[3]; uniform vec3 uShT[3];
 uniform sampler2D uSVF; uniform vec4 uSVFR; uniform samplerCube uEnv; uniform sampler2D uLM; uniform vec4 uLMR;
 vec3 lin( vec3 c ) { return c * ( c * ( c * 0.305306011 + 0.682171111 ) + 0.012522878 ); }
@@ -54,7 +55,7 @@ float skyView( vec3 wp, vec3 n ) { vec2 t = textureLod( uSVF, ( wp.xz + n.xz * 3
 vec3 envAt( vec3 r, float rough ) { r.y = max( r.y, -0.12 ); return textureLod( uEnv, r, rough * 5.0 ).rgb; }
 vec3 haze( vec3 col, vec3 wp ) {
   vec3 v = wp - cameraPosition; float d = length( v ); vec3 dir = v / max( d, 1e-3 ); float h0 = max( cameraPosition.y, 0.0 ), h1 = max( wp.y, 0.0 ), dh = h1 - h0, e0 = exp( -h0 * uFog.z ), e1 = exp( -h1 * uFog.z ), avg = abs( dh ) > 0.05 ? ( e0 - e1 ) / ( dh * uFog.z ) : e0;
-  float od = d * ( uFog.x + uFog.y * avg ), c = max( dot( dir, uSunDir ), 0.0 ); float f = 1.0 - exp( -od - od * od * 0.35 ); return mix( col, mix( uFogCol, uFogSun, 0.30 * c + 0.45 * pow( c, 7.0 ) ), min( f, uFog.w ) );
+  float od = d * ( uFog.x + uFog.y * avg ), c = max( dot( dir, uSunDir ), 0.0 ); float f = 1.0 - exp( -od - od * od * uAir.y ); col = max( mix( vec3( dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) ), col, 1.0 + 0.18 * uAir.x * ( 1.0 - uNight ) ), 0.0 ); /* from above colours lie side by side and look paler than on the street */ return mix( col, mix( uFogCol, uFogSun, 0.30 * c + 0.45 * pow( c, 7.0 ) ), min( f, uFog.w ) );
 }
 vec3 envBRDF( vec3 F0, float ro, float nv ) { vec4 r = ro * vec4( -1.0, -0.0275, -0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, -0.04 ); float a = min( r.x * r.x, exp2( -9.28 * nv ) ) * r.x + r.y; vec2 ab = vec2( -1.04, 1.04 ) * a + r.zw; return F0 * ab.x + ab.y; }
 struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; float coat; float trans; float sun; };
