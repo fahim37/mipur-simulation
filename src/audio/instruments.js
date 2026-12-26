@@ -13,6 +13,16 @@ const wide = (sr, m, sec, o, s) => [synth(sr, m, sec, { ...o, det: o.det.map((x)
 const kit = (f, sec) => ({ f, sec, drum: 1 });
 const D = (sec, fn) => kit((sr, m, d, v, seed) => { const s = new Snd(sr, sec, seed * 77 + 5); fn(s, v, m); return s.d; }, sec);
 
+/** Strings (semitones above m) through one overdriven amplifier: high pass, two stages of drive, cabinet. k = which of the two guitarists. */
+function amp(sr, iv, m, sec, o, k, drive, d, r) {
+  let x = null; iv.forEach((s, i) => { const y = pluck(sr, mtof(m) * (s === 7 ? 1.5 : 2 ** (s / 12)) * (k ? 1.0007 : .9994), sec, { ...o, pos: o.pos + k * .03, seed: m * 7 + s + k * 911 }); if (!x) x = y; else for (let j = 0; j < x.length; j++) x[j] += y[j] * (i > 1 ? .55 : .85); });
+  flt(x, sr, 'hp', 95, .7); flt(x, sr, 'pk', 850, .8, 4); let p = 1e-6; for (let i = 0; i < x.length; i++) p = Math.max(p, Math.abs(x[i])); const g = drive / p; for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * g + .12) - .119; flt(x, sr, 'lp', 5200, .8); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.5);
+  flt(x, sr, 'hp', 85, .8); flt(x, sr, 'pk', 430, .9, -4); flt(x, sr, 'pk', 2600, .9, 5); flt(x, sr, 'lp', 5000, .8); flt(x, sr, 'lp', 6200, .6); for (let i = 0; i < x.length; i++) x[i] *= rel(i / sr, d, r) * Math.min(1, i / (sr * .001)); return x;
+}
+function sub808(sr, m, d, up) {
+  const n = N(sr, d + .06), o = new Float32Array(n), f = mtof(m), a = d * .5; let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, u = up ? up * clamp((t - a) / .09, 0, 1) : 0; p += f * 2 ** (u / 12) * (1 + 1.6 * Math.exp(-t / .012)) / sr; const w = TAU * p; o[i] = Math.tanh((Math.sin(w) + .1 * Math.sin(2 * w)) * (1.9 + 2 * Math.exp(-t * 7))) * env(t, .003, 2.6) * rel(t, d, .05); } return flt(o, sr, 'lp', 2600, .7);
+}
+
 export const INST = {
   // melodic -----------------------------------------------------------------
   plk: { ref: 74, f: (sr, m, d) => synth(sr, m, d + .3, { det: [-7, 0, 8], cut: (t) => 420 + 5200 * Math.exp(-t / .09) + m * 6, q: 1.1, amp: (t) => env(t, .002, 1.1) * rel(t, d, .22) }) },
@@ -37,6 +47,14 @@ export const INST = {
   fb: { ref: 42, f: (sr, m, d) => { const x = synth(sr, m, d + .06, { det: [0], cut: (t) => 340 + 2100 * Math.exp(-t / .045), q: 1.3, amp: (t) => rel(t, d, .05) * Math.min(1, t / .002) * (.5 + .5 * Math.exp(-t / .22)), drift: 0 }), w = TAU * mtof(m) / sr; for (let i = 0; i < x.length; i++) { const t = i / sr; x[i] = Math.tanh(x[i] * 1.5 + Math.sin(w * i) * .6 * rel(t, d, .05) * Math.min(1, t / .004)); } return x; } },
   arp: { ref: 72, f: (sr, m, d) => synth(sr, m, d + .24, { det: [-6, 6], cut: (t) => 420 + 1900 * Math.exp(-t / .11), q: .9, amp: (t) => env(t, .004, .8) * rel(t, d, .2) }) },
   wpd: { ref: 62, st: 1, f: (sr, m, d) => [1, -1].map((s) => synth(sr, m, d + .8, { shape: 'reed', det: [-6 * s, 5 * s + 1], cut: (t) => 620 + 380 * Math.min(1, t / 1.6), q: .6, amp: (t) => ahr(t, .38, Math.max(.05, d - .38), .78) }, 8 + s)) },
+  // rock: strings into an overdriven amplifier and a guitar cabinet. pw = open power chord, two guitars, left and right
+  pw: { ref: 45, st: 1, f: (sr, m, d) => [0, 1].map((k) => amp(sr, [0, 7, 12], m, d + .1, { bright: .75, damp: .24, decay: .9985, pos: .16 }, k, 9, d, .09)) },
+  // pop: a sung "ah" cut from a synthesiser; a plucked wooden bar
+  vox: { ref: 72, f: (sr, m, d) => { const x = synth(sr, m, d + .16, { det: [-5, 0, 6], cut: () => 5200, q: .6, vib: .004, amp: (t) => ahr(t, .018, Math.max(.03, d - .02), .13) }, 9), o = new Float32Array(x.length), F = [[760, 6, 1], [1240, 8, .75], [2650, 9, .4], [3500, 9, .2]].map(([f, q, g]) => { const v = new Svf(sr); v.set(f, q); return [v, g]; }); for (let i = 0; i < x.length; i++) { let y = x[i] * .22; for (const [v, g] of F) { v.run(x[i]); y += v.bp * g; } o[i] = y; } return o; } },
+  mar: { ref: 72, f: (sr, m, d) => { const n = N(sr, .7), o = new Float32Array(n), w = TAU * mtof(m) / sr; for (let i = 0; i < n; i++) { const t = i / sr; o[i] = (Math.sin(w * i) + .35 * Math.sin(w * 3.93 * i) * Math.exp(-t * 26)) * env(t, .002, .62); } return o; } },
+  // trap: the long tuned bass drum, driven so that a small speaker hears it too. b8 stays, b8u slides up an octave in its second half
+  b8: { ref: 38, f: (sr, m, d) => sub808(sr, m, d, 0) },
+  b8u: { ref: 38, f: (sr, m, d) => sub808(sr, m, d, 12) },
   // drums -------------------------------------------------------------------
   kick: D(.42, (s) => { s.sine(0, .34, 172, 47, 1, .001, .075).sine(0, .05, 420, 120, .35, .0005).noise(0, .012, 'bp', 3200, 2000, .8, .3); s.drive(1.7); }),
   kickS: D(.4, (s) => { s.sine(0, .3, 120, 50, 1, .002, .06).noise(0, .03, 'lp', 900, 300, .8, .5); s.drive(1.5); s.filt('lp', 3000, .7); }),
@@ -46,6 +64,10 @@ export const INST = {
   brs: D(.3, (s) => { s.noise(0, .22, 'bp', 3000, 2300, .6, .8, .04).noise(.03, .05, 'bp', 2100, 1700, .8, .5, .004); }),
   ride: D(.7, (s) => { s.modes(0, [[3320, .5, .4], [4470, .42, .4], [5830, .3, .35], [6900, .2, .25]], .4, .001).noise(0, .16, 'hp', 5600, 5400, .7, .22); }),
   clap: D(.34, (s) => { for (const t of [0, .010, .021]) s.noise(t, .014, 'bp', 1500, 1300, 1.1, 1.1, .0006); s.noise(.031, .19, 'bp', 1650, 1250, .9, .9, .001); s.filt('hp', 480, .7); }),
+  snrR: D(.4, (s) => { s.modes(0, [[192, .14, 1], [336, .09, .5], [505, .05, .25]], 1).noise(0, .24, 'bp', 3600, 2300, .5, 1.1, .0006).noise(0, .05, 'hp', 5200, 4600, .7, .5); s.drive(1.6); }),
+  snrT: D(.26, (s) => { s.modes(0, [[232, .07, .8], [410, .04, .4]], .8).noise(0, .13, 'hp', 2600, 2200, .7, 1, .0005); for (const t of [0, .009, .019]) s.noise(t, .012, 'bp', 1700, 1400, 1, .8, .0006); s.drive(1.4); }),
+  hatT: D(.05, (s) => { s.noise(0, .028, 'hp', 8600, 8200, .8, .9, .0004).modes(0, [[9100, .016, .25]], .4); }),
+  snap: D(.12, (s) => { s.noise(0, .05, 'bp', 2300, 1900, 2.2, 1.2, .0006).noise(.004, .07, 'bp', 1250, 1100, 1.6, .5, .001); }),
   hat: D(.09, (s) => { s.noise(0, .05, 'hp', 7600, 7200, .8, .8, .0005).modes(0, [[8200, .03, .2], [10400, .03, .2]], .4); }),
   ohat: D(.32, (s) => { s.noise(0, .27, 'hp', 7000, 6600, .7, .7, .001).modes(0, [[7900, .16, .2], [9700, .14, .2]], .3); }),
   shk: D(.11, (s) => { s.noise(0, .07, 'bp', 6200, 5600, 1.2, .9, .022); }),
@@ -75,9 +97,9 @@ export class Bank {
   }
 }
 
-/** One instrument that slides between notes: bamboo flute or a soft synth lead. Notes are queued in absolute samples. */
+/** One instrument that slides between notes: bamboo flute, a soft synth lead or an overdriven guitar. Notes are queued in absolute samples. */
 export class Line {
-  constructor(sr, kind) { this.sr = sr; this.k = kind; this.q = []; this.f = 0; this.a = 0; this.p = this.p2 = 0; this.on = 0; this.t = 0; this.vib = 1; this.cur = null; this.r = rng(99); this.nf = new Svf(sr); this.lf = new Svf(sr); this.saw = wave('saw'); this.wet = 0; }
+  constructor(sr, kind) { this.sr = sr; this.k = kind; this.q = []; this.f = 0; this.a = 0; this.p = this.p2 = 0; this.on = 0; this.t = 0; this.vib = 1; this.cur = null; this.r = rng(99); this.nf = new Svf(sr); this.lf = new Svf(sr); this.saw = wave('saw'); this.wet = 0; if (kind === 'ldg') { this.pre = new Svf(sr); this.pre.set(1500, .9); this.cab = new Svf(sr); this.cab.set(3600, .8); this.lo = new Svf(sr); this.lo.set(210, .8); } }
   /** at, end in samples; from = pitch ratio where the note slides in, orn = [[offset s, length s, semitones], ...] short ornaments. */
   add(at, end, midi, vel, glide = .05, orn = null) { this.q.push({ at, end, hz: mtof(midi), vel, glide, orn }); }
   clear() { this.q.length = 0; this.cur = null; this.a = 0; }
@@ -89,6 +111,7 @@ export class Line {
       const hz = this.f * this.vib; this.p += hz / sr; this.p2 = (this.p2 + hz * 1.0042 / sr) % 1; if (this.p > 1e4) this.p -= 1e4; const w = TAU * this.p; let x;
       if (fl) { const nz = this.r() * 2 - 1; this.nf.run(nz); x = Math.sin(w) + (.16 + .2 * this.a) * Math.sin(2 * w + .4) + .09 * this.a * Math.sin(3 * w) + .025 * Math.sin(4 * w) + this.nf.bp * (.34 + .5 * Math.exp(-t * 28)) * .55; x *= .5; }
       else { const T = tableFor(this.saw, hz), a = this.p % 1, b = this.p2; x = this.lf.run((rd(T, a) + rd(T, b)) * .75); }
+      if (this.pre) { const y = Math.tanh(this.pre.run(x) * 7 * (.45 + .55 * this.a)); this.lo.run(this.cab.run(y)); x = this.lo.hp * .62; }
       x *= this.a * gain; L[i] += x; R[i] += x;
     }
   }

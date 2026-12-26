@@ -1,5 +1,5 @@
 // Bus driver's work: a line with real stops, people who walk in and out by the door, fares, comfort, a helper who hangs out of the door and a rival bus that takes your passengers.
-import { Follow, steerTo, lookAhead } from './follow.js'; import { stepBody } from '../vehicles/drive.js'; import { dig, el, two } from '../ui/text.js';
+import { Follow, steerTo, lookAhead } from './follow.js'; import { stepBody, BITE } from '../vehicles/drive.js'; import { dig, el, two } from '../ui/text.js';
 const L = (bn, en) => ({ bn, en }), R = Math.random, cl = (x, a, b) => (x < a ? a : x > b ? b : x), O = {}, D = {}, P0 = { x: 0, z: 0 }, gold = 0xffb400, STOP = { gas: 0, brake: 1, steer: 0, hand: false, hold: true };
 export const isBus = (t) => t === 'bus' || t === 'doubledecker';
 /** The lines. Stops are rough places; kerb() finds the bay at the kerb on the side the bus comes along. */
@@ -36,7 +36,7 @@ export class BusWork {
   // ---------------------------------------------------------------- how the ride feels
   /** Comfort 0..100: hard braking, sharp corners, knocks and jumps cost, a quiet stretch heals. Returns how much was lost in this step. */
   feel(b, dt) {
-    const kn = Math.max(2, (this.knock || 0) - dt * 2), blow = (this.blow = Math.max(0, b.crash - kn)); this.knock = Math.max(kn, b.crash); /* a blow counts once: whoever scrapes along a wall is not hit anew in every step */ const v = b.speed, a = (v - this.sp) / dt; this.sp = v; this.al += (cl(a, -16, 16) - this.al) * Math.min(1, dt * 9); const side = Math.abs(b.w * v), hard = this.al < -5.4 ? -5.4 - this.al : 0, lost = hard * dt * 7 + Math.max(0, side - 5.2) * dt * 5 + Math.min(30, blow * 3.75) + (b.air && b.airT > 0.3 ? dt * 25 : 0); this.comf = cl(this.comf - lost + (lost ? 0 : dt * 1.3), 0, 100); this.bad = (this.bad || 0) * Math.exp(-dt) + lost; this.rough = side > 5.6 ? 'corner' : hard ? 'brake' : blow > 0.5 ? 'crash' : this.rough;
+    const kn = Math.max(2, (this.knock || 0) - dt * 2), blow = (this.blow = Math.max(0, b.crash - kn)); this.knock = Math.max(kn, b.crash); /* a blow counts once: whoever scrapes along a wall is not hit anew in every step */ const v = b.speed, a = (v - this.sp) / dt / (v < this.sp ? BITE : 1) /* his brakes bite harder than a real bus's: nobody on board suffers more for it */; this.sp = v; this.al += (cl(a, -16, 16) - this.al) * Math.min(1, dt * 9); const side = Math.abs(b.w * v), hard = this.al < -5.4 ? -5.4 - this.al : 0, lost = hard * dt * 7 + Math.max(0, side - 5.2) * dt * 5 + Math.min(30, blow * 3.75) + (b.air && b.airT > 0.3 ? dt * 25 : 0); this.comf = cl(this.comf - lost + (lost ? 0 : dt * 1.3), 0, 100); this.bad = (this.bad || 0) * Math.exp(-dt) + lost; this.rough = side > 5.6 ? 'corner' : hard ? 'brake' : blow > 0.5 ? 'crash' : this.rough;
     if (this.bad > 7 && (this.shout || 0) < this.g.time) { this.shout = this.g.time + 7; this.bad = 0; const m = CROSS[(R() * 2) | 0]; this.g.after(0.25, () => this.g.say('bus_brake', { model: m, x: b.x, y: b.y, z: b.z })); return -1; } return lost;
   }
   // ---------------------------------------------------------------- the line
