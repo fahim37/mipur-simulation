@@ -90,4 +90,9 @@ def open_ramps(o, bounds, log=print):
                 cur.append(q)
             if len(cur) > 1: nw.append(cur); nk.append(o['wK'][w])
         o['wXZ'] = np.concatenate([np.array(c) for c in nw]).astype('f4').ravel(); o['wN'] = np.array([len(c) for c in nw], 'u2'); o['wK'] = np.array(nk, 'u1'); log('garden walls cut at roads', sum(map(len, bad.values())))
+    # what the openings leave of a low wall at the very foot (all of it under 40 cm, joined to nothing) goes too, with its striped end: a stump in the mouth of the ramp, in the way of who turns in
+    key = lambda s, k: (round(float(s[k]), 2), round(float(s[k + 2]), 2)); on = np.where((F == 1) | (F == 2))[0]; st, en = {key(S[s], 0) for s in on}, {key(S[s], 3) for s in on}
+    alone = [s for s in on if max(S[s, 1], S[s, 4]) < .4 and key(S[s], 0) not in en and key(S[s], 3) not in st]; F[alone] = 0
+    if len(alone) and 'dF' in o: T = np.asarray(o['dF']).reshape(-1, 7); E = S[alone][:, [0, 2, 3, 5]].reshape(-1, 2); o['dF'] = T[~((T[:, 0] == 5) & (np.hypot(T[:, 1, None] - E[:, 0], T[:, 3, None] - E[:, 1]).min(1) < .05))].ravel()
+    log('stumps of wall at a foot taken away', [tuple(mid[s].round(1).tolist()) for s in alone])
     o['dSF'] = F; log('edges across a road opened', n, 'at', sorted(set((int(x), int(z)) for x, z in at))); return o

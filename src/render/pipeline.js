@@ -32,13 +32,14 @@ export class Pipeline {
         c += texture( bl, vUv ).rgb * 0.085; c *= 1.0 - 0.26 * smoothstep( 0.45, 1.25, r ); float g = dot( c, vec3( 0.3333 ) ); c = mix( vec3( g ), c, sat ); c += flash * vec3( 1.0, 0.96, 0.85 );
         c = grade( c ); c *= 1.0 - fade; o = vec4( c, dot( c, vec3( 0.299, 0.587, 0.114 ) ) ); }`,
     { a: { value: null }, ao: { value: null }, bl: { value: null }, speed: { value: 0 }, asp: { value: 1 }, fade: { value: 0 }, flash: { value: 0 }, focus: { value: new THREE.Vector2(0.5, 0.5) }, sat: { value: 1 }, aopx: { value: new THREE.Vector2() } });
-    this.pFX = new Pass(`uniform sampler2D a; uniform vec2 px; void main(){
+    /* Smoothing and sharpening only in part where there is strong contrast: in full they make lettering, shop goods and woven cloth blink with every step (measured, wip/day27b/flick). */
+    this.pFX = new Pass(`uniform sampler2D a; uniform vec2 px; uniform float k; void main(){
         vec4 m = textureLod( a, vUv, 0. ); float nw = textureLod( a, vUv + vec2( -1., 1. ) * px, 0. ).a, ne = textureLod( a, vUv + px, 0. ).a, sw = textureLod( a, vUv - px, 0. ).a, se = textureLod( a, vUv + vec2( 1., -1. ) * px, 0. ).a;
         float mn = min( m.a, min( min( nw, ne ), min( sw, se ) ) ), mx = max( m.a, max( max( nw, ne ), max( sw, se ) ) ); vec3 c = m.rgb;
         if ( mx - mn > max( 0.035, mx * 0.09 ) ) { vec2 d = vec2( -( ( nw + ne ) - ( sw + se ) ), ( nw + sw ) - ( ne + se ) ); d.x = -d.x * -1.0; float rd = max( ( nw + ne + sw + se ) * 0.03125, 0.0078125 ); float rc = 1.0 / ( min( abs( d.x ), abs( d.y ) ) + rd ); d = clamp( d * rc, -7.0, 7.0 ) * px;
-          vec3 A = 0.5 * ( textureLod( a, vUv + d * ( 1.0 / 3.0 - 0.5 ), 0. ).rgb + textureLod( a, vUv + d * ( 2.0 / 3.0 - 0.5 ), 0. ).rgb ); vec3 B = A * 0.5 + 0.25 * ( textureLod( a, vUv - d * 0.5, 0. ).rgb + textureLod( a, vUv + d * 0.5, 0. ).rgb ); float lb = dot( B, vec3( 0.299, 0.587, 0.114 ) ); c = ( lb < mn || lb > mx ) ? A : B; }
-        vec3 n = textureLod( a, vUv + vec2( 0., px.y ), 0. ).rgb + textureLod( a, vUv - vec2( 0., px.y ), 0. ).rgb + textureLod( a, vUv + vec2( px.x, 0. ), 0. ).rgb + textureLod( a, vUv - vec2( px.x, 0. ), 0. ).rgb; c += clamp( ( c - n * 0.25 ) * 0.22, -0.05, 0.05 );
-        o = vec4( c, 1.0 ); }`, { a: { value: null }, px: { value: new THREE.Vector2() } });
+          vec3 A = 0.5 * ( textureLod( a, vUv + d * ( 1.0 / 3.0 - 0.5 ), 0. ).rgb + textureLod( a, vUv + d * ( 2.0 / 3.0 - 0.5 ), 0. ).rgb ); vec3 B = A * 0.5 + 0.25 * ( textureLod( a, vUv - d * 0.5, 0. ).rgb + textureLod( a, vUv + d * 0.5, 0. ).rgb ); float lb = dot( B, vec3( 0.299, 0.587, 0.114 ) ); c = mix( c, ( lb < mn || lb > mx ) ? A : B, k ); }
+        vec3 n = textureLod( a, vUv + vec2( 0., px.y ), 0. ).rgb + textureLod( a, vUv - vec2( 0., px.y ), 0. ).rgb + textureLod( a, vUv + vec2( px.x, 0. ), 0. ).rgb + textureLod( a, vUv - vec2( px.x, 0. ), 0. ).rgb; c += clamp( ( c - n * 0.25 ) * 0.22, -0.05, 0.05 ) * ( 1.0 - smoothstep( 0.06, 0.22, mx - mn ) );
+        o = vec4( c, 1.0 ); }`, { a: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.5 } });
   }
   resize(cssW, cssH) {
     const Q = this.Q; let dpr = Math.min(window.devicePixelRatio || 1, Q.dprMax); const lim = Math.sqrt(Q.px / (cssW * cssH)); dpr = Math.min(dpr, lim);
@@ -65,6 +66,6 @@ export class Pipeline {
     u = this.pDn.u; let src = this.hdr; this.down.forEach((d, i) => { u.a.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; this.pDn.render(R, d); src = d; });
     u = this.pUp.u; cur = this.down[this.down.length - 1]; for (let i = this.down.length - 2; i >= 0; i--) { u.a.value = cur.texture; u.b.value = this.down[i].texture; u.px.value.set(1 / cur.width, 1 / cur.height); this.pUp.render(R, this.up[i]); cur = this.up[i]; } }
     u = this.pCo.u; u.a.value = this.hdr.texture; u.ao.value = cur ? this.ao.texture : flat(255); u.bl.value = cur ? cur.texture : flat(0); u.speed.value = fx.speed; u.asp.value = asp; u.fade.value = fx.fade; u.flash.value = fx.flash; u.focus.value.copy(fx.focus); u.sat.value = fx.sat; this.pCo.render(R, this.ldr);
-    this.pFX.u.a.value = this.ldr.texture; this.pFX.u.px.value.set(1 / w, 1 / h); this.pFX.render(R, null);
+    this.pFX.u.a.value = this.ldr.texture; this.pFX.u.k.value = this.eco ? 0.65 : 0.5; /* without the card's own smoothing the edges need more of it */ this.pFX.u.px.value.set(1 / w, 1 / h); this.pFX.render(R, null);
   }
 }

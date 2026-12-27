@@ -7,6 +7,7 @@ const PATH = {
   snatch: { grip: 0.42, T: 1.5, back: [1.0, 1.38], let: [1.3, 1.5], keys: [[0.42, null], [0.54, null], [0.80, 0.46, 0.96, 0.14], [1.0, 0.52, 1.14, 0.26], [1.18, 0.36, 1.50, 0.08], [1.34, 0.20, 1.40, -0.17]] },
   pickup: { grip: 0.46, T: 1.7, back: [1.18, 1.56], let: [1.48, 1.7], keys: [[0.46, null], [0.58, null], [0.95, 0.44, 0.92, -0.04], [1.18, 0.52, 1.14, 0.26], [1.36, 0.36, 1.50, 0.08], [1.52, 0.20, 1.40, -0.17]] },
   away: { grip: 0.46, T: 1.4, let: [1.2, 1.4], keys: [[0.46, null], [0.58, null], [0.90, 0.32, 1.02, -0.20], [1.20, 0.30, 0.98, 0.16]] }, // small things: behind the belt
+  cup: { clip: 'pickup', grip: 0.46, T: 1.3, let: [1.15, 1.3], keys: [[0.46, null], [0.58, null], [0.95, 0.32, 1.05, -0.25], [1.3, 0.20, 1.20, -0.30]] }, // from the ground, and it stays in his hand
   // a gun from a counter: it stays in his hand
   gun: { clip: 'snatch', grip: 0.42, T: 1.0, let: [0.82, 1.0], keys: [[0.42, null], [0.54, null], [0.78, 0.36, 1.10, -0.16], [1.0, 0.27, 1.02, -0.12]] },
   // a bag for the chest (chestbag.js): to his front, the left hand holds it there, the right one lets go of the handle, takes the strap and pulls it over his head to the left shoulder; and the same way off again. strap: when he has hold of it, when it slides on (off) his body

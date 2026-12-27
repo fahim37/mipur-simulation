@@ -48,7 +48,8 @@ uniform highp sampler2D uFace; uniform vec2 uFaceS; in float aF;
 #endif
 out vec3 vCol; out vec3 vAlt; out vec4 vMat;
 vec4 r0, r1, r2; vec3 toLin( vec3 c ) { return c * ( c * ( c * 0.305306011 + 0.682171111 ) + 0.012522878 ); }
-void addB( float j, float row, float w ) { ivec2 t = ivec2( int( j + 0.5 ) * 3, int( row + 0.5 ) ); r0 += w * texelFetch( uAnim, t, 0 ); r1 += w * texelFetch( uAnim, t + ivec2( 1, 0 ), 0 ); r2 += w * texelFetch( uAnim, t + ivec2( 2, 0 ), 0 ); }
+ivec2 clipAt( int x, float row ) { int r = int( row + 0.5 ); return ivec2( x + ( r >> 11 ) * CLIPW, r & 2047 ); } /* the clips stand side by side in columns of 2048 rows, see animTexture() */
+void addB( float j, float row, float w ) { ivec2 t = clipAt( int( j + 0.5 ) * 3, row ); r0 += w * texelFetch( uAnim, t, 0 ); r1 += w * texelFetch( uAnim, t + ivec2( 1, 0 ), 0 ); r2 += w * texelFetch( uAnim, t + ivec2( 2, 0 ), 0 ); }
 void addF( float row, float w ) { addB( aJ.x, row, w * aW.x );
 #if NW > 1
   if ( aW.y > 0.0 ) addB( aJ.y, row, w * aW.y );
@@ -85,15 +86,16 @@ float sw = 1.0;
 #endif
 vec4 bp = vec4( pos, 1.0 ); pos = vec3( dot( r0, bp ), dot( r1, bp ), dot( r2, bp ) ) * sw; nrm = vec3( dot( r0.xyz, nrm ), dot( r1.xyz, nrm ), dot( r2.xyz, nrm ) );
 #ifdef LOOK
-if ( abs( aB.w ) > 0.01 ) { float hw = ( aJ.x > 3.5 && aJ.x < 4.5 ? aW.x : 0.0 ) + ( aJ.y > 3.5 && aJ.y < 4.5 ? aW.y : 0.0 ); if ( hw > 0.0 ) { float a = aB.w * hw, cs = cos( a ), sn = sin( a ); ivec2 t = ivec2( 12, int( aA.x + 0.5 ) ); vec4 h = vec4( 0.0, 1.535, 0.008, 1.0 ); vec3 o = vec3( dot( texelFetch( uAnim, t, 0 ), h ), 0.0, dot( texelFetch( uAnim, t + ivec2( 2, 0 ), 0 ), h ) ); pos -= o; pos = vec3( cs * pos.x + sn * pos.z, pos.y, -sn * pos.x + cs * pos.z ) + o; nrm = vec3( cs * nrm.x + sn * nrm.z, nrm.y, -sn * nrm.x + cs * nrm.z ); } }
+if ( abs( aB.w ) > 0.01 ) { float hw = ( aJ.x > 3.5 && aJ.x < 4.5 ? aW.x : 0.0 ) + ( aJ.y > 3.5 && aJ.y < 4.5 ? aW.y : 0.0 ); if ( hw > 0.0 ) { float a = aB.w * hw, cs = cos( a ), sn = sin( a ); ivec2 t = clipAt( 12, aA.x ); vec4 h = vec4( 0.0, 1.535, 0.008, 1.0 ); vec3 o = vec3( dot( texelFetch( uAnim, t, 0 ), h ), 0.0, dot( texelFetch( uAnim, t + ivec2( 2, 0 ), 0 ), h ) ); pos -= o; pos = vec3( cs * pos.x + sn * pos.z, pos.y, -sn * pos.x + cs * pos.z ) + o; nrm = vec3( cs * nrm.x + sn * nrm.z, nrm.y, -sn * nrm.x + cs * nrm.z ); } }
 #endif
 if ( hide ) pos = vec3( 0.0, -9.0, 0.0 ); if ( dot( nrm, nrm ) < 1e-6 ) nrm = vec3( 0.0, 1.0, 0.0 );`;
 const VERT_COL = /* glsl */`{ int id = int( aId.x + 0.5 ), sl = int( aM.x + 0.5 ); vCol = toLin( texelFetch( uTint, ivec2( min( sl, 5 ), id ), 0 ).rgb ); vAlt = toLin( texelFetch( uTint, ivec2( 6, id ), 0 ).rgb ); vec4 pr = texelFetch( uTint, ivec2( 7, id ), 0 ) * 255.0; if ( sl == 6 ) vCol = vAlt; if ( sl == 7 ) vCol = vec3( 1.0 ); vMat = vec4( aM.x, aM.y, aM.z / 255.0, sl == 2 ? pr.x : sl == 3 ? pr.y : sl == 4 ? pr.z : sl == 0 ? texelFetch( uTint, ivec2( 5, id ), 0 ).a : 0.0 ); }`;
 
-/** The baked clips as a half float texture: one row per frame, three texels per bone. */
+/** The baked clips as a half float texture: one row per frame, three texels per bone, in columns of 2048 rows beside each other (the smallest size every WebGL 2 card can do), so there is room for as many clips as wanted. */
+export const COLUMN = 2048, CLIPW = NB * 3;
 function animTexture(B) {
-  const w = NB * 3, d = new Uint16Array(w * B.frames * 4), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < B.tex.length; i++) d[i] = h(B.tex[i]);
-  const t = new THREE.DataTexture(d, w, B.frames, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+  const n = Math.ceil(B.frames / COLUMN), w = CLIPW * n, H = Math.min(B.frames, COLUMN), l = CLIPW * 4, d = new Uint16Array(w * H * 4), h = THREE.DataUtils.toHalfFloat; for (let r = 0; r < B.frames; r++) { const o = ((r % COLUMN) * n + (r / COLUMN | 0)) * l, k = r * l; for (let i = 0; i < l; i++) d[o + i] = h(B.tex[k + i]); }
+  const t = new THREE.DataTexture(d, w, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
 }
 
 const GONE = { type: 'dispose' }; /* what three.js listens to; its own dispose() of an instanced mesh does not know shared buffers */
@@ -119,7 +121,7 @@ export class Crowd {
     this.Q = Q; this.lib = lib; this.dress = dress; this.max = max; this.list = []; this.free = Array.from({ length: max }, (_, i) => max - 1 - i); this.clips = bakeClips().byName; this.group = new THREE.Group(); this.group.name = 'crowd'; scene.add(this.group);
     this.tint = new Uint8Array(8 * max * 4); this.tintTex = new THREE.DataTexture(this.tint, 8, max); this.tintTex.minFilter = this.tintTex.magFilter = THREE.NearestFilter; this.tintTex.needsUpdate = true;
     const uniforms = { uAnim: { value: lib.anim ??= animTexture(bakeClips()) }, uTint: { value: this.tintTex }, uTexA: { value: lib.texA }, uTexN: { value: lib.texN }, uMetre: { value: lib.metre }, uFace: { value: lib.face }, uFaceS: { value: lib.faceS } };
-    const V = [{ NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { NW: 2, PARTS: 1, LOOK: 1 } : { NW: 2, SMOOTH: 1, PARTS: 1, LOOK: 1 }, { NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [12, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
+    const V = [{ CLIPW, NW: 4, SMOOTH: 1, LOOK: 1, FACE: 1, PARTS: 1, HAIRCUT: 1 }, Q.low ? { CLIPW, NW: 2, PARTS: 1, LOOK: 1 } : { CLIPW, NW: 2, SMOOTH: 1, PARTS: 1, LOOK: 1 }, { CLIPW, NW: 1, PLAINPAT: 1 }]; this.dist = Q.low ? [9, 26, 90] : [12, 48, 220]; this.mats = V.map((d, i) => ({ mat: worldMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS, vert: VERT + VERT_COL, fragPars: FRAG_PARS + 'uniform vec2 uMetre;', surf: SURF(Q.low), defines: d, side: THREE.DoubleSide }), depth: depthMat({ name: 'crowd' + i, uniforms, vertPars: VERT_PARS.replace('out vec3 vCol; out vec3 vAlt; out vec4 vMat;', ''), vert: VERT, defines: d }) }));
     this.phones = phoneMesh(); this.group.add(this.phones); this.tex = bakeClips().tex; this.sets = {}; this.order = []; for (const name in lib.models) if (lib.models[name].crowd !== false) this.sets[name] = lib.models[name].lods.slice(0, 3).map((g, l) => this.batch(name, g, l)); this.info = { drawn: 0, lod: [0, 0, 0], tris: 0, calls: 0 };
   }
   batch(name, geo, l, cap = 24) {

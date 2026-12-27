@@ -82,6 +82,7 @@ for nm in ARG:
 c = np.array(list(slot)); cx0, cz0 = c.min(0); nx, nz = c.max(0) - (cx0, cz0) + 1; M = np.full(nx * nz, -1, np.int16)
 for (x, z), i in slot.items(): M[(z - cz0) * nx + x - cx0] = i
 A['cMap'] = M; meta.update(cx0=int(cx0), cz0=int(cz0), nx=int(nx), nz=int(nz), bounds=[float(v) for v in bounds], names=[list(k) for k, _ in sorted(names.items(), key=lambda q: q[1])]) if len(set(names.values())) == len(names) else None
-import deck_mesh; deck_mesh.rebuild(A, FLY, GROUND, RAILS, log); deck_mesh.houses(A, meta, slot, CH, log)
+import old_deck, deck_mesh; old_deck.build(A, log); BUILT = deck_mesh.built_(A, slot, CH)
+deck_mesh.rebuild(A, FLY, GROUND, RAILS, log, built=BUILT); deck_mesh.houses(A, meta, slot, CH, log); old_deck.feet(A, slot, CH, log)
 from open_ramps import open_ramps; open_ramps(A, bounds, log)
 assert len(meta['names']) == max(names.values()) + 1, 'names'; size = write_dhk(TO, A, meta); import gzip as gz; log('dhaka.dhk', round(size / 1e6, 2), 'MB, gzip', round(len(gz.compress(open(TO, 'rb').read(), 6)) / 1e6, 2)); print({k: f'{v.nbytes // 1024}K' for k, v in A.items() if v.nbytes > 60000})

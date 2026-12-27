@@ -5,7 +5,7 @@ export const OLD = 806;
 /** Arrays that travel with the parts: which counter they follow (houses b, their corners bp, ground pieces g, rings r, ring corners gp) and how many values each has. */
 export const HEAVY = { bN: ['b', 1], bLv: ['b', 1], bTy: ['b', 1], bShop: ['b', 1], bXZ: ['bp', 2], bRole: ['bp', 1], gKind: ['g', 1], gRings: ['g', 1], gLen: ['r', 1], gXZ: ['gp', 2] };
 /** Lines and pieces the builders of region.js work from: decks, tracks, walls, trees. They are only in the parts. */
-export const LINES = ['dV', 'dI', 'dS', 'dSF', 'dP', 'dPK', 'dG', 'dX', 'dF', 'rXZ', 'rN', 'rR', 'wXZ', 'wN', 'wK', 'wT'];
+export const LINES = ['dV', 'dI', 'dS', 'dSF', 'dP', 'dPK', 'dG', 'dF', 'dBV', 'dBI', 'dIK', 'dSM', 'rXZ', 'rN', 'rR', 'wXZ', 'wN', 'wK', 'wT'];
 const N = ['b', 'bp', 'g', 'r', 'gp'];
 /** Metres from a point to the cell of a part. */
 export const gap = (I, p, x, z) => { const C = I.size, a = p.x * C, b = p.z * C; return Math.hypot(Math.max(a - x, 0, x - a - C), Math.max(b - z, 0, z - b - C)); };

@@ -4,8 +4,8 @@ import numpy as np, shapely
 from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
 MAIN = ('trunk', 'primary', 'secondary', 'tertiary')
-ONE = dict(trunk=10.8, primary=10.6, secondary=9.8, tertiary=8.8)      # one direction
-TWO = dict(trunk=14.0, primary=13.0, secondary=12.0, tertiary=10.4)    # both on one surface
+ONE = dict(trunk=11.0, primary=10.8, secondary=10.4, tertiary=9.8)      # one direction
+TWO = dict(trunk=14.0, primary=13.0, secondary=12.6, tertiary=11.6)    # both on one surface
 FOOT = dict(trunk=2.2, primary=2.2, secondary=1.8, tertiary=1.5)       # footpath kept free beside it
 SIDE = 3.0                                                              # most a road with both directions on one surface moves to the middle
 MID, FAR, EASE = 1.8, 3.6, 36.                                         # strip between the kerbs, most a line moves, metres over which it eases in

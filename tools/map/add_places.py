@@ -66,6 +66,12 @@ CHANGE += [[4782.3, 3018.1, 3, 'comm:-1:d8d4c6'], [4852.9, 2989.8, 4, 'comm:-1:e
 HOUSES.append(dict(ring=[(2836 + u * .907 + v * .42, 3150 - u * .42 + v * .907) for u, v in ((-13, -17), (13, -17), (13, 17), (-13, 17))], lv=14, ty='tower:1:dcd8cc'))  # tower on the shopping house at Mohakhali
 CHANGE += [[4112.8, 2893.4, 3, 'flat:0:a8604a'], [4775.8, 232.2, 7, 'tower:1:c79a84']]
 GROUND += [('walk', unary_union([_so(72, 109), rect(3614.9, 146.9, -.1535, -78, 0, 8, 38)])), ('pitch', _so(54.5, 92.5))]
+# ---- 27 Dec, evening (CITY): campus at Badda, university at Bashundhara, bank tower at Mirpur 2, hospital with the bridge, national theatre, brick university (tools/landmarks/city.py)
+HOUSES.append(dict(ring=[(5662 + x, 3718 + z) for x, z in ((-54, -48), (54, -48), (54, 50), (14, 50), (14, -8), (-14, -8), (-14, 50), (-54, 50))], lv=13, ty='tower:1:cfccc4'))
+CHANGE += [[5845.4, -911.1, 8, 'tower:1:c9a374'], [-782.4, 481, 21, 'tower:0:3c464c'], [1315.8, 5963.7, 15, 'tower:0:5f93b8'], [3814.9, 8058.4, 5, 'comm:-1:e6dcc4']]
+CHANGE += [[x, z, lv, 'tower:1:a8523f'] for x, z, lv in ((5792.9, 4255.2, 8), (5806.2, 4212, 9), (5824, 4261, 8), (5757.9, 4236.2, 8), (5839.3, 4229, 9), (5773.7, 4196.1, 9), (5772.7, 4218.7, 8))]
+CHANGE += [[2218.9, 8642.3, 3, 'flat:0:e8dabb'], [2221, 8551.2, 3, 'flat:0:e8dabb'], [2306.1, 8602.8, 3, 'flat:0:e8dabb'], [3942.6, 4088.4, 40, 'tower:0:7fa3b5'], [3892.3, 4096.4, 24, 'tower:0:9fb8bf']]  # the old hall with two yards; glass towers at Tejgaon
+GROUND += [('walk', rect(5662, 3718, 0, 0, 36, 14, 28)), ('grass', rect(5662, 3718, 0, -33, 59, 18, 6)), ('grass', rect(5662, 3718, 0, 33, 59, 18, 6))]
 AWAY = unary_union([g for _, g in GROUND] + [PLAZA, _ct((-64, 0), (64, 0), (64, 17), (16, 27), (12, 50), (-12, 50), (-16, 27), (-64, 17)), Point(3218, 8738).buffer(19), Point(3578, 8384).buffer(24)]).buffer(1.5)  # no trees here
 # the hotel's garden: lawns between the drives that are there, a terrace, a service drive round the back; `garden` runs when the map is read, as it needs the drives
 HPLOT = Polygon([(3981, -1096), (4056, -1092), (4066, -1092), (4107, -1088.5), (4123.5, -1063), (4127, -1055), (4133, -1041), (4143, -1018), (4147, -1009), (4141.5, -985), (4106.5, -961), (4100, -939), (4031.5, -936.5), (3980, -1052)])
@@ -122,6 +128,7 @@ for x, z, lv, t in CHANGE:
             k = slot(cx, cz)
             if k < 0: continue
             for b in range(S[k], S[k + 1]): m = Polygon(A['bXZ'][bO[b] * 2:bO[b + 1] * 2].reshape(-1, 2) / 32. + (cx * CH, cz * CH)).centroid; best = min(best, (m.distance(Point(x, z)), b))
+    if t is None and best[0] > 5: print('already gone', x, z); continue  # it gave way to a broader road
     assert best[1] >= 0, (x, z); b = best[1]
     if t is None: gone.append(b); print('taken out', x, z, 'off by', round(best[0], 1)); continue
     print('changed', x, z, meta['btypes'][A['bTy'][b]], A['bLv'][b], '->', t, lv, 'off by', round(best[0], 1)); A['bLv'][b] = lv; A['bTy'][b] = ty(t); A['bShop'][b] = 0
@@ -212,8 +219,8 @@ _eo = np.r_[0, np.cumsum(A['eN'].astype(int))]; _ex = A['eXZ'].reshape(-1, 2).as
 for _k in ('wT', 'oT'): _t = A[_k].reshape(-1, 3); _in = shapely.contains_xy(_cw, _t[:, 0], _t[:, 1]); A[_k] = _t[~_in].ravel(); print(_k, 'trees out of main roads', int(_in.sum()))
 # ---- a street that runs against the wall of an expressway ramp (Tejgaon) is closed to cars: kind 8, no traffic and no way shown along it; walkers still go there (FLY, 27 Dec)
 _ek = A['eK'].copy()
-for _p in ((2930, 3653),):
-    _d = [(LineString(_ex[_eo[i]:_eo[i + 1]]).distance(Point(*_p)), i) for i in range(len(_ek)) if not A['eF'][i] & 2 and _ek[i] in (4, 8) and _eo[i + 1] - _eo[i] > 1]; _q = min(_d); assert _q[0] < 2, _q; _ek[_q[1]] = 8; print('closed to cars', _q[1])
+for _p in ((2930, 3653), (3085, 6017)):  # the second: a service road through the foot of a ramp (CITY)
+    _d = [(LineString(_ex[_eo[i]:_eo[i + 1]]).distance(Point(*_p)), i) for i in range(len(_ek)) if not A['eF'][i] & 2 and _ek[i] in (4, 7, 8) and _eo[i + 1] - _eo[i] > 1]; _q = min(_d); assert _q[0] < 2, _q; _ek[_q[1]] = 8; print('closed to cars', _q[1])
 A['eK'] = _ek
 _hB = []; _hO = np.r_[0, np.cumsum(A['bN'].astype(int))]; _hX = A['bXZ'].reshape(-1, 2) / 32.  # no tree stands in a house
 for _i, _k in enumerate(A['cMap']):

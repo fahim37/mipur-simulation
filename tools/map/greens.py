@@ -28,7 +28,7 @@ def green(A, meta, slot, CH, keep):
             wide = me.buffer(8); hs = [h for i in (-1, 0, 1) for j in (-1, 0, 1) if (cx + i, cz + j) in sl for h in home(sl[cx + i, cz + j]) if h.intersects(wide)]; H = shapely.transform(unary_union(hs).buffer(NEAR, quad_segs=1, join_style=2) if hs else Polygon(), lambda p: p - o)
             Z = unary_union([keep] + [hard.geometries[i] for i in hard.query(me, 'intersects')]); Z = shapely.transform(Z.intersection(wide), lambda p: p - o); U = unary_union(L)
             # the seam to the next square is no edge: the plot goes on there
-            b = box(0, 0, CH, CH); edge = unary_union([l.buffer(EDGE, quad_segs=1) for l in [U.boundary.difference(b.exterior.buffer(.06))] if not l.is_empty]); F_ = U.difference(unary_union([edge, H, Z])).buffer(-2.2, join_style=2).buffer(2.0, join_style=2).intersection(U).simplify(.35)
+            b = box(0, 0, CH, CH); edge = unary_union([l.buffer(EDGE, quad_segs=1) for l in [U.boundary.difference(b.exterior.buffer(.06))] if not l.is_empty]); F_ = U.difference(unary_union([edge, H, Z])).buffer(-2.2, join_style=2).buffer(2.0, join_style=2).buffer(0).intersection(U.buffer(0)).simplify(.35)
             seam = b.difference(b.buffer(-2.3)); F_ = unary_union([F_, U.difference(unary_union([edge, H, Z])).intersection(seam.intersection(F_.buffer(2.6)))]) if not F_.is_empty else F_
             keepers = []
             for q in pieces(shapely.make_valid(F_)):

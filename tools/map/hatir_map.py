@@ -42,7 +42,7 @@ N = [tuple(p) for p in A['nXZ'].reshape(-1, 2).astype(float)]; eo = np.r_[0, np.
 E = [dict(a=int(A['eA'][e]), b=int(A['eB'][e]), k=int(A['eK'][e]), f=int(A['eF'][e]), w=A['eW'][e] / 10, n=int(A['eName'][e]), p=EX[eo[e]:eo[e + 1]], h=A['eH'][eo[e]:eo[e + 1]].astype(float)) for e in range(len(A['eN']))]
 edge = lambda p: (abs(p[0] - 3840) < .6 and 4607 < p[1] < 5380) or (abs(p[1] - 4608) < .6 and 3840 < p[0] < 4610)
 dead = [i for i, e in enumerate(E) if e['f'] & 8 and edge(N[e['a']]) and edge(N[e['b']]) and math.dist(N[e['a']], N[e['b']]) > 1]; log('turns at the old edge that go', dead)
-BM.BOX = box(3400, 4600, 4620, 5760); R = BM.roads([e for e in lines if e.get('geometry')]); FOOT = ('path', 'footway', 'steps', 'pedestrian')
+BM.BOX = box(3400, 4600, 4620, 5760); R = BM.roads([e for e in lines if e.get('geometry')]); [r.update(w=max(r['w'], 9.0)) for r in R if r['k'] == 'secondary' and r['one'] and not r['link'] and not r['round']]; FOOT = ('path', 'footway', 'steps', 'pedestrian')
 # the third arched bridge (Modhubag) is not in the extract: its ends are
 c0, c1 = np.array([4037., 5049.5]), np.array([4250., 5166.]); u_ = (c1 - c0) / math.dist(c0, c1); n_ = np.array([u_[1], -u_[0]])
 def road(i, p, k='secondary', w=7.2): p = np.array(p, float); return dict(id=i, k=k, link=False, one=True, w=w, p=p, line=LineString(p), name='Modhubag Bridge', bn='মধুবাগ সেতু', round=False)
@@ -268,7 +268,7 @@ from scipy import ndimage, sparse; from scipy.sparse.csgraph import dijkstra
 CS = 5.; gx, gz = np.arange(3200, 5700, CS), np.arange(3600, 6150, CS); land = ~shapely.contains_xy(WET.buffer(.05), *np.meshgrid(gx, gz)); GX, GZ = np.meshgrid(gx, gz); dry_ = unary_union([amph] + [LineString([c, c - n * 13]).buffer(4) for _, c, n in jets]); land |= shapely.contains_xy(dry_, GX, GZ)
 fr = ndimage.distance_transform_edt(~land) * CS; idx = np.arange(land.size).reshape(land.shape); I, J, V = [], [], []
 for dz, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
-    a = (slice(0, len(gz) - dz), slice(max(0, -dx), len(gx) - max(0, dx))); b = (slice(dz, None), slice(max(0, dx), len(gx) - max(0, -dx))); g = (fr[a] > 5) & (fr[b] > 5); I.append(idx[a][g]); J.append(idx[b][g]); V.append(math.hypot(dx, dz) * CS * (1 + 60 / np.minimum(fr[a], fr[b])[g]))
+    a = (slice(0, len(gz) - dz), slice(max(0, -dx), len(gx) - max(0, dx))); b = (slice(dz, None), slice(max(0, dx), len(gx) - max(0, -dx))); g = (fr[a] > 4) & (fr[b] > 4); I.append(idx[a][g]); J.append(idx[b][g]); V.append(math.hypot(dx, dz) * CS * (1 + 60 / np.minimum(fr[a], fr[b])[g]))
 GR = sparse.csr_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), shape=(land.size,) * 2)
 def chain(via):
     cell = [int(idx.ravel()[np.argmin(np.where(fr.ravel() > 8, np.hypot(GX.ravel() - x, GZ.ravel() - z), 1e9))]) for x, z in via]; way = [cell[0]]

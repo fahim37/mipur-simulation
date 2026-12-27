@@ -22,7 +22,7 @@ export class GForce {
     const want = cl((q - 4.4) / 4.2, 0, 1); this.k += (want - this.k) * (1 - Math.exp(-dt * (want > this.k ? 1.1 : 1.7))); const rw = cl((-q - 0.3) / 2.2, 0, 0.8); this.red += (rw - this.red) * (1 - Math.exp(-dt * 2));
     const k = this.k; this.dark.style.opacity = k < 0.01 ? 0 : cl(k * 2.2, 0, 1).toFixed(3); this.dark.style.transform = `scale(${(3.1 - 2.0 * k).toFixed(3)})`; this.rd.style.opacity = this.red.toFixed(3);
     if (q > 3.8 && (this.br -= dt) <= 0) { this.br = 1.25 - 0.35 * cl((q - 4) / 5, 0, 1); g.sfx?.('strain', g.player, cl(0.25 + (q - 3.8) * 0.16, 0, 0.9)); }
-    const t = `${q.toFixed(1)} G  ·  MACH ${(v / MACH).toFixed(2)}`; if ((this.nt = (this.nt || 0) - dt) <= 0 && t !== this.txt) { this.nt = 0.1; this.txt = t; this.num.textContent = t; this.num.style.color = q > 6.5 ? '#ff6b52' : q > 4.4 ? '#ffd15c' : '#e9f7ff'; }
+    const t = b.duel ? `${q.toFixed(1)} G  ·  ${Math.round(v * 3.6)} km/h  ·  ${Math.round(b.alt)} m` : `MACH ${(v / MACH).toFixed(2)}`; if ((this.nt = (this.nt || 0) - dt) <= 0 && t !== this.txt) { this.nt = 0.1; this.txt = t; this.num.textContent = t; this.num.style.color = q > 6.5 ? '#ff6b52' : q > 4.4 ? '#ffd15c' : '#e9f7ff'; }
     this.vapour(dt, b, v, q);
     if (b.air && q > 4 && v > 45 && (this.acc += dt) > (g.Q.low ? 0.05 : 0.025)) { /* cloud torn off the top of the wings */ this.acc = 0; const s = Math.random() < 0.5 ? 1 : -1; this.at(b, s * (1.2 + Math.random() * 2.6), 2.1, 1.5 + Math.random() * 1.4); g.fx.puff(_v.x, _v.y, _v.z, b.vx * 0.86, b.vy * 0.86, b.vz * 0.86, 0.45, 2.6, 0.2, 0.95, 0.97, 1, cl((q - 4) * 0.14, 0, 0.5)); }
     // hot air off the ground behind it while it stands on the flame

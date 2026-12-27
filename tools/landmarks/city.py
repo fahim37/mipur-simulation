@@ -1,6 +1,6 @@
 """Known places in the city: the domed mall at Karwan Bazar and what follows it. The houses themselves are map houses (tools/map/add_places.py); this is what stands round and on them.
 Run inside Blender: KIT = folder of this file, OUT = path of city_model.js, then exec. Works only in the scene CITY9. lod: 0 always, 2 to the middle distance, 1 near, 3 near and only on High."""
-import sys, importlib
+import sys, importlib, json, os
 sys.path.insert(0, KIT) if KIT not in sys.path else None
 import bishwa_kit; importlib.reload(bishwa_kit); from bishwa_kit import *
 bishwa_kit.SCENE = 'CITY9'; bishwa_kit.NOTE = '// Made by tools/landmarks/city.py in Blender (scene CITY9): known places in the city as boxes, quads, cylinders, rods and boards, in centimetres. Read by city_places.js. Do not edit by hand.'
@@ -1249,6 +1249,214 @@ def nplaza():
     q.wall(X0, Z1, -5.4, Z1, 0, h + 1); q.wall(2.2, Z1, X1, Z1, 0, h + 1)
     q.lod = 1; q.box(MARB, X0 + 2, X1 - 2, h, h + .03, Z0 + 20, Z0 + 20.4, 'Y', rep=[(7, 0, 0, 7)])
 
+# ---------------------------------------------------------------- 27 Dec, evening: campuses, bank tower, hospital with the bridge, hall, theatre, gate, students' monument
+def tiles(r, i, y0, y1, d, pick, w=12.8, h=12.8, gap=.35, s0=0, s1=None, glow=.3):
+    """Panels of one board cell each over a wall: pick(column, row) names the cell or None."""
+    l = (s1 if s1 is not None else r.len(i)) - s0; n = max(1, round(l / w)); m = max(1, round((y1 - y0) / h)); w, h = l / n, (y1 - y0) / m
+    for k in range(n):
+        for j in range(m):
+            c = pick(k, j)
+            if c: r.sign(c, i, s0 + k * w + gap, s0 + (k + 1) * w - gap, d, y0 + j * h + gap / 2, y0 + (j + 1) * h - gap / 2, glow=glow if c != 'gwal' else 0)
+
+def bracu():
+    """Campus over the old lake at Badda: two wings and a bar round a planted gap, screens of pale louvres and hanging green, one vast roof of solar panels far out over everything, a lawn under its open middle. Origin (5662,3718), not turned; it opens to +z. The body is a house of the map, 13 floors."""
+    q = Site('bracu'); U = [(-54, -48), (54, -48), (54, 50), (14, 50), (14, -8), (-14, -8), (-14, 50), (-54, 50)]; r = Round(q, U); H = 13 * F; BR, SC, PVB = M('brick', '#a4583f', 1.1, 0, .35), M('smooth', '#c9c5b9', 1, 0, .35), M('smooth', '#3b4046', .8, .2, .2)
+    for i in range(r.n):
+        tiles(r, i, F, H, .75, lambda k, j, i=i: 'gwal' if i in (3, 5, 4) and j < 2 or (k * 3 + j + i) % 5 == 0 else 'louv2')
+        for y in (F, F + 12.8, F + 25.6, H): r.ring(SC, 1.15, y - .35, 1.15, y + .35, (i,)); r.ring(SC, 1.15, y + .35, 0, y + .35, (i,), (), UP)
+        r.ring(SC, 0, F - .35, 1.15, F - .35, (i,), (), DOWN); l = r.len(i); n = max(1, round(l / 6.4)); q.lod = 0; [r.pier(BR, i, (k + .5) * l / n, 1.1, .9, 0, F - .35) for k in range(n)]
+    # terraces of brick with beds in the gap, each floor shorter
+    for k, z in enumerate((40, 28, 16, 5)): y = (k + 1) * 3.2; q.box(BR, -13.9, 13.9, y - 1.5, y, -8, z, 'yYZ'); q.floor([(-13.9, y, z), (13.9, y, z), (13.9, y, -8), (-13.9, y, -8)]); q.wall(-13.9, z, 13.9, z, y - 1.5, y); q.box(HEDGE, -13.4, 13.4, y, y + .9, z - 1.1, z - .2, 'YZz'); [q.box(BR, x - .5, x + .5, y - 3.2, y - 1.5, z - 1.5, z - .5, 'xXZz') for x in (-9, 0, 9)]
+    # the roof: panels on a steel frame, open over the lawn
+    y = H + 7.2; P = [(-62, 62, -56, -40), (-62, 62, -12, 8), (-62, -30, -40, -12), (30, 62, -40, -12), (-62, -10, 8, 58), (10, 62, 8, 58)]
+    for x0, x1, z0, z1 in P:
+        nx, nz = max(1, round((x1 - x0) / 12.6)), max(1, round((z1 - z0) / 12.6)); a, b = (x1 - x0) / nx, (z1 - z0) / nz
+        for i in range(nx):
+            for j in range(nz): x, z = x0 + i * a, z0 + j * b; q.sign('pvc', [(x, y + .5, z + b), (x + a, y + .5, z + b), (x + a, y + .5, z), (x, y + .5, z)], glow=0)
+        q.quad(PVB, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]); q.floor([(x0, y + .5, z1), (x1, y + .5, z1), (x1, y + .5, z0), (x0, y + .5, z0)])
+    for a, b, c, d in ((-62, -56, 62, -56), (62, -56, 62, 58), (62, 58, 10, 58), (10, 58, 10, 8), (10, 8, -10, 8), (-10, 8, -10, 58), (-10, 58, -62, 58), (-62, 58, -62, -56)): q.quad(SC, [(a, y - .5, b), (c, y - .5, d), (c, y + .55, d), (a, y + .55, b)], two=True)
+    for a, b, c, d in ((-30, -40, 30, -40), (30, -40, 30, -12), (30, -12, -30, -12), (-30, -12, -30, -40)): q.quad(SC, [(a, y - .5, b), (c, y - .5, d), (c, y + .55, d), (a, y + .55, b)], two=True)
+    for x in (-52, -34, -16, 16, 34, 52):
+        for z in (-46, -10, 20, 46):
+            if abs(x) < 20 and z == 46: x = math.copysign(16, x)
+            q.lod = 0; q.rod(PVB, (x, H, z), (x, y, z), .22, 5); q.lod = 2
+            for e in (-1, 1): q.rod(PVB, (x, H + 2.4, z), (x + e * 6, y, z), .12, 4); q.rod(PVB, (x, H + 2.4, z), (x, y, z + e * 6), .12, 4)
+    q.lod = 0; flat(q, M('leaf' if False else 'smooth', '#4f7a34', 1.6, 0, .5), -30, 30, -40, -12, H + .12)
+    r.sign('bracu', 2, 5, 35, 1.3, H - 3.4, H + 1.4, glow=1.7); r.sign('bracu', 1, 30, 66, 1.3, H - 3.6, H + 1.6, glow=1.7); r.sign('doors', 2, 12, 22, .16, .05, 3.0, glow=1.5); r.sign('doors', 6, 12, 22, .16, .05, 3.0, glow=1.5)
+
+NSU = [(5757.4, -921.0), (5757.2, -923.8), (5764.4, -924.5), (5763.5, -933.9), (5773.5, -934.8), (5772.7, -944.4), (5893.9, -955.2), (5896.3, -928.6), (5794.1, -919.4), (5795.7, -901.6), (5909.0, -911.8), (5907.5, -928.4), (5938.7, -931.2), (5939.2, -925.4), (5951.0, -926.5), (5954.4, -888.8), (5903.1, -883.5), (5778.5, -872.2), (5778.0, -877.4), (5768.9, -876.6), (5767.5, -892.2), (5748.6, -890.5), (5746.0, -920.0)]
+def nsu():
+    """The large university at Bashundhara: long tan houses with dark red window frames round a yard, bridges of glass over it, a portico of red columns under a heavy head. Origin (5845,-911), not turned. The body is a house of the map."""
+    q = Site('nsu'); r = Round(q, [(x - 5845, z + 911) for x, z in NSU]); H = 8 * F; TN, CR, RD = M('smooth', '#c79f6c', 1.1, 0, .35), M('smooth', '#e4d3b0', 1, 0, .3), M('smooth', '#74312a', .8, 0, .25); r.band(CR, .7, H - .9, H + 1.3); r.band(CR, .45, 2 * F - .3, 2 * F + .35)
+    for i in range(r.n):
+        l = r.len(i)
+        if l < 9: continue
+        n = max(1, round(l / 6.4)); q.lod = 2
+        for k in range(n): a = (k + .5) * l / n; r.pier(RD, i, a - 1.25, .3, .5, 2 * F + .4, H - .9); r.pier(RD, i, a + 1.25, .3, .5, 2 * F + .4, H - .9)
+        for y in range(3, 8): r.ring(RD, .42, y * F - .28, .42, y * F + .28, (i,))
+        q.lod = 0; m = max(1, round(l / 19)); [r.pier(TN, i, k * (l - 2) / m + 1, 1.6, .8, 0, H - .9) for k in range(m + 1)]
+    # portico in the middle of the long south wall
+    i = max((k for k in range(r.n) if r.N[k][1] > .9), key=r.len); l = r.len(i); c = l / 2
+    for k in range(4): x, _, z = r.spot(i, c - 12 + k * 8, 6.2); q.cyl(RD, x, z, .9, 16.6, 1.15, 1.15, 14, ''); q.cyl(CR, x, z, 0, .9, 1.6, 1.6, 14, 't'); q.ring(x - 1.1, z - 1.1, x + 1.1, z + 1.1, 0, 17)
+    def block(mat, s0, s1, d0, d1, y0, y1, walk=True):
+        A = [r.spot(i, s0, d0, 0), r.spot(i, s1, d0, 0), r.spot(i, s1, d1, 0), r.spot(i, s0, d1, 0)]; N = (r.N[i][0], 0, r.N[i][1]); T = (A[1][0] - A[0][0], 0, A[1][2] - A[0][2]); v = lambda p, y: (p[0], y, p[2])
+        q.quad(mat, toward([v(A[3], y0), v(A[2], y0), v(A[2], y1), v(A[3], y1)], N)); q.quad(mat, toward([v(A[0], y0), v(A[3], y0), v(A[3], y1), v(A[0], y1)], tuple(-t for t in T))); q.quad(mat, toward([v(A[1], y0), v(A[2], y0), v(A[2], y1), v(A[1], y1)], T)); q.quad(mat, toward([v(p, y1) for p in A], UP)); q.quad(mat, toward([v(p, y0) for p in A], DOWN))
+        if walk: q.floor(toward([v(p, y1) for p in A], UP))
+        for a, b in ((A[0], A[3]), (A[3], A[2]), (A[2], A[1])): q.wall(a[0], a[2], b[0], b[2], y0, y1)
+    block(CR, c - 16, c + 16, 0, 8.4, 17.5, 23.4); block(TN, c - 17, c + 17, 0, 9.0, 23.4, 24.6); [block(CONC, c - 17 - k * .5, c + 17 + k * .5, 0, 8.6 + k * .6, 0, .54 - k * .18) for k in range(3)]
+    r.sign('nsu', i, c - 14, c + 14, 8.5, 18.0, 22.8, glow=1.6); r.sign('doors', i, c - 10, c + 10, .2, .6, 5.4, glow=1.5); r.sign('atr', i, c - 11, c + 11, .2, 5.8, 17.2, glow=.7)
+    # two bridges of glass over the yard
+    for s in (62, 92):
+        a = (5794.1 - 5845 + s * .996, -919.4 + 911 - s * .0897); b = (a[0] + 1.6, a[1] + 17.8); w = 2.2
+        for y in (2, 5): f0, f1 = y * F, y * F + 3; q.box(CR, a[0] - w, a[0] + w + 1.6, f0 - .5, f0, a[1] - .6, b[1] + .6, 'xXyY'); q.box(CR, a[0] - w, a[0] + w + 1.6, f1, f1 + .4, a[1] - .6, b[1] + .6, 'xXyY'); q.box(AQUA, a[0] - w + .1, a[0] + w + 1.5, f0, f1, a[1] - .6, b[1] + .6, 'xX'); q.floor([(a[0] - w, f1 + .4, b[1]), (a[0] + w + 1.6, f1 + .4, b[1]), (a[0] + w + 1.6, f1 + .4, a[1]), (a[0] - w, f1 + .4, a[1])]); q.wall(a[0] - w, a[1], a[0] - w, b[1], f0 - .5, f1); q.wall(a[0] + w + 1.6, a[1], a[0] + w + 1.6, b[1], f0 - .5, f1)
+
+def grab():
+    """The bank tower of Mirpur 2: an eight-sided pale tower of 21 floors, a deep sill at every floor, dark strips of glass between, a closed stepped head with the bank's name, a low red wall round its foot. Origin (-782.4,481), not turned. The body is a house of the map."""
+    q = Site('grab'); r = Round(q, [(x + 782.4, z - 481) for x, z in [(-801.4, 473.6), (-787.0, 464.0), (-767.6, 467.0), (-761.8, 473.9), (-763.0, 488.3), (-777.2, 497.5), (-797.6, 495.4), (-803.1, 488.2)]]); PL, P2 = M('smooth', '#ded8c8', 1.1, 0, .35), M('smooth', '#b9b1a0', 1.1, 0, .4); H = 21 * F; q.lod = 0
+    r.ring(PL, .95, 2 * F - .25, .95, 2 * F + 1.05, None, [(19, 0, F, 0)]); r.ring(P2, 0, 2 * F - .25, .95, 2 * F - .25, None, [(19, 0, F, 0)], DOWN); q.lod = 2; r.ring(PL, .95, 2 * F + 1.05, .1, 2 * F + 1.2, None, [(19, 0, F, 0)], UP); q.lod = 0
+    for i in range(r.n):
+        l = r.len(i); [r.pier(PL, i, s, 1.7, 1.15, 0, H + 1) for s in (.85, l - .85)]
+        if l > 15: r.pier(PL, i, l / 2, 1.3, 1.1, 0, H + 1)
+    r.band(PL, 1.25, H - .6, H + 1.2); r.ring(DARK, .2, .6, .2, 2 * F - .5)
+    R2 = Round(q, [(x * .84, z * .84) for x, z in r.R]); R3 = Round(q, [(x * .5, z * .5) for x, z in r.R])
+    for S, y0, y1 in ((R2, H, H + 7.4), (R3, H + 7.4, H + 11)): S.ring(PL, 0, y0, 0, y1); area(q, P2, S.R, y1); [q.wall(*S.R[k], *S.R[(k + 1) % S.n], y0, y1) for k in range(S.n)]
+    for i in (0, 1, 3, 4, 5, 7): l = R2.len(i); R2.sign('grab', i, max(.4, l / 2 - 7), min(l - .4, l / 2 + 7), .12, H + 2.2, H + 4.8, glow=1.8)
+    q.rod(STEEL, (0, H + 11, 0), (0, H + 19, 0), .12, 5)
+    a, b = r.spot(1, 4, 0), r.spot(1, 15, 7); q.box(PL, min(a[0], b[0]), max(a[0], b[0]), 4.3, 5.1, min(a[2], b[2]), max(a[2], b[2]), 'xXyYzZ'); [(q.cyl(P2, x, b[2] + .7, 0, 4.3, .4, .4, 10, ''), q.ring(x - .4, b[2] + .3, x + .4, b[2] + 1.1, 0, 4.3)) for x in (min(a[0], b[0]) + .8, max(a[0], b[0]) - .8)]; r.sign('doors', 1, 5, 14, .24, .05, 3.2, glow=1.6)
+
+SQR = [(1304.1, 5992.1), (1293.1, 5992.8), (1290.0, 5944.4), (1342.7, 5941.2), (1344.6, 5971.5), (1339.0, 5977.5), (1311.5, 5984.1), (1306.0, 5991.6)]
+def sqr():
+    """The large white hospital on Panthapath: bands of white panels and blue glass, tall white blades at the corner, a landing place on the roof, and the closed footbridge over the road to its second house. Origin (1315.8,5963.7), not turned. The body is a house of the map, 15 floors."""
+    q = Site('sqr'); r = Round(q, [(x - 1315.8, z - 5963.7) for x, z in SQR]); W, G, BL = M('smooth', '#e9ecee', .6, .05, .25), M('smooth', '#c3cbd0', .7, .05, .3), M('smooth', '#2c74b4', .18, .3, .04); H = 15 * F
+    E = list(range(r.n)); r.ring(W, .55, 2 * F - .2, .55, 2 * F + 1.35, E, [(13, 0, F, 0)]); q.lod = 2; r.ring(G, 0, 2 * F - .2, .55, 2 * F - .2, E, [(13, 0, F, 0)], DOWN); r.ring(G, .55, 2 * F + 1.35, 0, 2 * F + 1.35, E, [(13, 0, F, 0)], UP); q.lod = 0; r.band(W, 1.1, H - .5, H + 1.5); r.band(W, 1.4, 2 * F - 1.3, 2 * F - .2)
+    for i in E:
+        l = r.len(i)
+        if l > 20: r.pier(BL, i, l * .5, 5, .8, 2 * F, H); [r.pier(W, i, l * .5 + s * 3, .8, 1.3, 0, H + 1.5) for s in (-1, 1)]
+    for i, s, h in ((0, 1, 7), (0, 10, 4), (6, 2, 9), (7, .6, 12), (5, 26, 6)): r.pier(W, i, min(s, r.len(i) - .6), 1.1, 2.4, 0, H + h)
+    q.cyl(CONC, 4, -4, H + 3.4, .5, 10, 10, 20, 'tb'); q.sign('heli', [(-2.5, H + 3.94, 2.5), (10.5, H + 3.94, 2.5), (10.5, H + 3.94, -10.5), (-2.5, H + 3.94, -10.5)], glow=.4); [q.rod(STEEL, (4 + x * 7, H, -4 + z * 7), (4 + x * 7, H + 3.4, -4 + z * 7), .2, 5) for x in (-1, 1) for z in (-1, 1)]; q.floor([(-3, H + 3.92, 3), (11, H + 3.92, 3), (11, H + 3.92, -11), (-3, H + 3.92, -11)])
+    r.sign('sqr', 5, 3, 25, 1.55, H - 4.2, H + 1, glow=1.8); r.sign('sqr', 2, 14, 40, 1.55, H - 4.6, H + 1.2, glow=1.8); r.sign('sqr', 1, 12, 38, 1.55, H - 4.6, H + 1.2, glow=1.8); r.sign('doors', 5, 9, 21, .2, .05, 3.6, glow=1.6)
+    # the bridge over the road, x -24.6 .. -21 (west of the front), from the house's corner to the second house
+    x0, x1, z0, z1, y0, y1 = -24.6, -21.0, 20.0, 74.0, 6.6, 10.4; q.box(W, x0, x1, y0 - .5, y0 + .9, z0, z1, 'xXyzZ'); q.box(BL, x0 + .12, x1 - .12, y0 + .9, y1 - .5, z0, z1, 'xXzZ'); q.box(W, x0 - .2, x1 + .2, y1 - .5, y1, z0 - .2, z1, 'xXyYzZ'); q.lod = 2; q.box(W, x0 + .02, x1 - .02, y0 + .9, y1 - .5, z0 + 9, z0 + 9.25, 'xXZz', rep=[(12, 0, 0, 3.8)]); q.lod = 0
+    q.floor([(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)]); q.wall(x0, z0, x0, z1, y0 - .5, y1); q.wall(x1, z0, x1, z1, y0 - .5, y1); q.sign('sqr', [(x1 + .05, y0 - .4, z1 - 14), (x1 + .05, y0 - .4, z0 + 11), (x1 + .05, y1 - .1, z0 + 11), (x1 + .05, y1 - .1, z1 - 14)], glow=1.8); q.sign('sqr', [(x0 - .05, y0 - .4, z0 + 11), (x0 - .05, y0 - .4, z1 - 14), (x0 - .05, y1 - .1, z1 - 14), (x0 - .05, y1 - .1, z0 + 11)], glow=1.8)
+
+def asadg():
+    """The old gate at the west side of the parliament quarter: two tall tapering piers of worn plaster on stepped feet with plain brick reliefs, a globe of steel hoops between low walls. Made round its own middle; x along the footpath."""
+    q = Site('asadg'); PL, BR = M('smooth', '#8d857a', 1.3, 0, .7), M('brick', '#9c5a44', 1.1, 0, .45)
+    for s in (-1, 1):
+        x = s * 3.4; q.box(PL, x - 1.7, x + 1.7, 0, .5, -1.2, 1.2, 'xXzZY'); q.box(PL, x - 1.35, x + 1.35, .5, 2.9, -.95, .95, 'xXzZY'); a, b, c, d, y0, y1 = 1.05, .72, .72, .5, 2.9, 11.5
+        for N, P in (((0, 0, 1), [(-a, y0, b), (a, y0, b), (c, y1, d), (-c, y1, d)]), ((0, 0, -1), [(-a, y0, -b), (a, y0, -b), (c, y1, -d), (-c, y1, -d)]), ((1, 0, 0), [(a, y0, -b), (a, y0, b), (c, y1, d), (c, y1, -d)]), ((-1, 0, 0), [(-a, y0, -b), (-a, y0, b), (-c, y1, d), (-c, y1, -d)])): q.quad(PL, toward([(x + p[0], p[1], p[2]) for p in P], N))
+        q.box(PL, x - .72, x + .72, y1 - .01, y1, -.5, .5, 'Y'); q.ring(x - 1.35, -.95, x + 1.35, .95, 0, 11.5)
+        for z, w in ((.97, 1), (-.97, -1)): q.box(BR, x - .95, x + .95, .8, 2.6, min(z, z + w * .06), max(z, z + w * .06), 'xXyYzZ')
+    q.box(PL, -1.7, 1.7, 0, 1.2, -.8, .8, 'xXzZY'); q.ring(-1.7, -.8, 1.7, .8, 0, 1.4); q.rod(STEEL, (0, 1.2, 0), (0, 3.0, 0), .08, 6)
+    for k in range(6):
+        t = k * math.pi / 6; P = [(math.cos(a) * math.cos(t) * 1.25, 4.2 + math.sin(a) * 1.25, math.cos(a) * math.sin(t) * 1.25) for a in [j * math.pi / 6 for j in range(13)]]; q.lod = 0 if k % 3 == 0 else 2; [q.rod(STEEL, a, b, .035, 4) for a, b in zip(P, P[1:])]
+    for e in (-.6, 0, .6): R = math.sqrt(1.25 ** 2 - e * e); [q.rod(STEEL, (math.cos(j / 12 * 6.2832) * R, 4.2 + e, math.sin(j / 12 * 6.2832) * R), (math.cos((j + 1) / 12 * 6.2832) * R, 4.2 + e, math.sin((j + 1) / 12 * 6.2832) * R), .035, 4) for j in range(12)]
+
+def person(q, mat, x, z, y, h, a, arms, skirt=False, lean=0):
+    """A standing figure of cast concrete, h metres tall, looking along a (0 = +z); arms: two lists of points (right, up, forward) in body heights. No face."""
+    c, s = math.cos(a), math.sin(a); p = lambda r, u, f: (x + (r * c + f * s) * h, y + u * h, z + (-r * s + f * c) * h)
+    if skirt: q.cyl(mat, x, z, y, .5 * h, .135 * h, .095 * h, 9, '')
+    else: [q.rod(mat, p(e * .055, .0, .05 * e), p(e * .05, .5, 0), .052 * h, 6) for e in (-1, 1)]; [q.rod(mat, p(e * .055, .02, .05 * e - .02), p(e * .06, .02, .05 * e + .09), .035 * h, 5) for e in (-1, 1)]
+    q.cyl(mat, x, z, y + .47 * h, .2 * h, .092 * h, .112 * h, 9, ''); q.cyl(mat, x, z, y + .67 * h, .145 * h, .125 * h, .06 * h, 9, 't'); q.cyl(mat, x, z, y + .8 * h, .06 * h, .034 * h, .034 * h, 7, ''); t = p(0, .915, .008); q.cyl(mat, t[0], t[2], y + .85 * h, .055 * h, .042 * h, .062 * h, 9, ''); q.cyl(mat, t[0], t[2], y + .905 * h, .075 * h, .062 * h, .036 * h, 9, 't')
+    for A in arms: [q.rod(mat, p(*u), p(*v), (.034 if k == 0 else .028) * h, 5) for k, (u, v) in enumerate(zip(A, A[1:]))]
+def apar():
+    """The monument of the three fighters before the arts building: two men with rifles and a woman with a first-aid bag, cast in grey stone chips, on a three-sided foot. Origin (2415,8097), not turned; they look to +z."""
+    q = Site('apar'); G, G2 = M('smooth', '#99948a', 1.4, 0, .5), M('smooth', '#7c776d', 1.4, 0, .55); T = [(-3.4, -2.3), (3.4, -2.3), (3.4, 1.4), (0, 3.6), (-3.4, 1.4)]
+    for k, (e, y0, y1) in enumerate(((1.35, 0, .4), (1, .4, 1.9))): R = Round(q, [(x * e, z * e) for x, z in T]); R.ring(G2 if k else CONC, 0, y0, 0, y1); area(q, G2 if k else CONC, R.R, y1); [q.wall(*R.R[i], *R.R[(i + 1) % 5], y0, y1) for i in range(5)]
+    y = 1.9; J = json.load(open(os.path.join(KIT, 'figures.json')))  # the bodies: tools/landmarks/figures.py in Blender
+    def body(n, x, z, a, mat):
+        c, w = math.cos(a), math.sin(a); q.lod = 2
+        for F_ in J[n]: q.quad(mat, [(x + (u * c + v * w) / 100, y + h / 100, z + (v * c - u * w) / 100) for u, h, v in F_])
+        q.lod = 0
+    body('f1', 0, .9, 0, G); body('f2', -1.9, -.3, -.25, G); body('f3', 1.9, -.3, .25, G); q.rod(G2, (-.62, y + 2.1, 1.0), (-.34, y + 4.5, .45), .07, 6); q.rod(G2, (-.62, y + 2.1, 1.0), (-.66, y + 1.65, 1.12), .11, 5)
+    q.rod(G2, (-2.95, y + .05, .25), (-2.62, y + 2.95, .22), .06, 6); q.rod(G2, (-2.95, y + .05, .25), (-2.9, y + .6, .26), .11, 5); q.box(G2, 2.3, 2.72, y + 1.3, y + 1.75, -.7, -.35, 'xXyYzZ'); q.rod(G2, (2.5, y + 1.75, -.5), (1.62, y + 2.95, -.2), .035, 4); q.ring(-2.6, -1, 2.6, 1.4, 1.9, 6)
+
+def shpil():
+    """The round column of baked clay at the crossing of Shahbag, covered with rows of lettering (here the letters of the alphabet), on a round stepped foot. Made round its own middle."""
+    q = Site('shpil'); T, T2 = M('smooth', '#a9573a', 1.2, 0, .35), M('smooth', '#8a4630', 1.2, 0, .4); q.cyl(CONC, 0, 0, 0, .35, 2.7, None, 16, 't'); q.cyl(CONC, 0, 0, .35, .35, 2.1, None, 16, 't'); q.cyl(T2, 0, 0, .7, .5, 1.42, None, 16, 't'); q.cyl(T, 0, 0, 1.2, 7.4, 1.25, None, 16, ''); q.cyl(T2, 0, 0, 8.6, .45, 1.38, None, 16, 'tb')
+    n = 16
+    for k in range(n):
+        a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n; A = lambda t: (math.sin(t) * 1.275, math.cos(t) * 1.275); (x0, z0), (x1, z1) = A(a), A(b); u = k % 8 / 8
+        for y0, y1, v in ((1.2, 4.9, 0), (4.9, 8.6, 0)): U = u if y0 < 2 else (u + .375) % 1; q.sign('abc', [(x0, y0, z0), (x1, y0, z1), (x1, y1, z1), (x0, y1, z0)], glow=.25, uv=(U, 0, U + .125, 1))
+    q.ring(-1.3, -1.3, 1.3, 1.3, 0, 8.6); q.floor([(-1.9, .35, -1.9), (-1.9, .35, 1.9), (1.9, .35, 1.9), (1.9, .35, -1.9)])
+
+def gul2b():
+    """The old corner house on the south side of the circle of Gulshan 2 behind stacked billboards, two more on its roof. Origin (4643.6,1391.9), not turned; the boards look to -z. House of the map, 5 floors, front 18 m, its neighbour in the west 9 m."""
+    q = Site('gul2b'); BK = M('smooth', '#3a4046', .9, .2, .4); H = 5 * F
+    def board(c, x0, x1, y0, y1, z, back=False): q.box(BK, x0 - .12, x1 + .12, y0 - .12, y1 + .12, z, z + .22, 'xXyYzZ' if back else 'xXyYz'); q.back(c, x0, x1, y0, y1, z - .02, glow=1.7)
+    board('bb1', -8.6, 8.7, 11.1, H + .7, -1.9); board('bb2', -8.6, 8.7, 7.2, 10.8, -1.9); board('bb4', -8.6, .0, 3.9, 6.95, -1.9); board('bb3', .4, 8.7, 3.9, 6.95, -1.9)
+    q.lod = 2; [q.rod(STEEL, (x, y, -1.75), (x, y, .5), .06, 4) for x in (-8.3, -2.8, 2.8, 8.4) for y in (4.2, 7.4, 11.4, 15.6)]; q.lod = 0
+    y0, y1 = H + 2.2, H + 8.2; board('bb2', -7.5, 7.5, y0, y1 - 1.6, 1.2, True); [q.rod(STEEL, (x, H, 1.5), (x, y1 - 1.6, 1.5), .11, 5) for x in (-7, 0, 7)]; [q.rod(STEEL, (x, H, 5), (x, y1 - 2.4, 1.55), .07, 4) for x in (-7, 0, 7)]
+    board('bb4', -20.0, -12.0, H + 1.4, H + 4.4, 2.2, True); [q.rod(STEEL, (x, H, 2.5), (x, H + 4.4, 2.5), .1, 5) for x in (-19.5, -12.5)]; board('bb1', -20.2, -11.6, 8.8, 11.8, -.5)
+
+def tarps():
+    """Food and tea stalls under tarpaulins on bamboo beside the road below the flyover at Mohakhali. Made round its own middle, x along the footpath, +z to the street, 15 m long."""
+    q = Site('tarps'); TARP = [M('smooth', c, .8, 0, .4) for c in ('#2b66a8', '#d56a2c', '#9b958a', '#2b66a8')]; POLE, WOOD, RD, TB = M('smooth', '#9a8558', 1.2, 0, .5), M('smooth', '#7a5a3c', 1.2, 0, .5), M('smooth', '#b5302a', .8, 0, .35), M('smooth', '#2f6fae', .7, 0, .3)
+    for k in range(4):
+        x0 = -7.6 + 3.8 * k; x1 = x0 + 3.65; h = 2.45 + (.18, 0, .22, .08)[k]; m = (x0 + x1) / 2; P = [(x0, h, 1.7), (m, h - .18, 1.75), (x1, h, 1.7), (x1, h + .5, -1.5), (m, h + .3, -1.5), (x0, h + .5, -1.5)]
+        q.quad(TARP[k], toward([P[0], P[1], P[4], P[5]], UP), two=True); q.quad(TARP[k], toward([P[1], P[2], P[3], P[4]], UP), two=True); q.quad(TARP[k], [(x0, h - .3, 1.72), (x1, h - .3, 1.72), (x1, h, 1.7), (x0, h, 1.7)], two=True)
+        for x in (x0 + .05, x1 - .05): q.rod(POLE, (x, 0, 1.65), (x, h + .1, 1.65), .04, 5); q.rod(POLE, (x, 0, -1.45), (x, h + .55, -1.45), .04, 5)
+        q.lod = 2; q.box(WOOD if k % 2 else TB, x0 + .4, x1 - .6, .42, .5, .95, 1.35, 'xXyYzZ'); q.box(WOOD, x0 + .5, x0 + .6, 0, .42, 1.0, 1.3, 'xXzZ', rep=[(2, 2.35, 0, 0)])
+        if k in (0, 2): q.box(RD, m - 1.1, m + 1.1, .25, 1.05, -.9, .1, 'xXyYzZ'); q.box(M('smooth', '#e8e4d8', .6, 0, .3), m - 1.1, m + 1.1, 1.05, 1.5, -.9, -.82, 'xXYzZ'); q.cyl(STEEL, m - .6, -.3, 1.05, .3, .2, .22, 8, 't'); q.cyl(STEEL, m + .4, -.4, 1.05, .22, .26, .26, 8, 't')
+        else: q.box(TB, m - 1.3, m + 1.3, .72, .78, -.7, .1, 'xXyYzZ'); q.box(WOOD, m - 1.2, m - 1.1, 0, .72, -.6, 0, 'xXzZ', rep=[(2, 2.3, 0, 0)]); q.box(WOOD, m - 1.2, m + 1.2, .4, .46, -1.25, -.95, 'xXyYzZ')
+        q.lod = 0; q.ring(m - 1.2, -.9, m + 1.2, .1, 0, 1.1)
+
+THE = [(3800.1, 8006.8), (3825.6, 8009.8), (3824.4, 8019.4), (3827.9, 8019.8), (3827.4, 8023.7), (3830.1, 8024.0), (3829.7, 8027.5), (3832.0, 8027.7), (3831.6, 8031.3), (3834.2, 8031.6), (3833.8, 8035.5), (3837.4, 8035.9), (3833.2, 8075.2), (3838.3, 8075.8), (3835.1, 8106.5), (3817.2, 8104.6), (3817.8, 8098.7), (3795.2, 8096.3), (3790.7, 8085.0)]
+def naty():
+    """The national theatre: closed cream walls, a fan of blue glass over broad steps, a canopy of steel tubes before it, a higher stage tower. Origin (3814.9,8058.4), not turned; the steps lie at -x. The body is a house of the map, 5 floors."""
+    q = Site('naty'); R = [(x - 3814.9, z - 8058.4) for x, z in THE]; r = Round(q, R); H = 5 * F; CR, C2, BL = M('smooth', '#e6dcc4', 1.1, 0, .35), M('smooth', '#cbbd9e', 1.1, 0, .4), M('smooth', '#2f86c0', .16, .35, .04); r.ring(CR, .3, 1.2, .3, H + 1.2); r.ring(C2, .5, 0, .5, 1.2); r.ring(C2, .5, 1.2, .3, 1.2, None, (), UP); r.ring(CR, .3, H + 1.2, 0, H + 1.2, None, (), UP)
+    q.box(CR, -4, 17, H, H + 9, 20, 40, 'xXzZY'); q.ring(-4, 20, 17, 40, H, H + 9); q.floor([(-4, H + 9, 40), (17, H + 9, 40), (17, H + 9, 20), (-4, H + 9, 20)])
+    i = r.n - 1; l = r.len(i); Q = lambda s, d, y: r.spot(i, s, d, y); N = (r.N[i][0], 0, r.N[i][1])  # the long west wall
+    for k in range(10):
+        t0, t1 = k / 10, (k + 1) / 10; b = lambda t: 1 + 7 * math.sin(t * math.pi); s = lambda t: l * .22 + l * .56 * t; q.quad(BL, toward([Q(s(t0), b(t0), 4.4), Q(s(t1), b(t1), 4.4), Q(s(t1), b(t1) + 1.6, H - 2), Q(s(t0), b(t0) + 1.6, H - 2)], N))
+        for y, w in ((4.4, 0), (H - 2, 1.6), (9.4, .75)): q.quad(CR, toward([Q(s(t0), b(t0) + w + .15, y - .3), Q(s(t1), b(t1) + w + .15, y - .3), Q(s(t1), b(t1) + w + .15, y + .5), Q(s(t0), b(t0) + w + .15, y + .5)], N))
+        q.quad(CR, toward([Q(s(t0), 0, H - 1.5), Q(s(t1), 0, H - 1.5), Q(s(t1), b(t1) + 1.75, H - 1.5), Q(s(t0), b(t0) + 1.75, H - 1.5)], UP)); q.floor(toward([Q(s(t0), 0, H - 1.5), Q(s(t1), 0, H - 1.5), Q(s(t1), b(t1) + 1.75, H - 1.5), Q(s(t0), b(t0) + 1.75, H - 1.5)], UP)); a, c = Q(s(t0), b(t0), 0), Q(s(t1), b(t1), 0); q.wall(a[0], a[2], c[0], c[2], 0, H - 1.5)
+        q.quad(C2, toward([Q(s(t0), b(t0), 0), Q(s(t1), b(t1), 0), Q(s(t1), b(t1), 4.2), Q(s(t0), b(t0), 4.2)], N))
+    for k in (3, 5): r.sign('doors', i, l * .22 + l * .056 * k, l * .22 + l * .056 * (k + 1) + 1, 8.35, .1, 3.2, glow=1.5)
+    # canopy of tubes on four masts
+    S = [l * .3 + l * .4 * k / 6 for k in range(7)]; D = [10, 13, 16, 19]; q.lod = 2
+    for k in range(7):
+        for m in range(4):
+            if k < 6: q.rod(STEEL, Q(S[k], D[m], 6.2), Q(S[k + 1], D[m], 6.2), .07, 4)
+            if m < 3: q.rod(STEEL, Q(S[k], D[m], 6.2), Q(S[k], D[m + 1], 6.2), .07, 4)
+            if k < 6 and m < 3: c = Q((S[k] + S[k + 1]) / 2, (D[m] + D[m + 1]) / 2, 7.6); [q.rod(STEEL, Q(S[k + a], D[m + b], 6.2), c, .05, 4) for a in (0, 1) for b in (0, 1)]
+    q.lod = 0
+    for k, m in ((1, 3), (5, 3), (1, 0), (5, 0)): a = Q(S[k], D[m], 0); q.rod(STEEL, a, Q(S[k], D[m], 6.2), .16, 6); q.ring(a[0] - .2, a[2] - .2, a[0] + .2, a[2] + .2, 0, 6)
+    r.sign('naty', i, l * .36, l * .64, 1.0, H + .1, H + 4.4, glow=1.6)
+
+SMHR = [[(2163.2, 8647.9), (2161.2, 8647.9), (2161.2, 8643.4), (2165.3, 8643.4), (2165.3, 8645.4), (2167.2, 8645.4), (2167.0, 8598.4), (2174.9, 8598.4), (2175.0, 8642.6), (2178.9, 8644.8), (2226.5, 8644.6), (2230.5, 8640.7), (2230.4, 8624.5), (2240.3, 8624.8), (2241.0, 8598.1), (2244.7, 8598.1), (2244.7, 8624.5), (2253.5, 8624.5), (2253.5, 8640.7), (2257.4, 8644.6), (2278.2, 8644.2), (2278.3, 8656.4), (2254.1, 8656.5), (2254.1, 8662.8), (2246.7, 8662.8), (2246.7, 8662.2), (2245.0, 8662.2), (2244.8, 8661.2), (2244.1, 8660.2), (2243.2, 8659.6), (2242.1, 8659.3), (2241.0, 8659.6), (2240.0, 8660.2), (2239.4, 8661.2), (2239.1, 8662.3), (2234.8, 8662.3), (2234.8, 8663.2), (2229.1, 8663.2), (2229.0, 8656.6), (2175.8, 8656.8), (2175.8, 8658.3), (2170.3, 8658.3), (2170.3, 8657.4), (2165.4, 8657.4), (2165.4, 8658.3), (2161.8, 8658.3), (2161.8, 8653.9), (2163.2, 8653.9)], [(2244.7, 8598.1), (2241.0, 8598.1), (2240.9, 8571.2), (2229.2, 8571.2), (2229.2, 8554.6), (2226.2, 8551.6), (2178.7, 8551.8), (2174.8, 8554.7), (2174.9, 8598.4), (2167.0, 8598.4), (2166.8, 8550.5), (2163.6, 8550.5), (2163.6, 8552.2), (2159.5, 8552.2), (2159.4, 8547.9), (2163.6, 8547.9), (2163.5, 8542.2), (2159.4, 8542.2), (2159.4, 8537.2), (2164.8, 8537.2), (2164.8, 8541.2), (2171.0, 8541.2), (2171.0, 8537.7), (2178.4, 8537.6), (2178.4, 8542.1), (2175.3, 8542.1), (2175.3, 8543.6), (2199.1, 8543.5), (2199.0, 8538.4), (2204.7, 8538.3), (2204.7, 8543.5), (2228.5, 8543.4), (2228.5, 8541.9), (2231.4, 8541.9), (2231.2, 8514.2), (2250.8, 8514.2), (2250.9, 8541.8), (2253.0, 8541.8), (2253.0, 8543.3), (2277.8, 8543.2), (2277.8, 8538.0), (2277.8, 8551.6), (2257.3, 8551.6), (2254.9, 8554.1), (2254.9, 8571.2), (2244.7, 8571.2)], [(2278.3, 8656.4), (2278.2, 8644.2), (2305.1, 8643.7), (2307.8, 8641.0), (2307.8, 8554.1), (2305.1, 8551.6), (2277.8, 8551.6), (2277.8, 8538.0), (2283.3, 8538.0), (2283.3, 8543.2), (2307.5, 8543.0), (2307.5, 8540.7), (2306.7, 8540.7), (2306.7, 8537.1), (2311.2, 8537.1), (2311.2, 8540.6), (2317.0, 8540.6), (2317.0, 8536.5), (2322.2, 8536.5), (2322.2, 8549.8), (2316.4, 8549.9), (2316.8, 8641.5), (2322.7, 8641.5), (2322.7, 8656.2), (2320.1, 8656.2), (2320.1, 8660.9), (2304.7, 8660.9), (2304.7, 8656.3)]]
+def inside_(R, x, z): return sum((a[1] > z) != (b[1] > z) and x < a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in zip(R, R[1:] + R[:1])) % 2 == 1
+SMH = [[(2161.2, 8643.4), (2165.3, 8643.4), (2165.3, 8645.4), (2167.2, 8645.4), (2167.0, 8598.4), (2166.8, 8550.5), (2163.6, 8550.5)], [(2175.3, 8543.6), (2199.1, 8543.5), (2199.0, 8538.4), (2204.7, 8538.3), (2204.7, 8543.5), (2228.5, 8543.4)], [(2253.0, 8543.3), (2277.8, 8543.2), (2283.3, 8543.2), (2307.5, 8543.0)], [(2316.4, 8549.9), (2316.8, 8641.5)], [(2304.7, 8656.3), (2278.3, 8656.4), (2254.1, 8656.5)], [(2229.0, 8656.6), (2175.8, 8656.8)],
+    [(2174.9, 8598.4), (2175.0, 8642.6)], [(2178.9, 8644.8), (2226.5, 8644.6)], [(2230.4, 8624.5), (2240.3, 8624.8), (2241.0, 8598.1), (2240.9, 8571.2), (2229.2, 8571.2)], [(2226.2, 8551.6), (2178.7, 8551.8)], [(2174.8, 8554.7), (2174.9, 8598.4)], [(2244.7, 8571.2), (2244.7, 8598.1), (2244.7, 8624.5)], [(2257.4, 8644.6), (2278.2, 8644.2), (2305.1, 8643.7)], [(2307.8, 8641.0), (2307.8, 8554.1)], [(2305.1, 8551.6), (2277.8, 8551.6), (2257.3, 8551.6)], [(2231.4, 8541.9), (2231.2, 8514.2), (2250.8, 8514.2), (2250.9, 8541.8)]]
+def smh():
+    """The old hall of residence with two yards: arcades of pointed arches on two floors, brown bands, small domes over the gate house and the four corners. Origin (2242,8598), not turned. The body: three houses of the map, 3 floors."""
+    q = Site('smh'); CR, BN, DM = M('smooth', '#e8dabb', 1.1, 0, .4), M('smooth', '#b07a52', 1.1, 0, .4), M('smooth', '#d8cdb2', 1.2, 0, .45); H = 3 * F
+    for L in SMH:
+        for a, b in zip(L, L[1:]):
+            l = math.hypot(b[0] - a[0], b[1] - a[1]); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); N = ((b[1] - a[1]) / l, -(b[0] - a[0]) / l)
+            if any(inside_(R, m[0] + N[0] * .5, m[1] + N[1] * .5) for R in SMHR): N = (-N[0], -N[1])
+            P = lambda t, d, y: (a[0] - 2242 + (b[0] - a[0]) * t + N[0] * d, y, a[1] - 8598 + (b[1] - a[1]) * t + N[1] * d); T3 = (N[0], 0, N[1]); n = max(1, round(l / 7.6)) if l > 5.5 else 0
+            for y0, y1, d in ((H - .5, H + 1.1, .35), (4.75, 5.15, .3)): q.quad(BN if d < .33 else CR, toward([P(0, d, y0), P(1, d, y0), P(1, d, y1), P(0, d, y1)], T3)); q.quad(CR, toward([P(0, d, y1), P(1, d, y1), P(1, 0, y1), P(0, 0, y1)], UP))
+            for k in range(n):
+                for y0, y1 in ((.05, 4.75), (5.15, H - .5)):
+                    c = [P(k / n, .2, y0), P((k + 1) / n, .2, y0), P((k + 1) / n, .2, y1), P(k / n, .2, y1)]; u = (c[1][0] - c[0][0], c[1][2] - c[0][2])
+                    if u[0] * N[1] - u[1] * N[0] < 0: c = [c[1], c[0], c[3], c[2]]
+                    q.sign('smha', c, glow=.25)
+    for x, z, w, h in ((-8.6, -81.6, 1.9, 6.4), (6.6, -81.6, 1.9, 6.4), (-79.5, -58, 2.2, 4.6), (75.5, -57.6, 2.2, 4.6), (-79, 52, 2.2, 4.6), (73, 54, 2.2, 4.6), (0, 57, 2.6, 5.4)):
+        q.box(CR, x - w, x + w, H, H + h - 2.4, z - w, z + w, 'xXzZY'); q.box(BN, x - w - .25, x + w + .25, H + h - 2.6, H + h - 2.2, z - w - .25, z + w + .25, 'xXzZYy'); q.ring(x - w, z - w, x + w, z + w, H, H + h - 2.2); onion(q, DM, x, z, H + h - 2.2, w * .95)
+    q.sign('smhn', [(4.5, H - .3, -84.2), (-5.5, H - .3, -84.2), (-5.5, H + 1.6, -84.2), (4.5, H + 1.6, -84.2)], glow=1.4); q.sign('doors', [(3, .1, -84.12), (-4, .1, -84.12), (-4, 3.6, -84.12), (3, 3.6, -84.12)], glow=1.3)
+
+EWU = [[(5768.7, 4256.0), (5775.6, 4243.3), (5772.1, 4241.4), (5778.2, 4230.1), (5812.2, 4248.4), (5810.8, 4250.8), (5818.1, 4254.7), (5805.5, 4277.9), (5801.5, 4275.7), (5799.4, 4279.4), (5782.2, 4270.1), (5785.0, 4264.9)], [(5780.9, 4211.4), (5790.8, 4192.0), (5831.4, 4212.5), (5821.5, 4231.9)]]
+def ewu():
+    """The brick university at Aftabnagar: dark red blocks with deep window rows round a yard, stepped heads, the name over the gate. Origin (5799,4235), not turned. The bodies are houses of the map."""
+    q = Site('ewu'); BR, B2 = M('brick', '#a2523f', 1.1, 0, .3), M('smooth', '#d9cdb8', 1, 0, .3)
+    for R, fl in zip(EWU, (8, 9)):
+        r = Round(q, [(x - 5799, z - 4235) for x, z in R]); H = fl * F; r.band(BR, .8, H - 1, H + 1.5); r.band(B2, .6, F - .25, F + .3); q.lod = 2; r.ring(BR, .55, 2 * F - .5, .55, 2 * F + .55, None, [(fl - 2, 0, F, 0)]); q.lod = 0
+        for i in range(r.n):
+            l = r.len(i)
+            if l > 12: n = max(1, round(l / 10)); [r.pier(BR, i, k * (l - 1.8) / n + .9, 1.8, 1.0, 0, H + 1.5) for k in range(n + 1)]
+        i = max(range(r.n), key=r.len); l = r.len(i); r.sign('ewu', i, l / 2 - 9, l / 2 + 9, 1.05, H - 3.4, H - .1, glow=1.6); r.sign('doors', i, l / 2 - 4, l / 2 + 4, .25, .05, 3.1, glow=1.4)
+
 HOSTEL = {  # brick houses of the members along the lake, outlines from the map data (world metres)
     'mpa': [(1103.3, 4985.5), (1104.4, 4998.5), (1109.4, 4998.1), (1110.7, 5013.4), (1105.7, 5013.8), (1106.8, 5027.1), (1150.8, 5023.4), (1149.6, 5009.5), (1145.2, 5009.9), (1143.9, 4994.9), (1149.0, 4994.5), (1148.0, 4981.7), (1128.6, 4983.3), (1129.7, 4996.3), (1133.7, 4996.0), (1134.9, 5010.9), (1119.1, 5012.2), (1117.9, 4997.1), (1122.5, 4996.7), (1121.4, 4984.0)],
     'mpb': [(792.4, 5018.3), (793.4, 5026.8), (798.0, 5034.0), (805.1, 5033.3), (809.2, 5026.1), (808.1, 5018.4), (826.8, 5017.0), (827.4, 5024.3), (831.6, 5029.4), (839.0, 5029.1), (843.0, 5023.8), (842.4, 5016.6), (862.6, 5015.4), (863.3, 5021.8), (866.7, 5026.2), (874.6, 5025.6), (878.1, 5020.4), (877.5, 5013.3), (895.8, 5010.9), (896.8, 5018.9), (901.0, 5024.2), (911.0, 5023.3), (912.2, 5017.4), (911.5, 5009.1), (921.8, 5008.0), (920.2, 4993.6), (907.8, 4995.1), (907.6, 4989.1), (896.9, 4989.5), (897.5, 4996.3), (874.0, 4998.1), (873.1, 4991.6), (862.5, 4992.4), (863, 4999.2), (842, 5001), (841.4, 4994.2), (827, 4995.4), (827.5, 5002), (791.5, 5004.6)],
@@ -1270,7 +1478,7 @@ def hostel(name, R, floors=3):
 
 if __name__ == '__main__' or True:
     old = bpy.context.window.scene; Site.n = 0; wipe()
-    for f in (mall, sangsad, plaza, nplaza, novo, hotel, agar, conf, ekat, libr, heart, indoor, swim, memo, mazar, masjid, church, fanch, term, cine, kbaz, dheu, fold, hplaza, pinkm, banb, chst, nmkt, votb, sci, purb, gul2, phb, farm, jfp, court, stamb, doyel, stad, gaus, uhos, gul1, gsc, gram, skst, titu, azad, bmsq, gsoc, khbr): f()
+    for f in (mall, sangsad, plaza, nplaza, novo, hotel, agar, conf, ekat, libr, heart, indoor, swim, memo, mazar, masjid, church, fanch, term, cine, kbaz, dheu, fold, hplaza, pinkm, banb, chst, nmkt, votb, sci, purb, gul2, phb, farm, jfp, court, stamb, doyel, stad, gaus, uhos, gul1, gsc, gram, skst, titu, azad, bmsq, gsoc, khbr, bracu, nsu, grab, sqr, asadg, apar, naty, ewu, smh, shpil, gul2b, tarps): f()
     for k, R in HOSTEL.items(): hostel(k, R)
     for k, p in MPOS.items(): hostel(k, LSHAPE(*p))
     scene().view_layers[0].update(); export(OUT); assert bpy.context.window.scene == old

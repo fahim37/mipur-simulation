@@ -7,7 +7,7 @@ export class Talk {
   /** Lines to come. now: throws away what was still waiting. */
   say(lines, now) { if (now) { this.q.length = 0; this.t = 0; } for (const l of lines) this.q.push(l); }
   get busy() { return this.q.length > 0 || this.t > 0; }
-  step(dt) { if ((this.t -= dt) > 0) return; this.t = 0; const l = this.q.shift(); if (!l) return; const d = cl(1.5 + l[1].length * 0.052, 2.2, 5.2); this.t = d; this.g.ui?.subtitle?.(typeof l[0] === 'string' ? L(l[0], l[0]) : l[0], L(l[1], l[2]), d); }
+  step(dt) { if ((this.t -= dt) > 0) return; this.t = 0; const l = this.q.shift(); if (!l) return; const d = cl(1.5 + l[1].length * 0.052, 2.2, 5.2); this.t = d; this.g.jobs?.givers?.spoke(typeof l[0] === 'string' ? l[0] : l[0].bn, l[1], d); this.g.ui?.subtitle?.(typeof l[0] === 'string' ? L(l[0], l[0]) : l[0], L(l[1], l[2]), d); }
 }
 /** Puts somebody at local x z of a place, looking along local turn (0 = to the road). He stays until released. */
 export function man(g, q, x, z, model, clip = 'idle', turn = 0, y = 0) { at(q, x, z, P0); const p = g.jobs.fun.actor(P0.x, P0.z, model, clip, q.yaw + Math.PI + turn); if (!p) return null; at(q, x, z, P0); p.c.x = P0.x; p.c.z = P0.z; p.c.y = y; p.ox = P0.x; p.oz = P0.z; p.hp = 100; p.c.phase = R(); return p; }

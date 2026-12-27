@@ -29,8 +29,8 @@ BOX = box(X0, Z0, X1, Z1)
 
 # ------------------------------------------------------------------ roads
 KIND = ['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'track', 'path', 'footway', 'steps']
-ONEW = dict(trunk=10.6, primary=10.6, secondary=7.2, tertiary=6.4, unclassified=5.5, residential=5.0, living_street=3.6, service=3.8)
-TWOW = dict(trunk=14.0, primary=13.0, secondary=10.5, tertiary=8.0, unclassified=6.6, residential=6.4, living_street=4.2, service=4.2, pedestrian=3.6, track=3.4, path=1.9, footway=1.9, steps=1.9)
+ONEW = dict(trunk=10.6, primary=10.6, secondary=7.2, tertiary=6.4, unclassified=5.5, residential=5.0, living_street=3.6, service=4.6)
+TWOW = dict(trunk=14.0, primary=13.0, secondary=10.5, tertiary=8.0, unclassified=6.6, residential=6.4, living_street=4.2, service=5.6, pedestrian=3.6, track=3.4, path=1.9, footway=1.9, steps=1.9)
 FREE = 1.3  # metres of footpath beside a main road that no house may stand on
 SIDEW = dict(trunk=2.6, primary=2.6, secondary=2.2, tertiary=1.5)
 FLY = {1147639728, 1147639730, 1147639729, 1147639732, 1207772129, 1147795152, 571096220, 223107145}  # 1147795152: the foot of the west ramp at Kalshi, no bridge in OpenStreetMap
@@ -177,10 +177,10 @@ def fit_widths(R, B):
         L = r['line'].length; n = max(2, int(L / 7)); s = shapely.line_interpolate_point(r['line'], np.linspace(0.04 * L, 0.96 * L, n))
         if r['k'] not in ('path', 'footway', 'steps'):
             i, d = tree.query_nearest(s, max_distance=16, return_distance=True, all_matches=False); D = np.full(n, 16.0); D[i[0]] = d; c = float(np.percentile(D, 30)) * 2
-            lo = {'trunk': 7.5, 'primary': 7.0, 'secondary': 6.0, 'tertiary': 5.2, 'unclassified': 4.2, 'residential': 3.6, 'living_street': 2.4, 'service': 2.8}.get(r['k'], 2.0)
+            one = r['one'] or r['link']; lo = {'trunk': 8.6 if not r['link'] else 6.0, 'primary': 8.4 if not r['link'] else 6.0, 'secondary': (7.6 if one else 9.0) if not r['link'] else 5.6, 'tertiary': (7.0 if one else 8.0) if not r['link'] else 5.2, 'unclassified': 4.2, 'residential': 3.6, 'living_street': 2.4, 'service': 2.8}.get(r['k'], 2.0)
             r['clear'] = c; r['w'] = float(np.clip(c - (0.5 if r['k'] in SIDEW else 0.7), lo, r['w']))
             if 'off' in r:  # small street: both sides measured on their own
-                a, b, _ = side_room(r, tree, B); c = min(np.percentile(a, 25), 9) + min(np.percentile(b, 25), 9); r['clear'] = float(c); q = r['line'].interpolate(.5, normalized=True); block = 128 < q.x < 860 and -2560 < q.y < -1600 and r['k'] != 'living_street'; r['w'] = float(np.clip(c - 1.0, 5.6 if block else 4.4 if r['k'] != 'living_street' else 3.0, 8.2 if c > 12.5 else 7.2 if c > 10.5 else 6.4)); r['side'] = .5 if block else 0.0  # house outlines in the map stand 1 to 2 m too far out here (compared with Street View)
+                a, b, _ = side_room(r, tree, B); c = min(np.percentile(a, 25), 9) + min(np.percentile(b, 25), 9); r['clear'] = float(c); q = r['line'].interpolate(.5, normalized=True); block = 128 < q.x < 860 and -2560 < q.y < -1600 and r['k'] != 'living_street'; r['w'] = float(np.clip(c - 1.0, 5.6 if block else 5.2 if r['k'] != 'living_street' else 3.4, max(6.4, min(c - 1.8, 9.2 if r['k'] != 'living_street' else 7.2)))); r['side'] = .5 if block else 0.0  # house outlines in the map stand 1 to 2 m too far out here (compared with Street View)
             if r['id'] in WIDE: r['w'], r['side'] = WIDE[r['id']]
             if r['id'] in medians.INWARD: r['w'] = medians.AVE_W[r['id']]  # the houses there are set back afterwards
         if r in big[:0]: pass
@@ -197,6 +197,22 @@ def fit_widths(R, B):
         if r['id'] in (KAL['west'], *KAL['north'][:3]): r['w'] = KAL['w']; r['gap'] = KAL['apart']
 
 # ------------------------------------------------------------------ buildings
+# Houses the map data draws as an outline with courtyards (multipolygons): halls and schools of the university, office blocks. A house of the game is one ring, so each is cut through its courtyards into plain pieces.
+YARDS_NOT = {6385797, 7392256, 12701074, 15508050, 18085269, 18084983, 13103056, 17840329, 17840330, 17732568}  # built by hand in the game, closed ground, wrong outlines
+def courtyards(have):
+    out, t0 = [], STRtree(have) if len(have) else None
+    def plain(p):
+        if p.geom_type != 'Polygon': return [q for g in getattr(p, 'geoms', []) for q in plain(g)]
+        if not p.interiors: return [p] if p.area > 12 else []
+        h = Polygon(p.interiors[0]); c = h.centroid if h.contains(h.centroid) else h.representative_point(); r = shapely.get_coordinates(p.minimum_rotated_rectangle)[:-1]; a, b = r[1] - r[0], r[2] - r[1]; d = a if np.hypot(*a) < np.hypot(*b) else b; d = d / np.hypot(*d); f = np.array([c.x, c.y])
+        return [q for g in shapely.ops.split(p, LineString([f - d * 900, f + d * 900])).geoms for q in plain(g)]
+    for e in load('areas.json.gz'):
+        t = e.get('tags', {})
+        if e['type'] != 'relation' or not t.get('building') or e['id'] in YARDS_NOT: continue
+        g = lambda role: [LineString(xz(m['geometry'])) for m in e['members'] if m.get('type') == 'way' and (m.get('role') == 'inner') == role and len(m.get('geometry') or []) > 1]; f = lambda s: unary_union(list(shapely.get_parts(shapely.polygonize([unary_union(s)])))) if s else Polygon(); p = shapely.make_valid(f(g(False)).difference(f(g(True)).buffer(0)))
+        if p.is_empty or not p.intersects(BOX) or t0 is not None and sum(p.intersection(have[i]).area for i in t0.query(p, predicate='intersects')) > .3 * p.area: continue
+        out += [(q, t) for q in plain(p.simplify(.15))]
+    log('houses with courtyards, pieces', len(out)); return out
 def buildings():
     P, T = [], []
     for f in sorted(glob.glob(OSM + '/b_*.json.gz')):
@@ -216,6 +232,8 @@ def buildings():
             g = max(q, key=lambda k: k.area)
         if not 5 < g.area < 2e5 or not g.intersects(BOX): continue  # way 1595877707 is a "building" of 1.5 km2 over the whole of Mirpur 10: every street in it was drawn as thin as allowed
         out.append(Polygon(g.exterior)); tg.append(t)
+    for q, t in courtyards(np.array(out, dtype=object)):
+        if q.intersects(BOX): out.append(Polygon(q.exterior)); tg.append(t)
     for q in MORE:
         g = Polygon(q)
         if any(g.intersection(b).area > 4 for b in out if b.distance(g) == 0): log('hand-made building overlaps the map, left out', q[0]); continue
@@ -439,7 +457,7 @@ TUNED = {*medians.AVE, *medians.AVE_W, *[i for Q in medians.PAIRS for i in (*Q['
 # Set by hand, but thinner than the street: one direction, strip in the middle. Begum Rokeya Avenue (columns of the metro in the strip), Mirpur 10 to 14, Mazar Road, 60 Feet Road
 LOOSE = {**{i: (9.6, 2 * medians.BESIDE, medians.METRO) for i in medians.AVE}, **{i: (10.0, 2.4, None) for i in (677364481, 19978190, 344957948, 344958165, medians.W13, medians.W13B)}, **{i: (8.8, 1.6, None) for i in (medians.MAZ, medians.MAZB, 24448074, 24402705)}, **{i: (8.8, 2.0, None) for i in medians.PAIRS[6]['a'] + medians.PAIRS[6]['b']}}
 # 60 Feet Road: least width of one direction, the houses give way (it came out thinner than before where one house stands close)
-LEAST = {**{i: 7.2 for i in medians.PAIRS[6]['a'] + medians.PAIRS[6]['b']}, 967449476: 8.3, 1108271151: 7.6}
+LEAST = {372968130: 10.4, 33762830: 9.6, **{i: 7.2 for i in medians.PAIRS[6]['a'] + medians.PAIRS[6]['b']}, 967449476: 8.3, 1108271151: 7.6}
 def main():
     only = None; jobs = 4
     for i, a in enumerate(sys.argv):
