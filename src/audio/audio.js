@@ -141,14 +141,14 @@ export function createAudio({ low = false, ctx: given = null, worker: useWorker 
   } const click = { x: 0, y: 0, z: 0, vol: 1 };
 
   // ---- ambience --------------------------------------------------------------------------------------------------
-  const amb = { traffic: 0, crowd: 0, night: 0, rain: 0, water: 0, wind: 0, bazaar: 0, echo: 0 }, beds = BED_NAMES.map((k) => ({ k, src: null, g: null, v: 0, lv: 0 })), timer = { horn: 1, bell: 2, crow: 3, dog: 4, pig: 20 }, ap = { x: 0, y: 0, z: 0, vol: 1, amb: true };
+  const amb = { traffic: 0, crowd: 0, night: 0, rain: 0, water: 0, wind: 0, bazaar: 0, echo: 0, high: 0 /* he flies: no crows, horns or dogs round his ears */ }, beds = BED_NAMES.map((k) => ({ k, src: null, g: null, v: 0, lv: 0 })), timer = { horn: 1, bell: 2, crow: 3, dog: 4, pig: 20 }, ap = { x: 0, y: 0, z: 0, vol: 1, amb: true };
   let alive = false; const around = (lo, hi) => { const a = rnd() * Math.PI * 2, d = lo + (hi - lo) * rnd(); ap.x = L.x + Math.cos(a) * d; ap.z = L.z + Math.sin(a) * d; ap.y = L.y + 1; return ap; };
   const wait = (rate) => rate < 1e-4 ? 9 : Math.min(30, -Math.log(1 - rnd() * .999) / rate);
   function ambStep(dt) {
     const cap = low ? 3 : 7; let n = 0; for (let i = 0; i < beds.length; i++) { const b = beds[i]; let want = amb[b.k]; if (b.k === 'night') want *= 1 - .8 * amb.rain; if (want < .02) want = 0; b.v += (want - b.v) * Math.min(1, dt * 1.4); if (b.v < .004) b.v = 0; if (b.v > 0) n++; }
     while (n > cap) { let w = null; for (let i = 0; i < beds.length; i++) if (beds[i].v > 0 && (!w || beds[i].v < w.v)) w = beds[i]; w.v = 0; n--; } // phones: three beds at most
     for (let i = 0; i < beds.length; i++) { const b = beds[i], l = bufs.get(b.k); if (b.v > 0 && !b.src && l && used + reserved < MAX) { b.g = G(0, g.bed); b.src = source(l[0], b.g, 1, true, now); reserved++; b.lv = 0; } if (!b.src) continue; if (b.v === 0) { b.g.gain.setTargetAtTime(0, now, .05); b.src.stop(now + .4); b.src = null; reserved--; continue; } const v = b.v ** 1.25; if (Math.abs(v - b.lv) > .004) { setT(b.g.gain, v, .12); b.lv = v; } }
-    if (!alive) return; const t = amb.traffic, day = 1 - amb.night, dry = 1 - amb.rain * .8; // life on its own
+    if (!alive) return; const t = amb.traffic, day = (1 - amb.night) * (1 - amb.high), dry = 1 - amb.rain * .8; // life on its own
     if ((timer.horn -= dt) < 0) { timer.horn = wait(t * t * .1 + t * .035); if (t > .03) { const k = AMB_HORNS[(rnd() * 12) | 0], p = around(28, 60 + 170 * (1 - t * .4)), m = k === 'bus' || k === 'easybike' ? 1 : 1 + ((rnd() * rnd() * 4) | 0), len = k === 'bus' ? .7 + rnd() * .9 : m > 1 ? .09 + rnd() * .12 : .15 + rnd() ** 2 * 1.3; horn(k, p.x, p.y, p.z, len, (rnd() * 997) | 0, .26 + rnd() * .3, true, m, .04 + rnd() * .1); } }
     if ((timer.bell -= dt) < 0) { timer.bell = wait(t * .15 + amb.bazaar * .18); if (t + amb.bazaar > .05) { const p = around(9, 48); p.vol = .5 + rnd() * .5; p.rate = .94 + rnd() * .14; play('rickshaw_bell', p); p.rate = 1; } }
     if ((timer.crow -= dt) < 0) { timer.crow = wait(.13 * day * dry); if (day * dry > .35) { const p = around(14, 90); p.y += 9; p.vol = .5 + rnd() * .5; play('crow', p); } } if ((timer.pig -= dt) < 0) { timer.pig = wait(.018 * day * dry); if (day * dry > .5) { const p = around(9, 30); p.y += 6; p.vol = .7; play('pigeons', p); } }

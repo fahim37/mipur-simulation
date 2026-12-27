@@ -1,5 +1,5 @@
 // Construction kit: materials, atlas lookups, rooftop props. Everything appends to a chunk context.
-import { Geo, mat, lin, shade } from './geo.js'; import { roomIn } from './over.js';
+import { Geo, mat, lin, shade } from './geo.js'; import { roomIn } from './over.js'; import { felled } from './stalls.js';
 import { LAYER as L } from './layers.js';
 import RECTS from '../../assets/textures/signs_old.json';
 
@@ -94,14 +94,17 @@ export function frond(C, x, y, z, yaw, len, wid, lift, droop, cell, R) {
 }
 /** Cells of the leaf sheet meant for crowns: 0 long, 8 round, 10 thin and dry, 11 feathery. 1 and the flowering ones are for bushes. */
 export const crown = (cell, R) => (cell === 1 ? 8 : cell === 11 && R() < 0.35 ? 8 : cell);
-export function tree(C, x, y, z, h, R, { cell = 11, spread = 1, D = 2 } = {}) {
+/** A tree a vehicle can knock over (stalls.js). */
+export const tree = (C, x, y, z, h, R, o) => felled(C, x, y, z, h, () => grow(C, x, y, z, h, R, o));
+function grow(C, x, y, z, h, R, { cell = 11, spread = 1, D = 2 } = {}) {
   const few = D < 2 && C.light; /* a phone in the joined regions: fewer, larger cards that cover as much, thinner branches with three sides. 150 triangles instead of 260 */
   { const q = roomIn(C.u.m, x, z, h, h * 0.62 * spread); h = q[0]; spread *= q[1]; } /* beside a flyover narrow, under one low: over.js */
   cell = crown(cell, R); const u = C.u; u.setMat(K.bark); const tx = (R() - 0.5) * 0.8, tz = (R() - 0.5) * 0.8, hb = h * 0.42; u.rod([x, y, z], [x + tx, y + hb, z + tz], 0.17 * h / 7, few ? 5 : 7, 0.12 * h / 7);
   const n = 5 + R.i(3); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * 0.7, d = h * (0.22 + R() * 0.16) * spread, e = [x + tx + Math.cos(a) * d, y + hb + h * (0.16 + R() * 0.30), z + tz + Math.sin(a) * d]; u.rod([x + tx, y + hb - 0.1, z + tz], e, 0.07 * h / 7, few ? 3 : 5, 0.03); foliage(C, e[0], e[1] + 0.2, e[2], h * (0.20 + R() * 0.06) * spread, D > 1 ? 30 : few ? 8 : 13, cell !== 6 && R() < 0.10 ? 10 : cell, R, { size: D > 1 ? 0.92 : few ? 1.46 : 1.15 }); }
   foliage(C, x + tx, y + h * 0.86, z + tz, h * 0.22 * spread, D > 1 ? 32 : few ? 9 : 14, cell, R, { size: D > 1 ? 0.92 : few ? 1.43 : 1.15 });
 }
-export function palm(C, x, y, z, h, R, D = 2) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), D < 2 && C.light ? 4 : 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
+export const palm = (C, x, y, z, h, R, D) => felled(C, x, y, z, h, () => growPalm(C, x, y, z, h, R, D));
+function growPalm(C, x, y, z, h, R, D = 2) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(K.bark); const lx = (R() - 0.5) * 1.6, lz = (R() - 0.5) * 1.6; let p = [x, y, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + lx * t * t, y + h * t, z + lz * t * t]; u.rod(p, q, 0.15 - 0.05 * (t - 0.2), D < 2 && C.light ? 4 : 7, 0.15 - 0.05 * t); p = q; } const n = D > 1 ? 17 : 13; for (let i = 0; i < n; i++) frond(C, p[0], p[1], p[2], i / n * 6.283 + R() * 0.3, 3.3 + R() * 0.8, 0.78, 0.95 - (i % 4) * 0.45, 2.1, 3, R); }
 export function banana(C, x, y, z, h, R) { h = roomIn(C.u.m, x, z, h, 0.5)[0]; const u = C.u; u.setMat(mat(L.fabric, '#7f8a4c', { rough: 1.6, dirt: 0.9 })); u.rod([x, y, z], [x, y + h * 0.55, z], 0.03 + h * 0.027, 8, 0.02 + h * 0.018); const n = 7; for (let i = 0; i < n; i++) frond(C, x, y + h * 0.52, z, i / n * 6.283 + R() * 0.5, h * (0.62 + R() * 0.2), h * 0.26, 1.15 - R() * 0.4, 1.7, 2, R); }
 
 const POTC = ['#a65c3c', '#b06a48', '#8d4a30', '#2d6ea5', '#c9b896', '#3c7a53', '#d9d5c9', '#c23b33'];
