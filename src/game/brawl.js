@@ -49,7 +49,7 @@ export class Brawl {
     if (f.t < 0 && on && (P.st === 'foot' || P.outside) && (!this.busy || this.busy.gone || !this.busy.fg)) { const r = R(); f.b = r < 0.42 ? 0 : r < 0.84 ? 1 : 2; this.busy = p; f.ph = 'blow'; f.k = f.out = 0; const b = BLOW[f.b]; f.t = (g.peds.clips[b[0]]?.dur || 0.6) / b[1]; c.clip = b[0]; c.phase = 0; c.done = false; }
   }
   /** Goes a little way, never through a wall or a vehicle. Returns how far. */
-  move(p, c, x, z) { const W = this.g.world, a = c.x, b = c.z; P0.x = a + x; P0.z = b + z; W.push(P0, 0.27, c.y, 1.4); if ((c.y > 1 || W.kind(P0.x, P0.z) !== 15) && !this.g.bodies.carAt(P0.x, P0.z, c.y, 0.34)) { c.x = P0.x; c.z = P0.z; } return Math.hypot(c.x - a, c.z - b); }
+  move(p, c, x, z) { const W = this.g.world, a = c.x, b = c.z; P0.x = a + x; P0.z = b + z; W.push(P0, 0.27, c.y, 1.4); if ((c.y > 1 || W.kind(P0.x, P0.z) !== 15) && !this.g.bodies.carAt(P0.x, P0.z, c.y, 0.34) && !(c.y < 1 && this.g.swim.wet(P0.x, P0.z))) { c.x = P0.x; c.z = P0.z; } return Math.hypot(c.x - a, c.z - b); }
   lands(p, b, hit, x, z) { const g = this.g, P = g.player; p.fg.idle = 0; g.stat(hit ? 'took' : 'dodged'); if (!hit) return g.sfx('jump', p.c, 0.25); P.hurt(b[3], 'punch'); g.sfx('punch', P, 0.9); g.cam.bump(0.28); P.vx += x * 2.2; P.vz += z * 2.2; if (R() < 0.45) g.say('fight', p); else if (P.health < 45 && !P.dead) g.say('hurt', P); if (!P.dead) P.hero.play('hit', { layer: 'upper', fade: 0.05, speed: 1.3 }); }
   /** He will not get up again. */
   die(p) {

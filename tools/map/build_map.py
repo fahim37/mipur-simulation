@@ -9,7 +9,7 @@ from shapely.geometry import LineString, Polygon, MultiPolygon, Point, box
 from shapely.ops import unary_union, linemerge
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from dhk import write_dhk
-import medians
+import medians, roomy
 OSM = os.path.join(ROOT, 'data', 'osm'); OUT = os.path.join(ROOT, 'assets', 'map'); os.makedirs(OUT, exist_ok=True)
 KX, KZ, LA, LO = 101850.0, 110750.0, 23.8069, 90.3687
 X0, Z0, X1, Z1 = -3400, -4200, 3072, 3500; CH = 256
@@ -171,7 +171,7 @@ def kalshi(R):
 def fit_widths(R, B):
     for r in R: r['w'] = r.get('w0', r['w'])
     """Real clearance between the building lines decides how wide a small road can be; twin carriageways keep a median."""
-    tree = STRtree(B); big = [r for r in R if r['one'] and r['k'] in ('trunk', 'primary', 'secondary', 'tertiary') and not r['fly']]; bt = STRtree([r['line'] for r in big]) if big else None
+    B = roomy.clear(R, B); tree = STRtree(B); big = [r for r in R if r['one'] and r['k'] in ('trunk', 'primary', 'secondary', 'tertiary') and not r['fly']]; bt = STRtree([r['line'] for r in big]) if big else None
     for r in R:
         if r['fly']: continue
         L = r['line'].length; n = max(2, int(L / 7)); s = shapely.line_interpolate_point(r['line'], np.linspace(0.04 * L, 0.96 * L, n))
@@ -180,7 +180,7 @@ def fit_widths(R, B):
             lo = {'trunk': 7.5, 'primary': 7.0, 'secondary': 6.0, 'tertiary': 5.2, 'unclassified': 4.2, 'residential': 3.6, 'living_street': 2.4, 'service': 2.8}.get(r['k'], 2.0)
             r['clear'] = c; r['w'] = float(np.clip(c - (0.5 if r['k'] in SIDEW else 0.7), lo, r['w']))
             if 'off' in r:  # small street: both sides measured on their own
-                a, b, _ = side_room(r, tree, B); c = min(np.percentile(a, 25), 9) + min(np.percentile(b, 25), 9); r['clear'] = float(c); q = r['line'].interpolate(.5, normalized=True); block = 128 < q.x < 860 and -2560 < q.y < -1600 and r['k'] != 'living_street'; r['w'] = float(np.clip(c - 1.0, 5.6 if block else 4.4 if r['k'] != 'living_street' else 3.0, 7.0 if c > 11 else 6.4)); r['side'] = .5 if block else 0.0  # house outlines in the map stand 1 to 2 m too far out here (compared with Street View)
+                a, b, _ = side_room(r, tree, B); c = min(np.percentile(a, 25), 9) + min(np.percentile(b, 25), 9); r['clear'] = float(c); q = r['line'].interpolate(.5, normalized=True); block = 128 < q.x < 860 and -2560 < q.y < -1600 and r['k'] != 'living_street'; r['w'] = float(np.clip(c - 1.0, 5.6 if block else 4.4 if r['k'] != 'living_street' else 3.0, 8.2 if c > 12.5 else 7.2 if c > 10.5 else 6.4)); r['side'] = .5 if block else 0.0  # house outlines in the map stand 1 to 2 m too far out here (compared with Street View)
             if r['id'] in WIDE: r['w'], r['side'] = WIDE[r['id']]
             if r['id'] in medians.INWARD: r['w'] = medians.AVE_W[r['id']]  # the houses there are set back afterwards
         if r in big[:0]: pass
@@ -214,7 +214,7 @@ def buildings():
             q = [k for k in getattr(g, 'geoms', []) if k.geom_type == 'Polygon']
             if not q: continue
             g = max(q, key=lambda k: k.area)
-        if g.area < 5 or not g.intersects(BOX): continue
+        if not 5 < g.area < 2e5 or not g.intersects(BOX): continue  # way 1595877707 is a "building" of 1.5 km2 over the whole of Mirpur 10: every street in it was drawn as thin as allowed
         out.append(Polygon(g.exterior)); tg.append(t)
     for q in MORE:
         g = Polygon(q)
@@ -434,14 +434,20 @@ def init(g): G.update(g)
 def simp(g, t): return g.simplify(t, preserve_topology=True)
 
 # ------------------------------------------------------------------ main
+# ways whose lines and widths are set by hand (medians.py, Kalshi, Road 2 and round it, the park); the seams to the other parts of the map
+TUNED = {*medians.AVE, *medians.AVE_W, *[i for Q in medians.PAIRS for i in (*Q['a'], *Q['b'], *Q['w'])], *[i for s in medians.SPLIT for i in (s[0], s[2])], *KAL['north'], KAL['south'], KAL['west'], *WIDE, *PARK, *EAST['beside'][0], *EAST['open'], ISLE[0]}; SEAM = unary_union([LineString([(EAST['x0'], -9999), (EAST['x0'], 9999)]), LineString([(-9999, 3500), (9999, 3500)])])
+# Set by hand, but thinner than the street: one direction, strip in the middle. Begum Rokeya Avenue (columns of the metro in the strip), Mirpur 10 to 14, Mazar Road, 60 Feet Road
+LOOSE = {**{i: (9.6, 2 * medians.BESIDE, medians.METRO) for i in medians.AVE}, **{i: (10.0, 2.4, None) for i in (677364481, 19978190, 344957948, 344958165, medians.W13, medians.W13B)}, **{i: (8.8, 1.6, None) for i in (medians.MAZ, medians.MAZB, 24448074, 24402705)}, **{i: (8.8, 2.0, None) for i in medians.PAIRS[6]['a'] + medians.PAIRS[6]['b']}}
+# 60 Feet Road: least width of one direction, the houses give way (it came out thinner than before where one house stands close)
+LEAST = {**{i: 7.2 for i in medians.PAIRS[6]['a'] + medians.PAIRS[6]['b']}, 967449476: 8.3, 1108271151: 7.6}
 def main():
     only = None; jobs = 4
     for i, a in enumerate(sys.argv):
         if a == '--only': only = [int(v) for v in sys.argv[i + 1].split(',')]
         if a == '--jobs': jobs = int(sys.argv[i + 1])
     lines, areas, nodes = load('lines.json.gz'), load('areas.json.gz'), load('nodes.json.gz'); shut = closed(lines, areas); R = east(roads(lines), shut); log(len(R), 'road ways')
-    B, tags = buildings(); inn = shapely.intersects(shut, shapely.centroid(np.array(B, dtype=object))); B = [b for b, i in zip(B, inn) if not i]; tags = [t for t, i in zip(tags, inn) if not i]; log(len(B), 'buildings, left out in the closed ground', int(inn.sum())); kalshi(R); medians.spread(R, log); mid = medians.strips(R); shapely.prepare(mid)
-    out_ = [shapely.contains_xy(mid, *shapely.get_coordinates(shapely.centroid(b))[0]) or any(b.contains(Point(x, z)) for x, z in DROP) for b in B]; B = [b for b, o in zip(B, out_) if not o]; tags = [t for t, o in zip(tags, out_) if not o]; log('houses between the carriageways left out', sum(out_)); BB = np.array(B, dtype=object); centre(R, BB); fit_widths(R, BB); log('road widths fitted')
+    B, tags = buildings(); inn = shapely.intersects(shut, shapely.centroid(np.array(B, dtype=object))); B = [b for b, i in zip(B, inn) if not i]; tags = [t for t, i in zip(tags, inn) if not i]; log(len(B), 'buildings, left out in the closed ground', int(inn.sum())); kalshi(R); medians.spread(R, log); roomy.roomy(R, B, log, tuned=TUNED, edge=SEAM, loose=LOOSE); mid = medians.strips(R); shapely.prepare(mid)
+    out_ = [shapely.contains_xy(mid, *shapely.get_coordinates(shapely.centroid(b))[0]) or any(b.contains(Point(x, z)) for x, z in DROP) for b in B]; B = [b for b, o in zip(B, out_) if not o]; tags = [t for t, o in zip(tags, out_) if not o]; log('houses between the carriageways left out', sum(out_)); BB = np.array(B, dtype=object); centre(R, BB); fit_widths(R, BB); [r.update(w=max(r['w'], LEAST[r['id']])) for r in R if r['id'] in LEAST]; log('road widths fitted')
     # surfaces
     surf = lambda r, e=0: r['line'].buffer(r['w'] / 2 + e, cap_style=1, quad_segs=4)
     ground = [r for r in R if not r['fly']]; main_ = [surf(r) for r in ground if r['k'] in SIDEW]; lane = [surf(r) for r in ground if r['k'] in ('unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'track')]

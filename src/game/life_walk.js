@@ -9,7 +9,7 @@ export const WALK = {
   breadth(e, sd, s) {
     const G = this.graph, k = e * 2 + (sd > 0 ? 1 : 0), n = Math.ceil(G.len[e] / STEP) + 1, i = cl(Math.round(s / STEP), 0, n - 1); let T = this.ways.get(k); if (!T) this.ways.set(k, T = new Int8Array(n).fill(-128)); let v = T[i]; if (v !== -128) return v / 10;
     const W = this.world, big = this.map.A.eF[e] & 16, w = G.width(e) / 2, q = Math.min(G.len[e], i * STEP); G.pos(e * 2, q, 0, O); const x = O.x, z = O.z, rx = -O.dz * sd, rz = O.dx * sd; if (!W.city?.ch.get(this.map.idx(Math.floor(x / 256), Math.floor(z / 256)))?.grid) return big ? 1.35 : 0.5;
-    v = -5; const L = big ? TRY_BIG : TRY; for (let j = 0; j < L.length; j++) { const px = x + rx * (w + L[j]), pz = z + rz * (w + L[j]), g = W.kind(px, pz); if (lane(g) || g === 15 || g === 6 || g === 4) continue; P0.x = px; P0.z = pz; W.push(P0, 0.27, 0.1, 1.4); if (Math.abs(P0.x - px) + Math.abs(P0.z - pz) > 0.05 || this.inStall(px, pz)) continue; v = Math.round(L[j] * 10); break; }
+    v = -5; const L = big ? TRY_BIG : TRY; for (let j = 0; j < L.length; j++) { const px = x + rx * (w + L[j]), pz = z + rz * (w + L[j]), g = W.kind(px, pz); if (lane(g) || g === 15 || g === 6 || g === 4) continue; if (W.height(px, pz, 0, 2.6) > 0.3) continue; /* stairs of a station or a footbridge: their line passes beside the steps, not up them */ P0.x = px; P0.z = pz; W.push(P0, 0.27, 0.1, 1.4); if (Math.abs(P0.x - px) + Math.abs(P0.z - pz) > 0.05 || this.inStall(px, pz)) continue; v = Math.round(L[j] * 10); break; }
     T[i] = v; return v / 10;
   },
   /** The tea stall whose counter covers a point, or null. */

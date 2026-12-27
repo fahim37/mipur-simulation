@@ -1,7 +1,7 @@
 // Everything that lies over the running game. update() compares with the last frame and touches the page only on change.
 import { Flight } from './flight.js'; import { svg, actIcon, ICONS } from './icons.js'; import { signText } from './paint.js'; import { el, live, two, dig, taka, mmss, clock, part, clamp, safe, group, opt } from './text.js'; import { Minimap } from './minimap.js';
 const WORDS = { pass: ['সাবাশ!', 'Job done'], fail: ['হলো না!', 'Job failed'], busted: ['ধরা খেলে!', 'Caught by the police'], wasted: ['কুপোকাত!', 'Knocked out'], info: ['নতুন কাজ', 'New job'] };
-const VEH = { heli: 'heli', plane: 'plane', jet: 'plane', rickshaw: 'rickshaw', cng: 'cng', bus: 'bus', truck: 'truck', bike: 'bike', moto: 'bike', motorbike: 'bike', metro: 'metro' };
+const VEH = { heli: 'heli', plane: 'plane', jet: 'plane', baaj: 'plane', machranga: 'plane', rickshaw: 'rickshaw', cng: 'cng', bus: 'bus', truck: 'truck', bike: 'bike', moto: 'bike', motorbike: 'bike', metro: 'metro' };
 /** Picture of what is in the hand. */
 import { guide } from './keys.js';
 export const armIcon = (id) => id === 'fist' ? 'fist' : ICONS['arm_' + id] ? 'arm_' + id : id === 'bat' || id === 'knife' ? id : 'gun';
@@ -23,7 +23,7 @@ export class Hud {
     this.arr = el('div', 'arr off', '<span>' + two({ bn: 'ধরে ফেলছে, পালাও!', en: 'They are grabbing you: run!' }) + '</span><u><s></s></u>', this.bc); this.arrS = this.arr.querySelector('s'); this.prompts = el('div', 'prompts', null, this.bc); this.subs = el('div', 'subs', '', this.bc); this.fly = new Flight(this.bc); this.ban = el('div', 'ban', null, root); this.here = el('div', 'here', '', this.mini); /* the area he is in, always to be read at the foot of the small map */ this.fps = el('div', 'fps', '', this.mini); this.fpsT = live(this.fps); this.keysE = el('div', 'c keys', null, h);
     this.pr = new Map(); this.list = []; this.p = { hp: -1, ar: -1, money: null, shown: 0, wanted: -1, flash: null, min: -1, rain: null, night: null, mode: '', spd: -1, spdT: 0, veh: null, dmg: -1, fare: null, zone: null, road: null, obj: null, timer: null, wpn: null, radio: null, bn: null }; this.tz = this.tv = this.ts = this.tb = this.td = this.tw = 0; this.rw = null; this.touch(false);
   }
-  setMap(tiles) { if (this.map) return; this.map = new Minimap(tiles, this.x.wm, this.x.zones); this.mini.prepend(this.map.c); this.layout(); }
+  setMap(tiles) { if (this.map) return; this.map = new Minimap(tiles, this.x.wm, this.x.zones); this.map.slow = !!window.G?.Q?.lite; /* the low level: about twenty times a second is enough */ this.mini.prepend(this.map.c); this.layout(); }
   /** On a touch screen the lower half belongs to the thumbs, so names go under the small map and messages to the top. */
   touch(on) { if (on) this.sp.append(this.place, this.veh); else { this.br.prepend(this.place); this.place.after(this.veh); } this.tl.append(this.toasts); /* on a computer one column at the left: money, clock, weapon, lamps, then the job and the news, each making room for the other */ if (on) this.tl.after(this.tr); else this.tl.prepend(this.tr); this.max = on ? 1 : 4; this.tch = on; }
   layout() { if (this.map) { const w = this.mini.clientWidth, h = this.mini.clientHeight, sc = this.x.hudScale(); if (w) this.map.size(w, h, Math.min(3, (devicePixelRatio || 1) * sc)); } this.p.bn = null; }

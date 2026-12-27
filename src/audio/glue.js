@@ -1,6 +1,6 @@
 // Joins the sound to the game: who makes which noise, where the ears are, what the place sounds like.
 import { Voice } from './voice.js'; import { createAudio } from './audio.js'; import { saveSettings } from '../core/save.js';
-const GEARS = { sedan: [9, 17, 27, 40], sports: [14, 25, 38, 60], bus: [6, 12.5, 21, 36], truck: [5, 10, 16, 25], moto: [9, 17, 26, 38], cng: [9.3, 18.6, 31.6], easybike: [20.4], erick: [21], rickshaw: [9], bicycle: [10] }, OPEN = ['rickshaw', 'erick', 'bicycle', 'moto'], cl = (x, a, b) => (x < a ? a : x > b ? b : x), R = Math.random;
+const GEARS = { sedan: [9, 17, 27, 40], sports: [14, 25, 38, 60], bus: [7, 14.5, 25, 42], truck: [5, 10, 16, 25], moto: [9, 17, 26, 38], cng: [9.3, 18.6, 31.6], easybike: [20.4], erick: [21], rickshaw: [9], bicycle: [10] }, OPEN = ['rickshaw', 'erick', 'bicycle', 'moto'], cl = (x, a, b) => (x < a ? a : x > b ? b : x), R = Math.random;
 export function hookAudio(g) {
   const A = (g.audio = createAudio({ low: g.Q.low })); g.voice = new Voice(g); g.say = (e, w, t) => g.voice.say(e, w, t); A.decode = (u8) => A.ctx.decodeAudioData(u8.slice().buffer);
   const go = () => { A.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, go, { passive: true }); let me = null, meKind = ''; const pool = new Map();

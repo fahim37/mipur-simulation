@@ -1,11 +1,22 @@
 // EVERY name and lettering of the streets round Road 7, Road 8 and Road 33, in one list, to be exchanged here and nowhere else.
 // All names are invented. id, pic: the street picture the board was placed after (docs/streetview, not in the repository), house and side: wall as in circle_data.js, x: metres from the left end of the wall as seen from the street, y: lower edge, z: metres in front of the wall, w and h: size.
 // bn: big line, en: small line, more: third line. look: colours and drawing (LOOK in circle_signs.js). at: [x, z, nx, nz] instead of house and side for boards that hang on no house.
+import { place, RUN } from './base_data.js';
+/** At s, t of the base: boards that look to the main road, boards that look to the strip. */
+const GB = (s, t) => [...place(s, t), -RUN.uz, RUN.ux], GS = (s, t) => [...place(s, t), RUN.uz, -RUN.ux];
 export const NAMES = [
   // the flying ground at Kalshi (field_club.js): over the gate, on the hangar, on the hut
   { id: 'flyclub', at: [1125.5, -1852.2, 0, 1], x: 0, y: 4.62, z: 0.12, w: 7, h: 1.25, look: 'sky', bn: 'কালশী উড়াল ক্লাব', en: 'KALSHI FLYING CLUB' },
   { id: 'flyhangar', at: [1112.98, -1906.71, 0.8647, -0.5023], x: 0, y: 5.6, z: 0.3, w: 8, h: 1.2, look: 'sky', bn: 'কালশী উড়াল ক্লাব', en: 'KALSHI FLYING CLUB' },
   { id: 'flyhut', at: [1118.67, -1890.83, 0.8647, -0.5023], x: 0, y: 2.62, z: 0.1, w: 3.2, h: 0.62, look: 'linen', bn: 'ক্লাবঘর • চা • নাস্তা', en: '' },
+  // the invented base (base_site.js): over the gate, on the guard hut, the hangar, the tower, the canteen, the parade ground, the old jet
+  { id: 'basegate', at: GB(303, 196.6), x: -5, y: 4.7, z: 0.14, w: 10, h: 1.5, look: 'green', bn: 'কালবৈশাখী বিমান ঘাঁটি', en: 'KALBOISHAKHI AIR BASE' },
+  { id: 'basehut', at: GB(311.6, 202.62), x: -1.55, y: 2.36, z: 0.03, w: 3.1, h: 0.62, look: 'yellowbig', bn: 'থামুন! না থামলে টা টা', en: '' },
+  { id: 'basehangar', at: GS(180, 93.7), x: -4.2, y: 6.15, z: 0.06, w: 8.4, h: 1.0, look: 'white', bn: 'জেট ধরা নিষেধ (চাবি ভিতরে)', en: '' },
+  { id: 'basetower', at: GS(262, 67.3), x: -2.2, y: 6.4, z: 0.05, w: 4.4, h: 0.95, look: 'white', bn: 'কন্ট্রোল টাওয়ার', en: 'দুপুর ২টা থেকে ৪টা: ঘুম' },
+  { id: 'basetea', at: GS(342, 166.5), x: -3.4, y: 2.62, z: 0.12, w: 6.8, h: 0.8, look: 'red', bn: 'ক্যান্টিন: চা আছে, চিনি নাই', en: '' },
+  { id: 'basedrill', at: GS(354, 148.4), x: -3, y: 1.9, z: 0.1, w: 6, h: 1.1, look: 'green', bn: 'ডানে ঘোর! আরেক ডানে!', en: 'লুঙ্গি পরে প্যারেড নিষেধ' },
+  { id: 'baseold', at: GB(291.5, 226.2), x: -1.9, y: 0.7, z: 0.08, w: 3.8, h: 0.9, look: 'white', bn: 'তেল শেষ, তাই খুঁটিতে', en: '' },
   // the bus station at Kalshi (depot.js): over the way out, one board per platform, the booth
   { id: 'busdepot', at: [760.60, -1652.22, -0.1761, -0.9844], x: -4.95, y: 5.32, z: 0.13, w: 9.9, h: 1.5, look: 'sky', bn: 'কালশী বাসস্ট্যান্ড', en: 'KALSHI BUS STATION' },
   { id: 'busbay0', at: [750.79, -1649.42, -0.1761, -0.9844], x: -1.24, y: 3.46, z: 0.05, w: 2.48, h: 0.48, look: 'sky', bn: 'লোকাল বাস', en: '' },

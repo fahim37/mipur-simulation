@@ -25,13 +25,17 @@ export class Jack {
   // ---------------------------------------------------------------- out of the seat
   /** The person in seat i belongs to nobody but this module from now on. st 'jack' is a state peds.js does nothing with. */
   take(b, i) {
-    const g = this.g, c = b.occ[i]; if (!c) return null; b.occ[i] = null; g.peds.room(1); const p = g.peds.make(b.x, b.z, null, c.model); if (!p) { g.crowd.remove(c); return null; } g.crowd.remove(p.c); p.c = c; /* the very same man: his clothes and face stay */ c.seat = undefined; c.visible = true; c.look = 0; c.y = b.y; p.st = 'jack'; p.keep = true; p.owner = b; p.hl = null; p.v = 0; p.hp = Math.min(p.hp, c.hp ?? 100); return p;
+    const g = this.g, body = !i && !b.occ[0] && b.body || null, c = b.occ[i] || body; if (!c) return null; if (body) b.body = null; b.occ[i] = null; g.peds.room(1); const p = g.peds.make(b.x, b.z, null, c.model); if (!p) { g.crowd.remove(c); return null; } g.crowd.remove(p.c); p.c = c; /* the very same man: his clothes and face stay */ c.seat = undefined; c.visible = true; c.look = 0; c.y = b.y; p.st = 'jack'; p.keep = true; p.owner = b; p.hl = null; p.v = 0; p.hp = Math.min(p.hp, c.hp ?? 100); p.body = !!body; /* the dead driver, see riders.js */ return p;
   }
   put(q) { if (this.men.length > 23) this.done(this.men[0]); this.men.push(q); return q; }
   /** Is there room beside the vehicle on this side, d metres from its flank at z? */
   room(b, side, lz, d) { const g = this.g, s = Math.sin(b.yaw), c = Math.cos(b.yaw), w = b.M.wid / 2, hx = b.x + side * w * c + lz * s, hz = b.z - side * w * s + lz * c, ux = side * c, uz = -side * s; if (g.world.ray(hx - ux * 0.2, hz - uz * 0.2, ux, uz, d + 0.3, b.y + 0.8) < d + 0.2) return false; for (let e = 0.45; e <= d; e += 0.55) if (!g.bodies.free(hx + ux * e, hz + uz * e, b.y, 0)) return false; return g.world.kind(hx + ux * d, hz + uz * d) !== 15; }
   /** The player drags the driver out on this side. Returns the record; the hands follow it (grab). */
-  pull(b, side) { const p = this.take(b, 0); if (!p) return null; const c = p.c; c.clip = side > 0 ? 'pulledR' : 'pulledL'; c.rate = 0; this.g.audio?.play(p.woman ? 'shout_f' : 'shout_m', { x: b.x, y: b.y + 1.4, z: b.z, vol: 0.9 }); this.sound('scuffle', null, b, 0.8); return this.put({ p, c, b, side, seat: 0, kind: 'pull', t: 0, T: this.clips.pulledR.dur, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); }
+  pull(b, side) { const p = this.take(b, 0); if (!p) return null; const c = p.c; c.clip = side > 0 ? 'pulledR' : 'pulledL'; c.rate = 0; if (!p.body) this.g.audio?.play(p.woman ? 'shout_f' : 'shout_m', { x: b.x, y: b.y + 1.4, z: b.z, vol: 0.9 }); this.sound('scuffle', null, b, 0.8); return this.put({ p, c, b, side, seat: 0, kind: 'pull', t: 0, T: this.clips.pulledR.dur, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); }
+  /** The dead driver without anybody's hands: he lies on the road beside the vehicle (no room to pull him out, or it is a bus). */
+  lay(b, side = 1) { const g = this.g, p = this.take(b, 0); this.empty(b, side); if (!p) return; const s = Math.sin(b.yaw), k = Math.cos(b.yaw), w = b.M.wid / 2 + 0.6, z = (isBus(b.type) && b.M.hang?.z) ?? b.M.seats[0].z, at = (e, z) => { P0.x = b.x + e * w * k + z * s; P0.z = b.z - e * w * s + z * k; return g.bodies.free(P0.x, P0.z, b.y, 0); }; const l = b.M.len / 2; if (!at(-side, z || 0) && !at(-side, l * 0.6) && !at(side, l * 0.6) && !at(side, -l * 0.6)) return void g.peds.remove(p); const c = p.c; c.x = p.ox = P0.x; c.z = p.oz = P0.z; c.y = g.world.height(P0.x, P0.z, b.y + 0.2, 0.7); c.yaw = b.yaw + 1.3; c.pitch = c.roll = 0; this.dead(p); }
+  /** The body from a driver's seat is an ordinary dead person now. */
+  dead(p) { const c = p.c; p.keep = false; p.st = 'down'; p.hp = 0; p.kx = p.kz = 0; p.vy = undefined; c.rate = 1; c.clip = c._c = 'knock'; c._p = ''; c._b = 0; c.phase = 1; c.done = true; if (!p.dead) this.g.brawl.die(p); }
   /** Somebody gets out by himself and runs: by his own door if there is room, else on the other side, else over whatever stands there. */
   leave(b, i, wait = 0, not = 0) {
     const s = b.M.seats[i] || b.M.seats[0]; let side = Math.abs(s.x) < 0.1 ? -not || 1 : s.x < 0 ? -1 : 1; if (i === 0 && not) side = -not; const L = b.M.leaves, back = b.type === 'leguna' && i > 1, shut = (e) => L && i && this.doorOf(b, i, e) < 0 && this.doorOf(b, i, -e) >= 0; let ok = back; for (let n = 0; n < 2 && !ok; n++, side = -side) if (!shut(side) && this.room(b, side, this.at(b, i, side), 0.85)) { ok = true; break; }
@@ -66,12 +70,13 @@ export class Jack {
   ps(q) { return q.side * (Math.cos(q.b.M.seats[q.seat]?.yaw || 0) < -0.5 ? -1 : 1); }
   outClip(q) { return this.ps(q) > 0 ? 'exitR' : 'exitL'; }
   /** He lies on the road, or stands and runs. Whatever happened to him, his place is now where his body really is. */
-  done(q) {
+  done(q) { this.stand2(q); const p = q.p; if (p?.body && !p.gone && !p.dead) this.dead(p); }
+  stand2(q) {
     const i = this.men.indexOf(q), g = this.g, p = q.p; if (i >= 0) this.men.splice(i, 1); if (!p) return; if (p.gone) return; const c = p.c, b = q.b; c.rate = 1; c.pitch = c.roll = 0; p.keep = false; p.fx = g.player.x; p.fz = g.player.z;
     if (q.kind === 'bus') { if (p.st === 'jack') { p.st = 'idle'; g.peds.hit(p, -Math.cos(q.yaw) * 2.6, Math.sin(q.yaw) * 2.6, 0); this.after(p); } return; }
     const C = this.clips[q.kind === 'pull' ? (q.side > 0 ? 'pulledR' : 'pulledL') : this.outClip(q)], T = this.rig.set(sample(this.v, C, cl(q.t, 0, q.T) / q.T * C.dur)).fk().T, s = Math.sin(q.cy ?? c.yaw), k = Math.cos(q.cy ?? c.yaw); const hx = T[0], hz = T[2]; c.x += hx * k + hz * s; c.z += -hx * s + hz * k; c.y = q.gy ?? b.y; if (p.st !== 'jack') return;
     const set = (clip, ph) => { c.clip = clip; c.phase = ph; c._c = clip; c._p = ''; c._b = 0; }; if (q.kind === 'pull' && q.t >= q.T) { c.yaw += C.end[3] * Math.PI / 180; set('knock', 1); c.done = true; p.st = 'down'; p.t = 0.5 + Math.random() * 0.7; p.vy = undefined; p.kx = p.kz = 0; this.after(p); } else { p.st = 'flee'; p.t = 6; p.v = 2.4; p.fx = b.x; p.fz = b.z; c.yaw += this.ps(q) * 1.1; set('flee', Math.random()); }
   }
   /** The robbed driver makes up his mind while he lies there (brawl.js): some come back for the thief, some run. */
-  after(p) { const g = this.g; if (g.peds.mine(p)) g.peds.remember(p, -1); if (p.model === 'police' || p.dead || !g.brawl.plain(p)) return; const t = p.t; g.brawl.start(p); if (!p.dead) { p.st = 'down'; p.t = t; p.c.clip = 'knock'; } }
+  after(p) { const g = this.g; if (p.body) return; if (g.peds.mine(p)) g.peds.remember(p, -1); if (p.model === 'police' || p.dead || !g.brawl.plain(p)) return; const t = p.t; g.brawl.start(p); if (!p.dead) { p.st = 'down'; p.t = t; p.c.clip = 'knock'; } }
 }

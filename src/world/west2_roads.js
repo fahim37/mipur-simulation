@@ -1,6 +1,6 @@
 // Western roads, second pass: what stands along Mirpur Road, Mazar Road, Zoo Road, Commerce College Road, Kashem Road and the market on Avenue 5 (docs/streetview/11-to-improve.md).
 // Called from west_places.js, which lends its helpers: west2Fronts before the goods are laid out (galleries, market, walls, blocks), west2Trees after the plot walls. Kerbs and house walls come from the map, nothing is placed by a fixed point.
-import { BUILT } from './grid.js'; import { front, signGrid } from './road_dress.js'; import * as T from './west2_props.js';
+import { BUILT } from './grid.js'; import { front, signGrid } from './road_dress.js'; import * as T from './west2_props.js'; import { iconAir } from './icon_data.js';
 const PI = Math.PI, O = {}, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
 /** Main road pieces by name inside a box: { e, x, z, dx, dz, one, L }. */
@@ -35,7 +35,7 @@ export function west2Fronts(M, H) {
 export function west2Trees(M, H) {
   const { low, r, kind, used, kerb, count, lap } = H, soil = (k) => k === 0 || k === 5 || k === 7;
   /** A belt of big trees behind the kerb. depths = where to try, outermost first; h = [least, more]. */
-  const belt = (name, Q, step, depths, h, o = {}) => { let n = 0; if (low) step *= 1.9; walk(H, Q, step, (q, s, sd) => { for (const d of depths) { const p = kerb(q.e, Math.max(1, Math.min(q.L - 1, s + (r() - 0.5) * step * 0.5)), d + (r() - 0.5) * 1.2, sd); if (!soil(kind(p.x, p.z)) || !H.offRoad(p.x, p.z, 1) || !free(H, p.x, p.z, o.room ?? 2.6)) continue; if (used.some(u => Math.abs(u[0] - p.x) < 9 && Math.hypot(u[0] - p.x, u[1] - p.z) < u[2] + 0.7)) continue; const y = h[0] + r() * h[1]; if (o.palm && r() < o.palm) T.coco(M, p.x, p.z, y + 1, r, low); else T.big(M, p.x, p.z, y, r, low, { bare: 0.24, wide: 0.42 }); used.push([p.x, p.z, 1.1]); n++; if (!o.all) return; } }); count['belt_' + name] = n; lap('belts'); };
+  const belt = (name, Q, step, depths, h, o = {}) => { let n = 0; if (low) step *= 1.9; walk(H, Q, step, (q, s, sd) => { for (const d of depths) { const p = kerb(q.e, Math.max(1, Math.min(q.L - 1, s + (r() - 0.5) * step * 0.5)), d + (r() - 0.5) * 1.2, sd); if (!soil(kind(p.x, p.z)) || iconAir(p.x, p.z) < 9 || !H.offRoad(p.x, p.z, 1) || !free(H, p.x, p.z, o.room ?? 2.6)) continue; if (used.some(u => Math.abs(u[0] - p.x) < 9 && Math.hypot(u[0] - p.x, u[1] - p.z) < u[2] + 0.7)) continue; const y = h[0] + r() * h[1]; if (o.palm && r() < o.palm) T.coco(M, p.x, p.z, y + 1, r, low); else T.big(M, p.x, p.z, y, r, low, { bare: 0.24, wide: 0.42 }); used.push([p.x, p.z, 1.1]); n++; if (!o.all) return; } }); count['belt_' + name] = n; lap('belts'); };
   const MR = lines(H, /^Mirpur 10 Road/, [-1420, 190, -540, 840]); belt('mirpurN', MR.filter(q => q.dx > 0), 8.5, [11.5, 6.4], [10.5, 4], { palm: 0.1, all: !low }); belt('mirpurS', MR.filter(q => q.dx < 0), 10, [10.5, 6.2], [9.5, 3.5], { palm: 0.06 });
   belt('zooN', lines(H, /^Zoo Road/, [-2010, -480, -1730, 140]), 10, [8.5, 6, 12], [9.5, 4], { palm: 0.08 }); belt('zooS', lines(H, /^Zoo Road/, [-1730, 140, -1400, 720]).filter(q => q.dz > 0), 9.5, [7, 5.2], [8.5, 3], { room: 2.2 });
   belt('kashem', lines(H, /^Darus Salam/, [-1600, 1240, -1450, 2420]).filter(q => q.dz < 0), 10, [8.5, 5.6, 12], [9, 3.5]); belt('commerce', lines(H, /^Commerce/, [-1760, -170, -1090, 110]), 13, [7.5, 9.5], [8.5, 3]);

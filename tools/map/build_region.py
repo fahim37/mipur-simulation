@@ -7,7 +7,7 @@ from collections import defaultdict
 import build_map as BM
 from build_map import *
 from scipy.spatial import cKDTree
-import town, slips
+import town, slips, roomy
 LV = {1: 8.2, 2: 14.6, 3: 14.6}; SLOPE = .062; STEP = 8.0
 REG = dict(kuril=dict(
     squares=[(12, -11, 23, 17), (10, 9, 11, 17), (11, 4, 11, 8)],  # first and last square, x and z, both included
@@ -15,7 +15,8 @@ REG = dict(kuril=dict(
     seam_x=2650, fly_from=(3052, -1500, -900), shut=(1327359100, 24821750, 295636414), rails=True, open=((4899, 2934, 34), (4640, 1335, 36), (2651, 3340, 8)),
     # ways inside the closed ground that everybody uses
     public=('trunk', 'primary'), private={240050928, 1059454112},
-    levels={1172183231: 14.6, 1172183232: 14.6, 1172183233: 14.6}, steep={1172183231: .09, 1172183232: .09, 1172183233: .09},
+    raise_=(316785310,),  # the arm of the Kuril flyover to the 300 Feet Road: without a bridge tag in the map data it pulled the whole flyover down to the street at (5346, -2009)
+    levels={1172183231: 14.6, 1172183232: 14.6, 1172183233: 14.6, 565413536: 8.2, 917305509: 8.2}, steep={1172183231: .09, 1172183232: .09, 1172183233: .09},
     lift={1172183227: ((2790, 3990, 2830, 4060), 14.6)}))  # the slip road at Tejgaon stays level with the expressway until the two carriageways lie side by side, and goes down after it
 # stage 2, south of the finished map and of kuril; the seams are in seam_south.py. south = the line up to which the old ground stays. shut: closed ground with a wall (numbers, corners, a point between main roads); quiet: seen from the road only, no wall here; bare: parks without houses; drop: houses that dhaka_places.js builds
 REG['dhaka'] = dict(squares=[(1, 13, 9, 13), (1, 14, 10, 17), (1, 18, 14, 28), (4, 29, 14, 34)], south=3500, seam_x=-1e9, fly_from=(1e9, 0, 0), public=('trunk', 'primary', 'secondary'), private=set(), layers={809643782: 1}, cut={315929356, 473523953, 1055297793, 670151666, 1234574944},  # cut: ways out at the edge whose way back lies too far off, and three short links over a median (Rokeya Sharani, TSC twice) where turning cars blocked the avenue; there are other turns near by
@@ -210,7 +211,7 @@ def main():
         for i in v[1:]: grp[root(i)] = root(v[0])
     ln = defaultdict(float); [ln.__setitem__(root(r['id']), ln[root(r['id'])] + r['line'].length) for r in cand]
     for r in R:
-        t = tag[r['id']]; r['way'] = r['id']; r['fly'] = r['id'] in grp and ln[root(r['id'])] > 230; r['express'] = bool(t.get('express'))
+        t = tag[r['id']]; r['way'] = r['id']; r['fly'] = r['id'] in grp and ln[root(r['id'])] > 230 or r['id'] in C.get('raise_', ()); r['express'] = bool(t.get('express'))
         if r['fly']: r['layer'] = max(1, min(3, C.get('layers', {}).get(r['id']) or int(t.get('layer') or 1))); r['w'] = r['w0'] = 7.4 if not r['link'] else 6.2; r['deck'] = 5.0 if r['express'] and not r['link'] else 4.35 if not r['link'] else 3.9
     out = []; R = S.roads(R) if S else R
     for r in R:
@@ -229,8 +230,9 @@ def main():
     log(len(R), 'road pieces, elevated', sum(r['fly'] for r in R), round(sum(r['line'].length for r in R if r['fly'])), 'm')
     # ---- houses
     B, tags = buildings(); c = shapely.get_coordinates(shapely.centroid(np.array(B, dtype=object))); ok = shapely.contains_xy(dom, c) & ~shapely.contains_xy(shut, c) & (~shapely.intersects(np.array(B, dtype=object), S.bare) if S else True); B = [b for b, o in zip(B, ok) if o]; tags = [t for t, o in zip(tags, ok) if o]; log(len(B), 'buildings'); BB = np.array(B, dtype=object)
-    G2 = [r for r in R if not r['fly']]; centre(G2, BB); fit_widths(R, BB)
+    roomy.roomy(R, BB, log, tuned={int(k) for k in K['widths']}, edge=dom.boundary, loose={int(k): (v[0], v[1], None) for k, v in K.get('roomy', {}).items()}); G2 = [r for r in R if not r['fly']]; centre(G2, BB); fit_widths(R, BB)
     for r in R:
+        if str(r['way']) in K.get('roomy', {}) and not r['fly']: q = K['roomy'][str(r['way'])]; r['side'] = q[2]; r['w'] = max(r['w'], q[3])  # [most for one direction, strip in the middle, footpath, least for one direction]
         if str(r['way']) in K['widths'] and not r['fly']: r['w'], r['side'] = K['widths'][str(r['way'])]
         if str(r['way']) in K['widths'] and not r['fly'] and r.get('gap', 99) < 40: r['w'] = min(r['w'], max(6.5, r['gap'] - 2.4))  # room for the planted strip between the two directions
         if r['fly']:

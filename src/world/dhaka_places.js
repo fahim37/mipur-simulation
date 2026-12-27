@@ -1,4 +1,4 @@
-// Landmarks between Agargaon and Dhaka University as plain shapes of their own: the parliament building seen from the road, the National Museum, the Raju sculpture, TSC, the Central Shaheed Minar, Curzon Hall, and the footbridges of Farmgate.
+// Landmarks between Agargaon and Dhaka University as plain shapes of their own: the National Museum, the Raju sculpture, TSC, the Central Shaheed Minar, Curzon Hall, and the footbridges of Farmgate.
 // Outlines and places from OpenStreetMap; compared with street pictures only from the road (docs/work/map/stage2_look.md). No lettering, nobody's portrait, nothing that can be destroyed. The houses of the map at these places are left out in tools/map/build_region.py (REG dhaka, drop).
 // Every place asks map.mine with its middle and keeps nothing between calls.
 import { mat } from './geo.js'; import { rng, tree } from './kit.js'; import { LAYER as L } from './layers.js'; import { Lm, K } from './lm_kit.js'; import { footbridge } from './lm_props.js'; import { tong as tongP, tyres as tyresP } from './road_props.js'; import { truck } from './dhaka_stand.js'; import { loose } from './stalls.js';
@@ -12,19 +12,6 @@ function prism(u, P, y0, y1, side, top) { let a = 0; const n = P.length; for (le
 function hole(u, x, y, z, pts) { u.setMat(dark); const n = pts.length; u.grow(n + 1, n * 3); const c = u.v(x, y, z, 0, 0, 1, x, y), v = pts.map(p => u.v(x + p[0], y + p[1], z, 0, 0, 1, x + p[0], y + p[1])); for (let i = 0; i < n; i++) u.tri(c, v[i], v[(i + 1) % n]); }
 const ring = (r, n, t = 0, k = 1) => Array.from({ length: n }, (_, i) => { const a = t + i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r * k]; });
 
-// ---------------------------------------------------------------- parliament: a tall middle of eight sides, eight lower blocks round it, bands of marble, large round and three-cornered openings; it stands in the water
-function parliament(M, low) {
-  const X = 1003, Z = 4935, Y = 0.058, c = Math.cos(Y), s = Math.sin(Y), at = (x, z, yaw) => M.at(X + x * c + z * s, Z - x * s + z * c, Y + yaw), seg = low ? 14 : 24;
-  const bands = (u, w, d, y0, y1, step) => { u.setMat(marble); for (let y = y0; y < y1; y += step) u.box(-w - 0.16, y, -d - 0.16, w + 0.16, y + 0.3, d + 0.16, 'xXzZ'); };
-  { const C = at(0, 0, 0), u = C.u; prism(u, ring(27, 8, Math.PI / 8), -2, 45, grey, greyDk); u.setMat(marble); for (let y = 34; y < 45; y += low ? 6 : 3) prism(u, ring(27.2, 8, Math.PI / 8), y, y + 0.28, marble, null); prism(u, ring(19, 8, Math.PI / 8), 45, 48.5, marble, grey); }
-  for (let i = 0; i < 8; i++) { // four straight ones towards the winds, four across the corners
-    const a = i * Math.PI / 4, diag = i & 1, w = diag ? 15.5 : 11.5, d = diag ? 12 : 13, r = diag ? 49 : 50, h = 33.5, C = at(Math.sin(a) * r, Math.cos(a) * r, a), u = C.u; box(u, grey, -w, -2, -d, w, h, d); bands(u, w, d, 3, h, low ? 6 : 3); solid(M, -w, -d, w, d, h, -3);
-    if (diag) { for (const x of [-7.4, 7.4]) { hole(u, x, 19, d + 0.3, ring(5.2, seg)); hole(u, x, 6.2, d + 0.3, [[-3.6, -3.4], [3.6, -3.4], [0, 3.8]]); } u.setMat(dark); u.box(-0.7, 2, d + 0.2, 0.7, 31, d + 0.3, 'Z'); for (const e of [-1, 1]) { C.push(); C.at(e * w, 0, 0, e * Math.PI / 2); hole(C.u, 0, 18, 0.3, ring(5.6, seg)); C.pop(); } }
-    else if (i === 0) for (const [x, z] of [[-w, -4], [w, -4], [-w, d], [w, d]]) { u.setMat(grey); u.cyl(x, -2, z, 5.6, 5.6, 30, seg, 't'); u.setMat(marble); for (let y = 3; y < 28; y += low ? 6 : 3) u.cyl(x, y, z, 5.65, 5.65, 0.28, seg, ''); M.post(x, z, 5.6, -3, 28); } // the hall of prayer: round towers at its corners
-    else if (i === 4) { hole(u, 0, 15, d + 0.3, [[-9, -10], [9, -10], [0, 14]]); hole(u, 0, 28.6, d + 0.3, ring(2.6, seg)); }
-    else { hole(u, 0, 19.5, d + 0.3, ring(8.2, seg)); u.setMat(dark); u.box(-3.4, 1.5, d + 0.2, 3.4, 8.6, d + 0.3, 'Z'); }
-  }
-}
 // ---------------------------------------------------------------- National Museum: four storeys, pale, close upright fins over a recessed ground floor, a broad porch
 function museum(M, low) {
   const C = M.at(2626, 7687.5, 0), u = C.u, H = 19; for (const [a, b] of [[44, 29], [29, 44]]) { box(u, stone, -a + 1.6, 0, -b + 1.6, a - 1.6, 4.4, b - 1.6, 'xXzZ'); box(u, pale, -a, 4.4, -b, a, H, b, 'xXyYzZ'); box(u, white, -a - 0.3, H, -b - 0.3, a + 0.3, H + 1.1, b + 0.3); box(u, grey, -a + 1.2, H + 1.1, -b + 1.2, a - 1.2, H + 1.15, b - 1.2, 'Y'); for (const x of [-24, -20.5, 18.5, 22]) box(u, S('#33456a', { dirt: 0.05, rough: 0.7 }), x, H + 1.15, -20, x + 2.2, H + 1.45, 20, 'xXY'); /* seen from the air: a grey deck with solar panels, not a white sheet */ solid(M, -a, -b, a, b, H); } box(u, pale, -13, H, -13, 13, H + 6.5, 13, 'xXzZY');
@@ -87,7 +74,7 @@ function leaders(M, low) { const C = M.at(3178, 8606, 0), u = C.u; u.setMat(ston
 function fountain(M, low) { const C = M.at(2489, 6317, 0), u = C.u, st = mat(L.metal, '#aeb4b6', { rough: 0.5, metal: 0.6, dirt: 0.2 }), k = low ? 5 : 8; u.setMat(stone); u.cyl(0, 0, 0, 5.2, 5, 0.5, low ? 14 : 24, 't'); u.setMat(brickS); u.cyl(0, 0.5, 0, 3, 3, 0.3, low ? 12 : 20, 't'); u.setMat(st); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, h = 6 + (i % 3) * 1.6, r = 0.7 + (i % 3) * 0.7, e = [Math.cos(a) * r * 1.9, h, Math.sin(a) * r * 1.9]; u.rod([Math.cos(a) * 0.5, 0.8, Math.sin(a) * 0.5], e, 0.13, k); u.cyl(e[0], h - 0.4, e[2], 0.1, 0.42, 0.4, k, ''); u.cyl(e[0], h, e[2], 0.42, 0.08, 0.42, k, ''); } for (let i = 0; i < (low ? 14 : 26); i++) { const a = i * 2.4, t = (i % 5) / 4, y = 1 + t * 3.4, r = 2.9 - 1.5 * Math.abs(t - 0.35), e = [Math.cos(a) * r, y + 0.5, Math.sin(a) * r]; u.rod([Math.cos(a) * 0.3, y - 0.2, Math.sin(a) * 0.3], e, 0.06, 4); u.lathe(e[0], e[1] - 0.24, e[2], [[0.02, 0], [0.22, 0.1], [0.26, 0.24], [0.2, 0.4], [0.02, 0.5]], low ? 5 : 7); } M.post(0, 0, 5.1, 0, 0.6); M.post(0, 0, 1.4, 0, 9); }
 // ---------------------------------------------------------------- footbridges of Farmgate: over the avenue, and the long one over Indira Road and Khamar Bari Road. The metro goes over them
 function farmgate(M) {
-  footbridge(M, { p: [[2213, 5545], [2242, 5534]], w: 3.2, lap: 1.2, stairs: [[2213, 5545, -0.37, -0.93, 12, 2.2], [2242, 5534, -0.37, -0.93, 12, 2.2]] });
+  footbridge(M, { p: [[2213, 5545], [2245.6, 5532.7]], w: 3.2, lap: 1.2, stairs: [[2213, 5545, -0.37, -0.93, 12, 2.2], [2245.6, 5532.7, -0.335, -0.942, 12, 2.2]] });
   const C = M.at(2227.5, 5539.5, 0.363), u = C.u, tones = ['#2f6b3c', '#b9b4a6', '#7d2f2b', '#2d5b86']; for (const e of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -11 + i * 6.2; u.setMat(S(tones[(i + (e > 0 ? 1 : 0)) % 4], { dirt: 0.3 })); u.box(x, 6.0, e * 1.72 - 0.05, x + 5.6, 7.3, e * 1.72 + 0.05); }
 }
 function shed(M, low) { // old store: brick, tin roof with blue eaves, small high windows; beside it a water tank on a steel tower
@@ -121,5 +108,5 @@ function truckYard(M, low) {
   for (const [x, z] of [[2737, 5447], [2736.6, 5486], [2742, 5518]]) { tong(M, x, z, -Math.PI / 2, rng((x + z) | 0)); tyres(M, x + 0.3, z + 4, -Math.PI / 2, rng((x * 3 + z) | 0)); }
 }
 /** [middle x, z, builder] */
-const PLACES = [[1003, 4935, parliament], [2626, 7687, museum], [2748, 8223, raju], [2750, 8305, tsc], [2845, 8797, minar], [3385, 8811, curzon], [2228, 5540, farmgate], [2050, 5326, shed], [2820, 7190, hotel], [2632, 7591, arcade], [3178, 8606, leaders], [2489, 6317, fountain], [2085, 8210, hallGate], [2720, 5488, truckYard]];
+const PLACES = [[2626, 7687, museum], [2748, 8223, raju], [2750, 8305, tsc], [2845, 8797, minar], [3385, 8811, curzon], [2228, 5540, farmgate], [2050, 5326, shed], [2820, 7190, hotel], [2632, 7591, arcade], [3178, 8606, leaders], [2489, 6317, fountain], [2085, 8210, hallGate], [2720, 5488, truckYard]];
 export function buildDhakaPlaces(map, scene, Sf, out, low, names) { const M = new Lm(out, names); out.clear ??= []; if (!(map.h.stations || []).some(q => q.plain)) return; /* the map without this region */ for (const [x, z, f] of PLACES) if (!map.mine || map.mine(x, z)) f(M, low, out); M.done(scene, Sf); }

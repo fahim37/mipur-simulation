@@ -87,7 +87,7 @@ class Seam:
                 if best: move.setdefault(v, []).append(best[1])
         ave = unary_union([r['line'] for r in R if r['way'] == 24375726])  # Begum Rokeya Sharani southbound: the two lanes of Agargaon Link Road lie right against it in the map, really a footpath with trees is between them
         for r in R:
-            far = {141821926: 11.8, 141821930: 21.4}.get(r['way'])
+            far = {141821926: 12.8, 141821930: 24.2}.get(r['way'])
             if far:  # its line runs up to 430 m without a corner: corners every 40 m, or only its ends would move
                 P_, V_ = [np.asarray(r['p'][0], float)], [r['nodes'][0]]
                 for u, q, v in zip(r['p'], r['p'][1:], r['nodes'][1:]):

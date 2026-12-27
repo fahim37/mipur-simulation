@@ -23,6 +23,7 @@ def type_index(names, used, T, near=9):
             T.append(t)
         o[i] = T.index(t)
     assert len(T) <= 255, f'{len(T)} house types, one byte holds 255'; return o
+FLY, GROUND, RAILS = [], [], []  # for deck_mesh.py: number of every piece of a raised way with its deck, streets and tracks that must stay free of piers
 for nm in ARG:
     D = load_(nm); cs = D['cs']; ix = {tuple(c): i for i, c in enumerate(cs)}; b = D['bounds']; bounds = [min(bounds[0], b[0]), min(bounds[1], b[1]), max(bounds[2], b[2]), max(bounds[3], b[3])]
     gk, gr, gn, gx, st = [], [], [], [], []
@@ -59,6 +60,7 @@ for nm in ARG:
     for r in R:
         for v in r['nodes']: cnt[v] = cnt.get(v, 0) + 1
         for v in (r['nodes'][0], r['nodes'][-1]): cnt[v] = cnt.get(v, 0) + 1
+    GROUND += [(np.asarray(r['p'], float), float(r['w']), r['k']) for r in R if not r['fly']]; RAILS += [np.asarray(l, float) for l, _ in D['rails']]
     n0 = len(A['nXZ']) // 2; nid = dict(D['seam']); NP_, E = [], []
     if D.get('join'): jt = cKDTree(A['nXZ'].reshape(-1, 2)); q_ = [(v, *jt.query(q)) for v, q in D['join'].items()]; nid.update({v: int(j) for v, _, j in q_}); log(nm, 'corners of the region before', len(q_), 'largest gap', round(max(d for _, d, _ in q_), 2), 'm'); assert max(d for _, d, _ in q_) < 1, 'build this region again: the one before has changed'
     def node(v, p):
@@ -68,9 +70,10 @@ for nm in ARG:
         if len(r['nodes']) != len(r['p']): log('road without corners', r['id']); continue
         key = (r['name'], r['bn'] or ''); names.setdefault(key, len(names)); i0 = 0; p = np.asarray(r['p'])
         for i in range(1, len(p)):
-            if cnt[r['nodes'][i]] > 1 or i == len(p) - 1: E.append((node(r['nodes'][i0], p[i0]), node(r['nodes'][i], p[i]), KIND.index(r['k']), (1 if r['one'] else 0) | (34 if r['fly'] else 0) | (4 if r['round'] else 0) | (8 if r['link'] else 0) | (16 if r['k'] in SIDEW else 0), min(255, int(r['w'] * 10)), names[key], p[i0:i + 1], r['hs'][i0:i + 1] if r['fly'] else [0] * (i + 1 - i0))); i0 = i
+            if cnt[r['nodes'][i]] > 1 or i == len(p) - 1: E.append((node(r['nodes'][i0], p[i0]), node(r['nodes'][i], p[i]), KIND.index(r['k']), (1 if r['one'] else 0) | (34 if r['fly'] else 0) | (4 if r['round'] else 0) | (8 if r['link'] else 0) | (16 if r['k'] in SIDEW else 0), min(255, int(r['w'] * 10)), names[key], p[i0:i + 1], r['hs'][i0:i + 1] if r['fly'] else [0] * (i + 1 - i0), r)); i0 = i
     add('nXZ', np.array(NP_)); new = E[len(dead):]; eo = np.r_[0, np.cumsum(A['eN'].astype(int))]; XZ = [A['eXZ'][eo[e] * 2:eo[e + 1] * 2] for e in range(len(A['eN']))]; HH = [A['eH'][eo[e]:eo[e + 1]] for e in range(len(A['eN']))]; F = {k: A[k].copy() for k in ('eA', 'eB', 'eK', 'eF', 'eW', 'eName', 'eN')}
     for e, q in zip(dead, E): (F['eA'][e], F['eB'][e], F['eK'][e], F['eF'][e], F['eW'][e], F['eName'][e]), F['eN'][e], XZ[e], HH[e] = q[:6], len(q[6]), q[6].ravel(), q[7]
+    n_ = len(A['eN']); FLY += [(dead[j] if j < len(dead) else n_ + j - len(dead), dict(way=q[8]['way'], deck=float(q[8]['deck']), x=bool(q[8]['express']), link=bool(q[8]['link']))) for j, q in enumerate(E) if q[8]['fly']]
     A.update(F); dead = []; A['eXZ'] = np.concatenate([*XZ, *[q[6].ravel() for q in new]]).astype('f4'); A['eH'] = np.concatenate([*HH, *[q[7] for q in new]]).astype('f4')
     for j, k in enumerate(('eA', 'eB', 'eK', 'eF', 'eW', 'eName')): add(k, [q[j] for q in new])
     add('eN', [len(q[6]) for q in new]); d = D['decks']; add('dI', d['dI'] + len(A['dV']) // 3); [add(k, d[k]) for k in ('dV', 'dS', 'dSF', 'dP')]; add('rXZ', np.concatenate([l for l, _ in D['rails']])); add('rN', [len(l) for l, _ in D['rails']]); add('rR', [f for _, f in D['rails']]); add('wXZ', np.concatenate(D['walls'])); add('wN', [len(l) for l in D['walls']]); add('wK', D['wkind']); add('wT', D['trees']); meta['closed'] += [[round(float(v), 1) for v in shapely.get_coordinates(g.exterior)[:-1].ravel()] for g in D['shut']]
@@ -79,5 +82,6 @@ for nm in ARG:
 c = np.array(list(slot)); cx0, cz0 = c.min(0); nx, nz = c.max(0) - (cx0, cz0) + 1; M = np.full(nx * nz, -1, np.int16)
 for (x, z), i in slot.items(): M[(z - cz0) * nx + x - cx0] = i
 A['cMap'] = M; meta.update(cx0=int(cx0), cz0=int(cz0), nx=int(nx), nz=int(nz), bounds=[float(v) for v in bounds], names=[list(k) for k, _ in sorted(names.items(), key=lambda q: q[1])]) if len(set(names.values())) == len(names) else None
+import deck_mesh; deck_mesh.rebuild(A, FLY, GROUND, RAILS, log); deck_mesh.houses(A, meta, slot, CH, log)
 from open_ramps import open_ramps; open_ramps(A, bounds, log)
 assert len(meta['names']) == max(names.values()) + 1, 'names'; size = write_dhk(TO, A, meta); import gzip as gz; log('dhaka.dhk', round(size / 1e6, 2), 'MB, gzip', round(len(gz.compress(open(TO, 'rb').read(), 6)) / 1e6, 2)); print({k: f'{v.nbytes // 1024}K' for k, v in A.items() if v.nbytes > 60000})

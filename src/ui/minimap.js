@@ -15,7 +15,7 @@ export class Minimap {
   constructor(tiles, wm, zones = []) { this.t = tiles; this.wm = wm; this.zones = zones; this.near = []; this.nt = 0; this.pen = wm && Object.assign(Object.create(wm), { sp: new Map(), d: 1 }); this.sg = tiles.map.h.stations; this.c = document.createElement('canvas'); this.g = this.c.getContext('2d', { alpha: false }); this.ppm = 1.2; this.ay = .5; this.lag = 0; this.L = 1; this.w = this.h = 0; this.ms = 0; this.n = 0; this.st = tiles.map.h.stations.map((s) => tiles.metroAt(s.s)); }
   size(w, h, dpr) { const W = Math.round(w * dpr), H = Math.round(h * dpr); if (W === this.c.width && H === this.c.height) return; this.c.width = W; this.c.height = H; this.w = w; this.h = h; this.d = dpr; this.lag = 1; }
   draw(st, dt) {
-    this.lag += dt; if (this.lag < .0125 || !this.w) return; const el = Math.min(this.lag, .1); this.lag = 0; const t0 = performance.now();
+    this.lag += dt; if (this.lag < (this.slow ? .045 : .0125) || !this.w) return; const el = Math.min(this.lag, .1); this.lag = 0; const t0 = performance.now();
     const g = this.g, d = this.d, W = this.c.width, H = this.c.height, wheels = st.mode === 'fly' || st.mode === 'drive' || st.mode === 'ride' || st.mode === 'metro', v = Math.abs(st.speed || 0), k = wheels ? clamp((v - 12) / 78, 0, 1) : 0, unit = this.w / 232, e = 1 - Math.exp(-el * 1.6);
     this.ppm += ((wheels ? .98 - k * .56 : 1.3) - this.ppm) * e; this.ay += ((wheels ? .60 + k * .1 : .5) - this.ay) * e;
     const s = this.ppm * unit * d, x = st.x, z = st.z, a = st.camYaw, ox = W / 2, oy = H * this.ay, c = Math.cos(a), q = Math.sin(a), want = Math.log2(s); if (want > this.L + .12 || want < this.L - 1.1) this.L = clamp(Math.ceil(want - .1), -1, 1);
