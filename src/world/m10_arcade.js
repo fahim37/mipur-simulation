@@ -1,0 +1,21 @@
+// The long market house on Road 14, 400 m east of Mirpur 10 (street picture road14-zebra-mirpur10, September 2023): eight bays between brown-red piers, in every bay a cream screen with a pointed, stepped arch cut out of it before dark glass, terracotta sills, air coolers. Shop names are invented.
+import { mat } from './geo.js';
+const cream = mat(1, '#dcd2ba', { rough: 1.1, dirt: 0.45 }), under = mat(14, '#a2906c', { rough: 1.3, dirt: 0.3 }), terra = mat(14, '#a5745a', { rough: 1.1, dirt: 0.4 }), pier = mat(14, '#7f5143', { rough: 1.1, dirt: 0.45 }), glass = ['#2c4a56', '#36545f', '#243d48'].map((c) => mat(14, c, { rough: 0.14, metal: 0.45, dirt: 0.2 })), frame = mat(11, '#b9bfc0', { rough: 0.7, metal: 0.5, dirt: 0.2 }), cool = mat(14, '#d9d8d0', { rough: 0.9, dirt: 0.45 }), grille = mat(14, '#3a3e40', { rough: 1, dirt: 0.3 }), blue = mat(10, '#2d4f8e', { rough: 1.2, dirt: 0.5 });
+/** Its middle for sp_data.js (own front, five floors) and the front wall. */
+export const ARCADE = { mid: [383.8, 0], f: { x: 386.6, z: 5.6, yaw: Math.atan2(-9, 39), l: 40 } };
+export function arcade(M, r, low, put) {
+  const f = ARCADE.f, C = M.at(f.x, f.z, f.yaw), u = C.u, n = 8, w = f.l / 2, b = f.l / n, F = 3.1, B = 4.05, Z = 0.55, c = b / 2 - 0.35, top = B + 4 * F, S = low ? 6 : 12, R = 1.6;
+  const arch = (x) => 1.32 + 1.36 * (1 - (Math.abs(x) / R) ** 1.55); void C;
+  for (let i = 0; i <= n; i++) { const x = -w + i * b, h = i % n ? 0.35 : 0.4; u.setMat(pier); u.box(x - h, B - 0.35, 0.02, x + h, top + 0.55, Z + 0.22, 'xXyYZ'); }
+  for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const m = -w + (i + 0.5) * b, y = B + q * F, g = glass[(i * 3 + q) % 3];
+    u.setMat(terra); u.box(m - c, y - 0.1, 0.02, m + c, y + 0.85, Z + 0.06, 'YZ' + (q ? '' : 'y'));
+    u.setMat(g); u.box(m - c, y + 0.85, 0.02, m + c, y + 2.75, 0.08, 'Z'); if ((i * 5 + q * 3) % 7 < 3) for (const k of [-1, 0]) put('lit' + (i + q + (k ? 1 : 0)) % 4, m + k * 1.4 + 0.02, y + 0.87, m + k * 1.4 + 1.38, y + 2.73, 0.085); if (!low) { u.setMat(frame); for (const x of [-1.05, 0, 1.05]) u.box(m + x - 0.025, y + 0.85, 0.08, m + x + 0.025, y + arch(x), 0.13, 'xXZ'); u.box(m - 1.7, y + 1.75, 0.08, m + 1.7, y + 1.8, 0.12, 'yYZ'); }
+    // the screen: strips over the curve, three steps at each foot
+    u.setMat(cream); for (let k = 0; k < S; k++) { const x0 = -R + 2 * R * k / S, x1 = -R + 2 * R * (k + 1) / S, a = arch(x0), e = arch(x1); u.quad([m + x0, y + a, Z], [m + x1, y + e, Z], [m + x1, y + F - 0.1, Z], [m + x0, y + F - 0.1, Z], [0, 0, 1], [x0, a], [x1, e], [x1, F], [x0, F]); }
+    for (const s of [-1, 1]) for (const [p, t, h] of [[R, 1.78, 1.18], [1.78, 1.96, 1.02], [1.96, c, 0.85]]) u.box(m + (s < 0 ? -t : p), y + h, 0.3, m + (s < 0 ? -p : t), y + F - 0.1, Z, 'Zy' + (s < 0 ? 'X' : 'x'));
+    if (!low) { u.setMat(under); for (let k = 0; k < S; k++) { const x0 = -R + 2 * R * k / S, x1 = -R + 2 * R * (k + 1) / S, a = arch(x0), e = arch(x1), l = Math.hypot(x1 - x0, e - a); u.quad([m + x0, y + a, 0.08], [m + x1, y + e, 0.08], [m + x1, y + e, Z], [m + x0, y + a, Z], [(e - a) / l, -(x1 - x0) / l, 0], [0, 0], [l, 0], [l, 0.5], [0, 0.5]); } }
+    if (r() < 0.5) { const x = m + (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.7); u.setMat(cool); u.box(x - 0.42, y + 0.87, Z - 0.1, x + 0.42, y + 1.45, Z + 0.3, 'xXYZy'); if (!low) { u.setMat(grille); u.cyl(x - 0.08, y + 0.9, Z + 0.3, 0.01, 0.01, 0.01, 3, ''); u.box(x - 0.34, y + 0.93, Z + 0.3, x + 0.16, y + 1.39, Z + 0.31, 'Z'); } } }
+  u.setMat(cream); u.box(-w - 0.4, top + 0.0, 0, w + 0.4, top + 0.42, Z + 0.1, 'xXyYZ'); u.setMat(terra); u.box(-w - 0.4, top + 0.42, 0, w + 0.4, top + 0.6, Z + 0.3, 'xXyYZ');
+  // sheets of tarpaulin the shopkeepers have strung out over the footpath
+  for (const [x, l, m] of low ? [] : [[-13.5, 4.4, blue], [4, 3.6, blue]]) { u.setMat(m); const o = 2.1, N = [0, 0.96, 0.28]; u.quad([x - l / 2, 2.55, o], [x + l / 2, 2.55, o], [x + l / 2, 3.1, 0.35], [x - l / 2, 3.1, 0.35], N, [0, 0], [l, 0], [l, 2], [0, 2]); u.quad([x + l / 2, 2.53, o], [x - l / 2, 2.53, o], [x - l / 2, 3.08, 0.35], [x + l / 2, 3.08, 0.35], N.map((v) => -v), [0, 0], [l, 0], [l, 2], [0, 2]); u.setMat(frame); for (const s of [-1, 1]) { u.rod([x + s * l / 2, 0, o], [x + s * l / 2, 2.56, o], 0.03, 4); M.post(x + s * l / 2, o, 0.08, 0, 2.5); } }
+}

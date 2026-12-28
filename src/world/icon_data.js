@@ -17,3 +17,13 @@ export const ICON_CLEAR = [-1369, 733.5, 4.5, -1361, 736, 5, -1353, 738, 5, -134
 const VIEW = [[-1369.88, 729.38, 0.9649, 0.2625, 1, 27.5, 17], [-1342.84, 736.75, 0.8275, -0.5615, -2, 24, 16], [-1393.88, 690.84, 0.5286, 0.8488, 9, 33, 14], [-1393.88, 690.84, 0.5286, 0.8488, 33, 62, 26] /* the middle strip of Zoo Road where it meets the circle */];
 /** Height a plant may reach at (x, z), Infinity nearly everywhere. */
 export function iconAir(x, z) { if (x < -1420 || x > -1310 || z < 680 || z > 765) return Infinity; for (const [a, b, u, v, s0, s1, d] of VIEW) { const s = (x - a) * u + (z - b) * v, t = (z - b) * u - (x - a) * v; if (s > s0 && s < s1 && t > -1 && t < d) return 2.2; } return Infinity; }
+
+/** The hospital at Shahbag: [x, z of the middle of the corners, floors, paint]. All its blocks are cream, no clothes shops on the ground floor. What stands before them: bld_hospital.js. */
+const HOSPITAL = [[2714.1, 7519.1, 9, [226, 219, 200]], [2742.8, 7473.2, 8, [222, 214, 194]], [2715.3, 7472.9, 8, [222, 214, 194]], [2651, 7516.2, 7, [218, 210, 192]], [2685.7, 7496.9, 7, [222, 216, 200]], [2669.9, 7552, 8, [224, 216, 198]], [2690.5, 7478.9, 7, [218, 210, 192]], [2629.9, 7548.5, 8, [226, 220, 204]], [2592.8, 7521.4, 5, [222, 214, 194]]];
+/** The way in from the avenue: the fence of the yard leaves it open (dhaka_green.js). */
+export const atGate = (x, z) => x > 2756 && x < 2762 && z > 7504.9 && z < 7516.1;
+/** Called after placeCampus() in sp_data.js: like there, a part of the map that arrives gets its blocks dressed. */
+export function placeHospital(M) {
+  const T = M.h.btypes.indexOf('hospital'); if (T < 0 || !M.A.bShop) return; const dress = (s, n) => { for (let cx = 10; cx <= 10; cx++) for (let cz = 29; cz <= 29; cz++) { const k = M.idx(cx, cz), A = M.A; if (k < s || k >= s + n || A.bStart[k] === undefined) continue; for (let b = A.bStart[k]; b < A.bStart[k + 1]; b++) { let x = 0, z = 0; const o = M.bO[b], m = A.bN[b]; for (let i = 0; i < m; i++) { x += A.bXZ[(o + i) * 2] / 32 / m; z += A.bXZ[(o + i) * 2 + 1] / 32 / m; } x += cx * 256; z += cz * 256; for (const [X, Z, lv, c] of HOSPITAL) if (Math.abs(X - x) < 0.6 && Math.abs(Z - z) < 0.6) { A.bTy[b] = T; A.bShop[b] = 0; A.bLv[b] = lv; M.paint.set(b, c); } } } };
+  const was = M.part; M.part = function (s, n) { was.call(M, s, n); dress(s, n); }; dress(0, M.slots);
+}

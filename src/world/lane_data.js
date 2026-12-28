@@ -1,9 +1,17 @@
 // The lanes of Section 12 northwest of Kalshi More ("E-Block", notes in docs/streetview/06-eblock.md): which squares, where the fixed places are, boundary walls and residents' gates.
 // No three.js here: the page (collisions, lettering) and the chunk workers (meshes) share it, so both always agree.
 import { gridAt, kindGrid } from './grid.js'; import { roadGap } from './kerb.js'; import { h32 } from './styles.js'; import { polyline, at } from './build.js';
-export const inSq = (cx, cz) => cx >= 0 && cx <= 3 && cz >= -10 && cz <= -7;
+export const inE = (cx, cz) => cx >= 0 && cx <= 3 && cz >= -10 && cz <= -7;
+/** More quarters with the same life in their lanes, world metres x0, x1, z0, z1; then what is left out of them because it has its own dressing. */
+const MORE = [[95, 1010, -640, -55], [95, 1000, 60, 640], [-1000, -60, -640, -60], [-900, -60, 60, 640], /* Section 11 */ [-60, 95, -1600, -560], [95, 1050, -1600, -640], /* 7, Pallabi, Rupnagar side */ [-1500, -60, -2560, -640], /* 12 west */ [-60, 128, -2560, -1600], /* 1 and Ansar Camp */ [-1850, -1000, -640, 900], /* 13 */ [1000, 1560, -640, 640], /* Kazipara, Shewrapara, Pirerbag */ [-900, 1000, 640, 1900]], LESS = [[-60, 205, -268, -95]], hitSq = (b, cx, cz) => b[0] < (cx + 1) * 256 && b[1] > cx * 256 && b[2] < (cz + 1) * 256 && b[3] > cz * 256, has = (b, x, z) => x > b[0] && x < b[1] && z > b[2] && z < b[3];
+/** Market streets: goods, carts and stalls all along the kerb. Section 11 east, East Kazipara, the bazaar of Section 6. */
+const MARKETS = [[-60, 330, -1560, -1060], [860, 1000, 500, 700], [-680, -440, -540, -300]];
+export const inMarket = (x, z) => MARKETS.some((b) => has(b, x, z));
+export const inSq = (cx, cz) => inE(cx, cz) || MORE.some((b) => hitSq(b, cx, cz));
+/** Every square with lanes of this kind. */
+export const squares = () => { const o = []; for (let cx = -10; cx <= 12; cx++) for (let cz = -12; cz <= 8; cz++) if (inSq(cx, cz)) o.push([cx, cz]); return o; };
 /** Inside the block itself (world metres): Kalshi Road and the DOHS link have their own dressing. */
-export const inBlock = (x, z) => x > 128 && x < 852 && z > -2560 && z < -1600;
+export const inBlock = (x, z) => x > 128 && x < 852 && z > -2560 && z < -1600 || MORE.some((b) => has(b, x, z)) && !LESS.some((b) => has(b, x, z));
 /** Job and shop spots of the game: nothing may stand here. */
 const SPOTS = [[654.2, -1668, 4], [827.8, -1780.7, 4], [576.6, -1711, 3.2], [483.5, -1639.3, 4], [327.7, -1586.8, 4]];
 /** The women's degree college. Walls [x0, z0, x1, z1, kind]: kind 0 brick, 1 plaster, 2 the painted front on College Road. The gate stands in the front wall, g = its middle, n = out to the road. */
@@ -42,7 +50,7 @@ export function lotWalls(M, k, cx, cz, G = kindGrid(M, k)) {
     const P = polyline(M, e, ox, oz), L = P[P.length - 1][2], w = M.A.eW[e] / 20; if (L < 9) continue;
     for (const sd of [-1, 1]) {
       const spot = (s, d) => { const p = at(P, s); return [p[0] - p[3] * (w + d) * sd, p[1] + p[2] * (w + d) * sd]; };
-      const free = (s) => { for (const d of [0.9, 1.8, 3, 4.6]) { const q = spot(s, d); if (!OPEN(gridAt(G, q[0], q[1]))) return false; } const q = spot(s, 0.9), X = q[0] + ox, Z = q[1] + oz; return inBlock(X, Z) && !inPark(X, Z) && !inBazar(X, Z) && !inCollege(X, Z) && !nearSpot(X, Z, 3) && roadGap(M, X, Z) > 0.75; };
+      const free = (s) => { for (const d of [0.9, 1.8, 3, 4.6]) { const q = spot(s, d); if (!OPEN(gridAt(G, q[0], q[1]))) return false; } const q = spot(s, 0.9), X = q[0] + ox, Z = q[1] + oz; return inBlock(X, Z) && !(X > -1125 && X < -1025 && Z > -1092 && Z < -1030) /* the prayer field has its own wall: m10_field.js */ && !inPark(X, Z) && !inBazar(X, Z) && !inCollege(X, Z) && !nearSpot(X, Z, 3) && roadGap(M, X, Z) > 0.75; };
       const end = (a, b) => { const h = h32((e * 977 + Math.round(a) * 31 + (sd > 0 ? 7 : 0)) >>> 0); if (b - a < 4 || h % 100 > 74) return; const n = Math.max(1, Math.ceil((b - a) / 24)); for (let i = 0; i < n; i++) { const s0 = a + (b - a) * i / n, s1 = a + (b - a) * (i + 1) / n, p = spot(s0, 0.9), q = spot(s1, 0.9), l = Math.hypot(q[0] - p[0], q[1] - p[1]), mid = spot((s0 + s1) / 2, 0.9); if (Math.hypot(mid[0] - (p[0] + q[0]) / 2, mid[1] - (p[1] + q[1]) / 2) > 0.45) continue; const A = sd < 0 ? p : q, B = sd < 0 ? q : p, v = (h >>> 9) % 100; o.push({ a: [A[0] + ox, A[1] + oz], b: [B[0] + ox, B[1] + oz], l, h: (h + i * 7919) >>> 0, gate: l > 7 && i === n - 1 ? l * (0.3 + v / 250) : 0, st: v < 48 ? 0 : v < 72 ? 1 : v < 86 ? 2 : 3 }); } };
       let st = -1; for (let s = 0.5; s <= L; s += 0.75) { const ok = s < L - 0.5 && free(s); if (ok && st < 0) st = s; if (!ok && st >= 0) { end(st, s - 0.75); st = -1; } }
     }

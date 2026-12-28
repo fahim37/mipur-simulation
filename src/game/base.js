@@ -33,7 +33,7 @@ export class Base {
   /** The flame: while he holds the gas with the throttle all the way open. c: what he does. */
   burn(b, dt, c) {
     const g = this.g, on = c.y > 0.5 && b.thr > 0.96 && b.hp > 0 /* W alone decides; going down does not cut it */, was = b.ab || 0; b.ab = cl(was + (on ? dt / (b.air ? 0.5 : 1.3) : -dt * 2.2), 0, 1); const v = Math.hypot(b.vx, b.vy, b.vz);
-    if (was < 0.05 && b.ab >= 0.05) { g.sfx('thunder', b, 0.45); }
+    if (was < 0.05 && b.ab >= 0.05) { g.sfx('burner_on', b, 0.45); }
     if (b.ab > 0.05) g.audio?.loop?.('burner', 'airflow', 0.35 + 0.6 * b.ab, b.x, b.y + 1.5, b.z, 0.4 + 0.12 * b.ab);
     if (v > 116 && b.air && !(this.bang > g.time)) { /* through the wall of sound, or so it feels at 420 km/h */ this.bang = g.time + 25; g.sfx('explosion', b, 0.5); for (let i = 0; i < (g.Q.low ? 12 : 22); i++) { const a = i / (g.Q.low ? 12 : 22) * 6.283, x = Math.cos(a), y = Math.sin(a), s = Math.sin(b.yaw), k = Math.cos(b.yaw); g.fx.puff(b.x + x * k * 2.4, b.y + 1.5 + y * 2.4, b.z - x * s * 2.4, b.vx * 0.8 + x * k * 9, b.vy + y * 9, b.vz * 0.8 - x * s * 9, 0.5, 2.6, 0.55, 0.95, 0.96, 1, 0.4); } if (b.alt < 60) g.peds.scare(b.x, b.z, 45, 0.7); }
   }

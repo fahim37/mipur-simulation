@@ -1,5 +1,5 @@
 // Helpers for the area round ECB Chattar and Matikata Road (ecb_places.js, ecb_props.js): what the ground is, what stands where, places given by road and distance from the kerb.
-import { kindGrid, gridAt, BUILT } from './grid.js'; import { rng } from './kit.js'; import { L, mat } from './lm_kit.js';
+import { FREE } from './m10_ring.js'; import { kindGrid, gridAt, BUILT } from './grid.js'; import { rng } from './kit.js'; import { L, mat } from './lm_kit.js';
 const PI = Math.PI, memo = new Map(), O = {};
 export const pm = (c, o = 0.35, l = L.smooth, small = 0) => { const k = c + o + l + ':' + small; let m = memo.get(k); if (!m) memo.set(k, m = mat(l, c, { dirt: o, small })); return m; }, pick = (r, a) => a[(r() * a.length) | 0];
 /** Phones: thinner rounds and no wires (same rule as west_places.js). */
@@ -10,7 +10,7 @@ export function helpers(M, { map, graph, Q }, BX = BOX, seed = 52207) {
   const A = map.A, r = rng(seed), low = !!Q.low, grids = new Map(), stands = (M.out.stands ??= []), count = {}, where = {}, inc = (k, n = 1) => { count[k] = (count[k] || 0) + n; }, inBox = (x, z) => x > BX[0] && x < BX[2] && z > BX[1] && z < BX[3];
   const kind = (x, z) => { const cx = Math.floor(x / 256), cz = Math.floor(z / 256), k = map.idx(cx, cz); if (k < 0) return 255; let g = grids.get(k); if (!g) grids.set(k, g = kindGrid(map, k)); return gridAt(g, x - cx * 256, z - cz * 256); }, road = (k) => k === 1 || k === 2, free = (k) => k === 0 || k === 3 || k === 5 || k === 8 || k === 9;
   const bins = new Map(), key = (x, z) => Math.floor(x / 16) + ':' + Math.floor(z / 16), bin = (q) => { const k = key(q[0], q[1]); (bins.get(k) || bins.set(k, []).get(k)).push(q); };
-  for (const c of M.out.circles) if (inBox(c[0], c[1])) bin([c[0], c[1], c[2] + 0.3]); for (const j of M.out.jobs || []) if (inBox(j[0], j[1])) bin([j[0], j[1], 3.2]); for (const s of stands) if (inBox(s.x, s.z)) bin([s.x, s.z, 1.6]);
+  for (const q of FREE) if (inBox(q[0], q[1])) bin(q); for (const c of M.out.circles) if (inBox(c[0], c[1])) bin([c[0], c[1], c[2] + 0.3]); for (const j of M.out.jobs || []) if (inBox(j[0], j[1])) bin([j[0], j[1], 3.2]); for (const s of stands) if (inBox(s.x, s.z)) bin([s.x, s.z, 1.6]);
   /** Is a w x d rectangle open ground? walk: also keep off mapped foot paths. */
   const ground = (x, z, yaw, w, d, pad = 0.2, ok = free) => { const c = Math.cos(yaw), s = Math.sin(yaw), hx = w / 2 + pad, hz = d / 2 + pad, nx = Math.max(2, Math.ceil(hx * 2 / 0.6)), nz = Math.max(2, Math.ceil(hz * 2 / 0.6)); for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const X = -hx + 2 * hx * i / nx, Z = -hz + 2 * hz * j / nz; if (!ok(kind(x + X * c + Z * s, z - X * s + Z * c))) return false; } return true; };
   const near = (x, z, yaw, w, d) => { const c = Math.cos(yaw), s = Math.sin(yaw); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of bins.get(key(x + i * 16, z + j * 16)) || []) { const dx = q[0] - x, dz = q[1] - z, X = Math.max(0, Math.abs(dx * c - dz * s) - w / 2), Z = Math.max(0, Math.abs(dx * s + dz * c) - d / 2); if (X * X + Z * Z < q[2] * q[2]) return true; } return false; };

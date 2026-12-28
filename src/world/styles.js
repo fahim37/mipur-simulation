@@ -27,7 +27,7 @@ export function makeStyles(layers) {
 /** Tile for a cell of a wall. role 0 touching neighbour, 1 open side, 2 lane front, 3 main road front. Mirrors cellLayer() in walls.js. */
 export function cellLayer(row, seed, role, shop, c, f, n) {
   const h = cellHash(seed, c, f), hc = cellHash(seed, n < 7 ? Math.min(c, n - 1 - c) : c % 4, 77); // small walls are symmetric
-  if (role === 0) return row[14]; if (role === 1) return f === 0 ? row[14] : (hc % 5 < 2 ? row[15] : hc % 5 < 4 ? row[hc % 8] : row[14]);
+  if (role === 0) return f > 2 && hc % 5 < 2 ? row[15] : row[14]; /* party wall: small windows above the neighbours */ if (role === 1) return f === 0 ? row[14] : (hc % 5 < 2 ? row[15] : hc % 5 < 4 ? row[hc % 8] : row[14]);
   if (f === 0) return shop && role !== 4 ? row[8 + h % 4] : (c === seed % Math.min(n, 7) ? row[12] : c % 3 === 1 ? row[13] : row[15]);
   return row[hc % 8];
 }

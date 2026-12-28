@@ -16,11 +16,11 @@ function run(j) {
   const { key, v } = j; let ch, rate = sr, meta = {};
   if (key === 'ir') { rate = csr; ch = impulse(csr, low ? .42 : .95); }
   else if (key === 'tension') { rate = low ? 24000 : Math.min(csr, 44100); tension(rate).forEach((b, i) => send({ t: 'buf', key: 'tension', v: i, sr: rate, ch: low ? [b[0]] : b, meta: {} }, low ? [b[0]] : b)); return; }
-  else if (key.startsWith('eng_')) { const r = engineLoop(key.slice(4), v, sr); meta = r.pop(); ch = r; }
+  else if (key.startsWith('eng_')) { if (ENGINES[key.slice(4)].sec) rate = Math.min(sr, 24000); const r = engineLoop(key.slice(4), v, rate); meta = r.pop(); ch = r; }
   else if (SFX[key]) { if (DULL.has(key)) rate = sr / 2; ch = [one(key, rate, v)]; }
   else if (BEDS[key]) { const sr0 = low ? 20000 : 32000, r = BEDS[key].make(sr0); r.pop(); ch = r; if (low) { const [a, b] = r; for (let i = 0; i < a.length; i++) a[i] = (a[i] + b[i]) * .707; ch = [a]; } /* phones: one channel, half the memory */ rate = Math.min(sr0, { traffic: 24000, crowd: 24000, bazaar: 24000, wind: 24000 }[key] || 32000); }
-  else { const r = LOOPS[key].make(sr); meta = r.pop(); ch = r; rate = Math.min(sr, { tyre: 24000, run: 24000, stall: 24000, metro: 32000, metromotor: 32000, metrobrake: 32000 }[key] || sr); }
-  if (low && SPEAKER[key]) ch = ch.map((x) => phoneBody(x, rate, SPEAKER[key], key.startsWith('eng_')));
+  else { if (LOOPS[key].sr) rate = Math.min(sr, LOOPS[key].sr); const r = LOOPS[key].make(rate); meta = r.pop(); ch = r; rate = Math.min(sr, { tyre: 24000, run: 24000, stall: 24000, metro: 32000, metromotor: 32000, metrobrake: 32000 }[key] || rate); }
+  if (low && SPEAKER[key]) ch = ch.map((x) => phoneBody(x, rate, SPEAKER[key], !SFX[key]));
   send({ t: 'buf', key, v, sr: rate, ch, meta }, ch);
 }
 let on = false, T0 = 0; const loop = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) run(jobs.shift()); if (jobs.length) setTimeout(loop, low ? 8 : 0); else { on = false; send({ t: 'done', ms: performance.now() - T0 }); } };
